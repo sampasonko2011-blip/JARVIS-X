@@ -47,6 +47,7 @@ if (root && status && controls.length) {
   };
   controls.forEach(button => button.addEventListener("click", () => {
     explicitState = button.dataset.jxUserState;
+    adaptationEngaged = true;
     const displayMode = explicitState === "focus" ? "focus"
       : explicitState === "tired" || explicitState === "stressed" ? "sun" : "normal";
     window.JXSpatial?.setMode(displayMode);
