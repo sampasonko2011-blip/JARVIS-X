@@ -181,6 +181,11 @@ test("Spatial Observatory mounts the existing PRONOTE × Football workspace as a
   const workspace = page.frameLocator('iframe[title="JARVIS-X PRONOTE × Football workspace"]');
   await expect(workspace.locator('#calendar-workspace')).toBeVisible();
   await expect(workspace.locator('#pronote-token-create')).toBeVisible();
+  await workspace.locator('body').evaluate(() => window.dispatchEvent(new CustomEvent('jx:workload-snapshot', { detail: {
+    source: 'pronote+football-import', importedAt: new Date().toISOString(),
+    academicDeadlinesNext24h: 1, trainingSessionsNext24h: 1, latestTrainingEndHourLocal: 20
+  } })));
+  await expect.poll(() => page.evaluate(() => window.__jxBehavioralContext?.workloadEvidence)).toBe('fresh-import');
 });
 
 test("Spatial Observatory mounts the existing Clicky Apple Pencil companion as a native module", async ({ page }) => {
@@ -200,9 +205,15 @@ test("Spatial Observatory LOCK IN isolates the active panel and STOP releases an
   await page.locator('#jx-lock-in').click();
   await expect(page.locator('body')).toHaveClass(/jx-lock-in/);
   await expect(page.locator('#jx-lock-status')).toContainText('LOCKED');
+  const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await chat.locator('body').evaluate(() => {
+    window.__jxStopReceived = false;
+    window.addEventListener('jx:stop', () => { window.__jxStopReceived = true; }, { once: true });
+  });
   await page.locator('#jx-stop').click();
   await expect(page.locator('body')).not.toHaveClass(/jx-lock-in/);
   await expect(page.locator('#jx-lock-status')).toContainText('STOP acknowledged');
+  await expect.poll(() => chat.locator('body').evaluate(() => window.__jxStopReceived)).toBe(true);
 });
 
 test("Spatial Observatory emits BehavioralEngine adaptation from explicit state controls", async ({ page }) => {
