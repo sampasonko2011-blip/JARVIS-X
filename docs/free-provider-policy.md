@@ -7,7 +7,6 @@ Status: source-level policy only. No provider credentials are added by this chan
 | Provider | Fixed model / route | Secret | Activation flag | Notes |
 |---|---|---|---|---|
 | Gemini | `gemini-2.5-flash` | `GEMINI_API_KEY` | `JX_PROVIDER_GEMINI_ENABLED=true` | Provider account tier and billing state are external. |
-| Groq | `llama-3.3-70b-versatile` | `GROQ_API_KEY` | `JX_PROVIDER_GROQ_ENABLED=true` | Provider account tier and rate limits are external. |
 | NVIDIA NIM | `nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nemotron-3-super-120b-a12b`, `nvidia/nemotron-3-nano-30b-a3b` | `NVIDIA_API_KEY` | `JX_PROVIDER_NVIDIA_ENABLED=true` | Fixed API base: `https://integrate.api.nvidia.com/v1`. NIM free-endpoint availability can change; verify the exact model in NVIDIA's current catalog before enabling it. |
 | OpenRouter | `openrouter/free`, or an explicit model ID ending in `:free` | `OPENROUTER_API_KEY` | `JX_PROVIDER_OPENROUTER_ENABLED=true` | Free plan has no payment options, 50 requests/day and 20 requests/minute. The dynamic free router is accepted only when the returned model identity ends in `:free`. Paid model IDs and non-free variants are rejected. |
 
@@ -15,6 +14,7 @@ Global routing requires `JX_ENABLE_PROVIDER_CASCADE=true`. Provider enable flags
 
 ## Explicit exclusions
 
+- Groq API is not included in the personal no-card route. Its previous `llama-3.3-70b-versatile` model was decommissioned on 2026-08-16; the currently recommended replacement has published per-token pricing. Groq's current API agreement also requires users to be at least 18 and says the API is not for consumer use. Do not create or operate a Groq API account as a minor.
 - Cerebras API is not included in the no-card route. Its current Developer API offer describes a one-time $5 promotional credit that requires adding a valid payment method. A separate Cerebras Code free tier is not the same as an API inference tier.
 - OpenAI, SambaNova, Mistral, generic model IDs, and arbitrary provider endpoints are not part of this allowlist.
 - The NVIDIA model IDs supplied in an earlier proposal were corrected to the current NIM catalog entries with free endpoints. DeepSeek V4.1 Flash is not used because its model page currently marks its free endpoint as deprecated.
