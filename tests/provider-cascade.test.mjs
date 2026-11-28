@@ -152,8 +152,13 @@ test("model overrides outside the source-controlled allowlist are never invoked"
   });
   assert.equal(result.provider, "groq");
   assert.equal(calls, 1);
-  const invalidBoth = { ...invalidGemini, JX_GROQ_MODEL: "llama-3.3-70b-paid" };
-  assert.deepEqual(listProviderConfiguration(invalidBoth).map((item) => item.id), ["nvidia", "openrouter"]);
+  const invalidBoth = {
+    ...invalidGemini,
+    JX_GROQ_MODEL: "llama-3.3-70b-paid",
+    JX_PROVIDER_NVIDIA_ENABLED: "false",
+    JX_PROVIDER_OPENROUTER_ENABLED: "false",
+  };
+  assert.deepEqual(listProviderConfiguration(invalidBoth), []);
   await assert.rejects(() => invokeProviderCascade({ input: "hello", env: invalidBoth, fetchImpl: async () => { calls++; } }), /provider_cascade_not_configured/);
   assert.equal(calls, 1);
 });
