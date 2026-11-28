@@ -13,7 +13,7 @@ test("v49 health advertises chat only when an explicitly enabled allowlisted pro
   assert.ok(gateway.includes("const executiveRuntimeConfigured = configuredCascadeProviders.length > 0"));
   assert.doesNotMatch(gateway, /OPENAI_API_KEY|OPENAI_MODEL|openAIConfigured/);
   assert.ok(gateway.includes("const chatEnabled = lockReasons.length === 0"));
-  assert.ok(gateway.includes("provider_billing_zero_cost_unverifiable"));
+  assert.ok(gateway.includes("resolveFreeTierPolicy"));
   assert.ok(gateway.includes("configuredInferenceProviders"));
   assert.ok(cascade.includes("JX_ENABLE_PROVIDER_CASCADE"));
   assert.doesNotMatch(cascade, /GROQ_API_KEY|JX_PROVIDER_GROQ_ENABLED|llama-3.3-70b-versatile/);
