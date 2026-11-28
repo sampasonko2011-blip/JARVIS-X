@@ -738,12 +738,6 @@ Deno.serve(async (req: Request) => {
       dailyLimitUsd: null,
       reservationId: null,
     };
-  } else {
-    try {
-      budgetReservation = await reserveGlobalBudget(user.id);
-    } catch {
-      return jsonResponse({ error: "global_budget_guard_unavailable", message: "Paid inference is blocked because the global budget guard could not be verified." }, 503, origin);
-    }
   }
   if (!budgetReservation.allowed) {
     try {
