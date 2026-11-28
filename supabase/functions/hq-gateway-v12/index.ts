@@ -475,7 +475,9 @@ Deno.serve(async (req: Request) => {
       chatEnabled,
       lockReason: chatEnabled ? null : lockReasons.join("; "),
       lockReasons,
-      imageGenerationEnabled: Deno.env.get("JX_ENABLE_CLOUDFLARE_FLUX") === "true" &&
+      imageGenerationEnabled: LIVE_INFERENCE_ENABLED && zeroCostPolicy.enabled && zeroCostPolicy.allowed &&
+        isFreeTierAllowlistedModel("cloudflare", CLOUDFLARE_FLUX_MODEL) &&
+        Deno.env.get("JX_ENABLE_CLOUDFLARE_FLUX") === "true" &&
         Deno.env.get("JX_CLOUDFLARE_FREE_PLAN_CONFIRMED") === "true" &&
         Boolean(Deno.env.get("CLOUDFLARE_API_TOKEN")) && Boolean(Deno.env.get("CLOUDFLARE_ACCOUNT_ID")),
       imageGenerationProvider: "cloudflare-workers-ai",
@@ -546,6 +548,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (isImageRoute) {
+    if (!LIVE_INFERENCE_ENABLED) return jsonResponse({ error: "live_inference_disabled", model_calls: 0 }, 403, origin);
     if (body.user_confirmed !== true) return jsonResponse({ error: "image_explicit_confirmation_required", model_calls: 0 }, 400, origin);
     if (Deno.env.get("JX_ENABLE_CLOUDFLARE_FLUX") !== "true" ||
         Deno.env.get("JX_CLOUDFLARE_FREE_PLAN_CONFIRMED") !== "true") {
