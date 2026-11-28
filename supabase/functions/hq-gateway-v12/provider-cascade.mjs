@@ -171,7 +171,7 @@ function normalizeResponse(data, providerId, configuredModel) {
     fail("provider_empty_output_" + providerId);
   }
   const returnedModel = typeof data.model === "string" && data.model.trim() ? data.model : configuredModel;
-  if (!isReturnedModelAllowed(PROVIDERS.find((item) => item.id === providerId), returnedModel, configuredModel)) {
+  if (!isReturnedModelAllowed(providerId, returnedModel, configuredModel)) {
     fail("provider_model_not_allowlisted_" + providerId);
   }
   return {
