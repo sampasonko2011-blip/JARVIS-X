@@ -23,10 +23,10 @@ test("missing strict-mode configuration blocks by default", () => {
   assert.equal(result.reason, "strict_free_tier_mode_required");
 });
 
-test("strict mode without billing-disabled attestation blocks", () => {
+test("strict mode without verifiable billing proof blocks", () => {
   const result = resolveFreeTierPolicy({ FREE_TIER_ZERO_COST_ONLY: "true" });
   assert.equal(result.allowed, false);
-  assert.equal(result.reason, "provider_billing_not_confirmed_disabled");
+  assert.equal(result.reason, "provider_billing_zero_cost_unverifiable");
 });
 
 test("strict mode still blocks when provider billing cannot be independently proven zero", () => {
@@ -42,14 +42,14 @@ test("global kill switch overrides otherwise valid strict configuration", () => 
   assert.equal(result.reason, "global_kill_switch_enabled");
 });
 
-test("model allowlist rejects non-free provider routes", () => {
-  assert.equal(isFreeTierAllowlistedModel("openrouter", "openrouter/free"), true);
-  assert.equal(isFreeTierAllowlistedModel("openrouter", "vendor/model:free"), true);
+test("model labels and free-tier suffixes are not accepted as proof of zero billing", () => {
+  assert.equal(isFreeTierAllowlistedModel("openrouter", "openrouter/free"), false);
+  assert.equal(isFreeTierAllowlistedModel("openrouter", "vendor/model:free"), false);
   assert.equal(isFreeTierAllowlistedModel("openrouter", "vendor/model"), false);
-  assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-2.5-flash"), true);
+  assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-2.5-flash"), false);
   assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-pro"), false);
   assert.equal(isFreeTierAllowlistedModel("nvidia", "nvidia/nemotron-3-ultra-550b-a55b"), false);
-  assert.equal(isFreeTierAllowlistedModel("cloudflare", "@cf/black-forest-labs/flux-1-schnell"), true);
+  assert.equal(isFreeTierAllowlistedModel("cloudflare", "@cf/black-forest-labs/flux-1-schnell"), false);
 });
 
 test("provider cascade cannot configure a route when strict proof is missing", () => {
