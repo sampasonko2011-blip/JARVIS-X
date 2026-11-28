@@ -6,7 +6,6 @@ import {
   isFreeTierAllowlistedModel,
 } from "../supabase/functions/hq-gateway-v12/free-tier-policy.mjs";
 import {
-  invokeProviderCascade,
   listProviderConfiguration,
 } from "../supabase/functions/hq-gateway-v12/provider-cascade.mjs";
 
@@ -42,14 +41,15 @@ test("global kill switch overrides otherwise valid strict configuration", () => 
   assert.equal(result.reason, "global_kill_switch_enabled");
 });
 
-test("model labels and free-tier suffixes are not accepted as proof of zero billing", () => {
-  assert.equal(isFreeTierAllowlistedModel("openrouter", "openrouter/free"), false);
-  assert.equal(isFreeTierAllowlistedModel("openrouter", "vendor/model:free"), false);
+test("model labels are only routing allowlists, never proof of zero billing", () => {
+  assert.equal(isFreeTierAllowlistedModel("openrouter", "openrouter/free"), true);
+  assert.equal(isFreeTierAllowlistedModel("openrouter", "vendor/model:free"), true);
   assert.equal(isFreeTierAllowlistedModel("openrouter", "vendor/model"), false);
-  assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-2.5-flash"), false);
+  assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-2.5-flash"), true);
   assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-pro"), false);
   assert.equal(isFreeTierAllowlistedModel("nvidia", "nvidia/nemotron-3-ultra-550b-a55b"), false);
-  assert.equal(isFreeTierAllowlistedModel("cloudflare", "@cf/black-forest-labs/flux-1-schnell"), false);
+  assert.equal(isFreeTierAllowlistedModel("cloudflare", "@cf/black-forest-labs/flux-1-schnell"), true);
+  assert.equal(resolveFreeTierPolicy(strictEnv).allowed, false);
 });
 
 test("provider adapter configuration does not constitute authorization to invoke live inference", () => {
