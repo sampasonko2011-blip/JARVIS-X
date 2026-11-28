@@ -163,7 +163,7 @@ test("model overrides outside the source-controlled allowlist are never invoked"
 test("unlisted provider secrets and flags are ignored", () => {
   const env = { ...allEnv, JX_PROVIDER_OPENAI_ENABLED: "true", OPENAI_API_KEY: "test-openai", JX_PROVIDER_OPENROUTER_ENABLED: "true", OPENROUTER_API_KEY: "test-openrouter" };
   assert.deepEqual(listProviderConfiguration(env).map((item) => item.id), ["gemini", "nvidia", "openrouter"]);
-  assert.deepEqual(PROVIDER_IDS, ["gemini", "groq", "nvidia", "openrouter"]);
+  assert.deepEqual(PROVIDER_IDS, ["gemini", "nvidia", "openrouter"]);
 });
 
 
