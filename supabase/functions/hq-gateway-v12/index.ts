@@ -305,7 +305,7 @@ function extractResponsesText(data: any) {
   return chunks.join("\n");
 }
 async function invokeAllowlistedProvider(input: unknown, instructions: string, tools: unknown[]) {
-  // No OpenAI or generic-provider fallback: only the closed Gemini/Groq adapter is reachable.
+  // No OpenAI or generic-provider fallback: only the closed Gemini/Groq/NVIDIA/OpenRouter-free adapters are reachable.
   const providerEnv = Deno.env.toObject();
   if (providerEnv.JX_ENABLE_PROVIDER_CASCADE !== "true") {
     throw new Error("provider_cascade_disabled");
@@ -580,7 +580,7 @@ Deno.serve(async (req: Request) => {
     : [];
   const missingProviderConfig: string[] = [];
   if (configuredCascadeProviders.length === 0) {
-    missingProviderConfig.push("JX_ENABLE_PROVIDER_CASCADE=true plus an explicitly enabled GEMINI_API_KEY or GROQ_API_KEY provider");
+    missingProviderConfig.push("JX_ENABLE_PROVIDER_CASCADE=true plus an explicitly enabled allowlisted provider key");
   }
   if (missingProviderConfig.length > 0) {
     const requestedIdentity = "JARVIS-X";
