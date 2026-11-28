@@ -141,7 +141,7 @@ test("v54 Observatory receives live producer telemetry updates without inventing
 
 
 test("Neural Chat HUD mounts the real Local Chat / Rich Chat Studio surface", async ({ page }) => {
-  await page.locator('[data-v29-add="chat"]').first().click();
+  await page.locator('.dock [data-v29-add="chat"]').click();
   const panel = page.locator('#v29-panels .v29-chat-workspace');
   await expect(panel).toBeVisible();
   const frame = panel.locator('iframe[title="JARVIS-X Rich Chat Studio"]');
