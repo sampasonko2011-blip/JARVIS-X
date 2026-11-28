@@ -7,7 +7,7 @@ body.jx-embedded-panel .top,
 body.jx-embedded-panel .jx-behavior-panel,
 body.jx-embedded-panel .jx-neural-pill,
 body.jx-embedded-panel .jx-control-dock,
-body.jx-embedded-panel .footnote{display:none!important}
+body.jx-embedded-panel .main>footer.footnote{display:none!important}
 body.jx-embedded-panel .shell{display:block;min-height:0;width:100%;max-width:none}
 body.jx-embedded-panel .main{width:100%;max-width:none;margin:0;padding:12px 14px 24px}
 body.jx-embedded-panel .main>.view{min-width:0}
