@@ -23,6 +23,7 @@ root.innerHTML = `
   <div class="rcs-controls">
     <label>Style <select id="rcs-style"><option value="editorial">Éditorial clair</option><option value="hud-mono">HUD Mono</option><option value="cinema">Cinéma</option></select></label>
     <label>Persona <select id="rcs-persona"><option value="architect">Architecte visuel</option><option value="audit">Audit chirurgical</option><option value="coach">Coach terrain</option></select></label>
+     ${localHeader ? "" : '<button type="button" id="rcs-open-image-studio">Préparer une image ↗</button>'}
   </div>
   <div class="rcs-thinking" id="rcs-thinking" aria-live="polite"><span class="rcs-dot"></span><span id="rcs-thinking-label">Aucune génération en cours</span></div>
   <div class="rcs-selection">
