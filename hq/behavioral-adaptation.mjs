@@ -5,6 +5,7 @@ const status = document.querySelector("#jx-behavior-status");
 const controls = [...document.querySelectorAll("[data-jx-user-state]")];
 if (root && status && controls.length) {
   let explicitState = "normal";
+  let adaptationEngaged = false;
   const deletionTimes = [];
   let latestWorkload = null;
   const render = () => {
@@ -33,6 +34,18 @@ if (root && status && controls.length) {
     };
     const reasons = result.reasons.join(" · ");
     status.textContent = labels[result.mode] + (reasons ? " · " + reasons : " · aucun signal déclencheur");
+    if (adaptationEngaged && document.body.classList.contains("jx-spatial-observatory")) {
+      const displayMode = result.mode === "focused" ? "focus" : result.mode === "calm-stepwise" ? "sun" : "normal";
+      if (window.JXSpatial?.mode !== displayMode) window.JXSpatial?.setMode(displayMode);
+      const refreshStatus = document.querySelector("#jx-refresh-rate-status");
+      if (refreshStatus) refreshStatus.textContent = displayMode === "focus"
+        ? "40 Hz target selected · actual display refresh UNKNOWN"
+        : "Display refresh rate · UNKNOWN (not measured)";
+      root.dataset.jxDisplayMode = displayMode;
+      window.dispatchEvent(new CustomEvent("jx:display-mode-adaptation", {
+        detail: { mode: displayMode, source: "behavioral-engine", actualRefreshRate: "UNKNOWN" }
+      }));
+    }
     controls.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.jxUserState === explicitState)));
     window.__jxBehavioralContext = Object.freeze({ mode: result.mode, reasons: [...result.reasons], workloadEvidence: result.workloadEvidence });
     window.dispatchEvent(new CustomEvent("jx:behavior-adaptation", { detail: window.__jxBehavioralContext }));
@@ -62,6 +75,7 @@ if (root && status && controls.length) {
       render();
       return;
     }
+    adaptationEngaged = true;
     latestWorkload = {
       source: value.source,
       importedAt: value.importedAt,
