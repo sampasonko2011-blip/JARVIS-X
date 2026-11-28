@@ -25,7 +25,8 @@ test("v49 health advertises chat only when an explicitly enabled allowlisted pro
   }
   assert.ok(gateway.includes("authenticatedUser("));
   assert.ok(gateway.includes("JX_ALLOWED_EMAILS"));
-  assert.ok(gateway.includes("strictBudgetStatus.killSwitchEnabled"));\n  assert.ok(!gateway.includes("reserveGlobalBudget("));
+  assert.ok(gateway.includes("strictBudgetStatus.killSwitchEnabled"));
+  assert.ok(!gateway.includes("reserveGlobalBudget("));
 });
 
 test("v49 frontend removes the misleading V46 title and aligns the Gemma model ID", async () => {
