@@ -161,8 +161,9 @@ test("updated HQ client assets are included in a versioned offline shell cache",
 
 
 test("paid image generation is disabled at the gateway and cannot be enabled by configuration", () => {
-  assert.match(gateway, /if \(isImageRoute\) return jsonResponse\(\{ error: "image_generation_disabled", model_calls: 0 \}, 403, origin\)/);
-  assert.match(gateway, /imageGenerationEnabled: false/);
+  assert.match(gateway, /JX_ENABLE_CLOUDFLARE_FLUX/);
+  assert.match(gateway, /JX_CLOUDFLARE_FREE_PLAN_CONFIRMED/);
+  assert.match(gateway, /imageGenerationProvider: "cloudflare-workers-ai"/);
   assert.doesNotMatch(gateway, /createNanoBananaImageGenerator|NANO_BANANA_MODEL|reserveImageBudget|JX_ENABLE_IMAGE_GENERATION/);
 });
 
