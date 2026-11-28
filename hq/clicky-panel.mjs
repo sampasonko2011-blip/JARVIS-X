@@ -138,7 +138,7 @@ export class ClickyCompanionPanel {
   renderGuidanceStep() {
     if (!this.active || !this.ctx || !this.overlayCanvas || !this.guidanceMarkers.length) return;
     const current = this.guidanceMarkers[this.stepIndex];
-    this.renderVisualPointers([current]);
+    this.renderVisualPointers(this.markers);
     const width = this.overlayCanvas.clientWidth;
     const height = this.overlayCanvas.clientHeight;
     const scaleX = width / 1000, scaleY = height / 440;
@@ -180,6 +180,7 @@ export class ClickyCompanionPanel {
       [m.x, m.y, m.r, m.fromX, m.fromY, m.toX, m.toY]
         .filter(v => v !== undefined).every(Number.isFinite)
     ).slice(0, 24) : [];
+    this.guidanceMarkers = this.markers;
     this.stepIndex = 0;
     if (!this.guidanceMarkers.length) { this.clearHighlights(); return; }
     this.renderGuidanceStep();

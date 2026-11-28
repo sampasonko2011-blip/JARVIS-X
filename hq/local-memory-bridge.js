@@ -12,6 +12,13 @@ export function createLocalMemoryBridge({
     throw new TypeError("memory_bridge_dependencies_required");
   }
 
+  async function stopAwareFetch(url, options = {}) {
+    const controller = new AbortController();
+    const releaseStop = globalThis.jxRegisterAbortController?.(controller);
+    try { return await fetchImpl(url, { ...options, signal: controller.signal }); }
+    finally { releaseStop?.(); }
+  }
+
   async function accessToken() {
     let session;
     try { session = JSON.parse(storage.getItem("jx-auth-session") || "null"); }
@@ -23,7 +30,7 @@ export function createLocalMemoryBridge({
     const now = Math.floor(Date.now() / 1000);
     if (Number(session.expires_at) > now + 60) return session.access_token;
 
-    const response = await fetchImpl(supabaseUrl + "/auth/v1/token?grant_type=refresh_token", {
+    const response = await stopAwareFetch(supabaseUrl + "/auth/v1/token?grant_type=refresh_token", {
       method: "POST",
       headers: { apikey: publishableKey, "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: session.refresh_token }),
@@ -51,7 +58,7 @@ export function createLocalMemoryBridge({
   async function request(route, payload, consent) {
     if (consent !== true) throw new Error("explicit_memory_consent_required");
     const token = await accessToken();
-    const response = await fetchImpl(supabaseUrl + "/functions/v1/hq-memory-v1/" + route, {
+    const response = await stopAwareFetch(supabaseUrl + "/functions/v1/hq-memory-v1/" + route, {
       method: "POST",
       headers: {
         apikey: publishableKey,

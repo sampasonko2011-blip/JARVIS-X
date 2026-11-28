@@ -113,6 +113,7 @@ let pendingAttachmentContext = "";
 let engine = null;
 let messages = [{ role: "system", content: SYSTEM }];
 let busy = false;
+let stopRequested = false;
 let loadStage = "idle";
 function publishLocalTelemetry(statusValue, modelId = modelSelect?.value || "UNKNOWN", tokensPerSec = null) {
   window.dispatchEvent(new CustomEvent("jx:chat-engine", { detail: { status: statusValue, modelId: modelId || "UNKNOWN", backend: "WebGPU" } }));
@@ -164,6 +165,13 @@ function createLocalEngine(modelId, options) {
   const testFactory = localTestHost ? window.__JX_TEST_CREATE_MLC_ENGINE__ : null;
   return typeof testFactory === "function" ? testFactory(modelId, options) : CreateMLCEngine(modelId, options);
 }
+
+window.addEventListener("jx:stop", () => {
+  if (!busy) return;
+  stopRequested = true;
+  try { engine?.interruptGenerate?.(); } catch {}
+  if (progress) progress.textContent = "STOP reçu · interruption locale demandée.";
+});
 
 loadButton.addEventListener("click", async () => {
   if (engine || busy) return;
@@ -289,6 +297,7 @@ sendButton.addEventListener("click", async () => {
   const text = input.value.trim();
   const attachment = pendingAttachmentContext;
   if (!engine || (!text && !attachment) || busy) return;
+  stopRequested = false;
   const submittedText = (text || "Analyse la pièce jointe.") + attachment;
   pendingAttachmentContext = "";
   if (attachmentStatus) attachmentStatus.textContent = "";
@@ -300,6 +309,17 @@ sendButton.addEventListener("click", async () => {
   input.value = "";
   append("user", text || "Pièce jointe");
   messages.push({ role: "user", content: submittedText });
+  const finishStopped = () => {
+    messages.pop();
+    messages[0].content = SYSTEM;
+    input.value = text;
+    pendingAttachmentContext = attachment;
+    if (attachmentStatus) attachmentStatus.textContent = attachment ? "Pièce jointe conservée pour reprise." : "";
+    if (output) output.textContent = "Génération interrompue par STOP. Votre message est prêt à être relancé.";
+    reflectState("ready", "STOP", false);
+    publishLocalTelemetry("READY", modelSelect?.value || "UNKNOWN");
+    progress.textContent = "STOP confirmé · génération locale interrompue; saisie restaurée.";
+  };
   const useMemory = memoryConsent?.checked === true;
   if (memoryConsent) memoryConsent.checked = false;
   setBusy(true);
@@ -340,6 +360,7 @@ sendButton.addEventListener("click", async () => {
     output = append("assistant", "");
     let answer = "";
     const sampling = selectSampling(text);
+    if (stopRequested) { finishStopped(); return; }
     const stream = await engine.chat.completions.create({
       messages: compactLocalHistory(messages, modelSelect?.value, submittedText),
       temperature: cognitiveRoute ? cognitiveRoute.temperature : sampling.temperature,
@@ -350,6 +371,7 @@ sendButton.addEventListener("click", async () => {
       stream: true
     });
     for await (const chunk of stream) {
+      if (stopRequested) break;
       const delta = chunk.choices?.[0]?.delta?.content;
       if (typeof delta === "string") {
         answer += delta;
@@ -357,6 +379,7 @@ sendButton.addEventListener("click", async () => {
     window.JARVIS_BRAIN_V36?.setProviderStatus({provider:"local-m1",label:"LOCAL M1 · ANSWER GENERATED ON DEVICE"});
       }
     }
+    if (stopRequested) { finishStopped(); return; }
     if (!answer) answer = "(No text returned.)";
     const brain = window.JARVIS_SOVEREIGN_BRAIN || window.JARVIS_BRAIN_V36;
     answer = brain?.sanitizeResponse ? brain.sanitizeResponse(answer) : answer;
@@ -406,6 +429,7 @@ sendButton.addEventListener("click", async () => {
       }
     }
   } catch (error) {
+    if (stopRequested) { finishStopped(); return; }
     messages.pop();
     messages[0].content = SYSTEM;
     const reason = error instanceof Error ? error.message : "unknown error";

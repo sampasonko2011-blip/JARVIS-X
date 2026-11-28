@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("mode and opt-in audio preference persist into Local Chat without a second enable button", async ({ page }) => {
-  await page.locator('[data-mode="focus"]').click();
+  await page.locator('.modes [data-mode="focus"]').click();
   await page.locator("#audio-toggle").click();
   await expect(page.locator("#audio-toggle")).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => localStorage.getItem("jarvis_x_active_mode"))).toBe("focus");
@@ -25,7 +25,7 @@ test("viewport touch creates a ripple and audio remains opt-in", async ({ page }
   await page.locator("body").click({ position: { x: 30, y: 30 } });
   expect(await page.evaluate(() => window.__jxAudioProfile)).toBe(null);
   await page.locator("#audio-toggle").click();
-  await page.locator('[data-mode="focus"]').click();
+  await page.locator('.modes [data-mode="focus"]').click();
   await page.locator("body").click({ position: { x: 35, y: 40 } });
   await expect(page.locator("#jx-ripple-layer")).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => window.JXSpatial?.enabled)).toBe(true);
@@ -34,7 +34,7 @@ test("viewport touch creates a ripple and audio remains opt-in", async ({ page }
 });
 
 test("Focus mode keeps the v31 canvas starburst and unified workspace visible", async ({ page }) => {
-  await page.locator('[data-mode="focus"]').click();
+  await page.locator('.modes [data-mode="focus"]').click();
   await expect(page.locator("body")).toHaveClass(/mode-focus/);
   await expect(page.locator("#jx-interstellar-v30")).toBeVisible();
   await expect(page.locator("#astrolabe")).toBeVisible();
@@ -43,7 +43,7 @@ test("Focus mode keeps the v31 canvas starburst and unified workspace visible", 
 });
 
 test("Sunset mode exposes a warm breathing cue and explicit Shortcut handoff", async ({ page }) => {
-  await page.locator('[data-mode="sun"]').click();
+  await page.locator('.modes [data-mode="sun"]').click();
   await expect(page.locator("body")).toHaveClass(/mode-sun/);
   await expect(page.locator("#breath-cue")).toContainText("5s");
   const duration = await page.locator("#breath-halo").evaluate(el => getComputedStyle(el).animationDuration);
@@ -137,4 +137,122 @@ test("v54 Observatory receives live producer telemetry updates without inventing
   await expect(page.locator("#jx54-cloud")).toContainText("BUDGET_DISABLED");
   await expect(page.locator("#jx54-agents")).toContainText("UNKNOWN");
   await expect(page.locator("#jx54-xmemo")).toContainText("UNKNOWN");
+});
+
+
+test("Neural Chat HUD mounts the real Local Chat / Rich Chat Studio surface", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  const panel = page.locator('#v29-panels .v29-chat-workspace');
+  await expect(panel).toBeVisible();
+  const frame = panel.locator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await expect(frame).toHaveAttribute('src', /local-chat\.html\?embedded=observatory/);
+  await expect(frame).toBeVisible();
+  const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await expect(chat.locator('#rich-chat-studio')).toBeVisible({ timeout: 10000 });
+  await expect(chat.locator('#transcript, #chat-thread').first()).toBeVisible();
+});
+
+test("Observatory labels UI readiness separately from backend connectivity", async ({ page }) => {
+  await expect(page.locator('.topline .live')).toContainText('OBSERVATORY UI READY');
+  await expect(page.locator('[data-signal="backend"]')).toContainText('NOT CONNECTED');
+});
+
+
+test("Embedded Rich Chat Studio wires artifact save requests into the L3 approval and encrypted local queue gate", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await expect(chat.locator('#rich-chat-studio')).toBeVisible({ timeout: 10000 });
+  await chat.locator('body').evaluate(() => {
+    window.dispatchEvent(new CustomEvent('jx:artifact-save-request', { detail: { title: 'Structural test', html: '<main>safe artifact</main>', requiresL3: true } }));
+  });
+  await expect(chat.locator('.jx-artifact-approval')).toBeVisible({ timeout: 10000 });
+  await expect(chat.locator('.jx-artifact-approval')).toContainText('Approbation L3');
+  await chat.locator('.jx-artifact-approval button').filter({ hasText: 'Annuler' }).click({ force: true });
+  await expect(chat.locator('.jx-artifact-approval')).toHaveCount(0);
+});
+
+
+test("Spatial Observatory mounts the existing PRONOTE × Football workspace as a native module", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="pronote"]').click();
+  const panel = page.locator('#v29-panels .v29-pronote-workspace');
+  await expect(panel).toBeVisible();
+  const frame = panel.locator('iframe[title="JARVIS-X PRONOTE × Football workspace"]');
+  await expect(frame).toHaveAttribute('src', /index\.html\?jx-embed=pronote/);
+  const workspace = page.frameLocator('iframe[title="JARVIS-X PRONOTE × Football workspace"]');
+  await expect(workspace.locator('#calendar-workspace')).toBeVisible();
+  await expect(workspace.locator('#pronote-token-create')).toBeVisible();
+  await workspace.locator('body').evaluate(() => window.dispatchEvent(new CustomEvent('jx:workload-snapshot', { detail: {
+    source: 'pronote+football-import', importedAt: new Date().toISOString(),
+    academicDeadlinesNext24h: 1, trainingSessionsNext24h: 1, latestTrainingEndHourLocal: 20
+  } })));
+  await expect.poll(() => page.evaluate(() => window.__jxBehavioralContext?.workloadEvidence)).toBe('fresh-import');
+});
+
+test("Spatial Observatory mounts the existing Clicky Apple Pencil companion as a native module", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="clicky"]').click();
+  const panel = page.locator('#v29-panels .v29-clicky-workspace');
+  await expect(panel).toBeVisible();
+  const frame = panel.locator('iframe[title="JARVIS-X Clicky Apple Pencil workspace"]');
+  await expect(frame).toHaveAttribute('src', /index\.html\?jx-embed=clicky/);
+  const clicky = page.frameLocator('iframe[title="JARVIS-X Clicky Apple Pencil workspace"]');
+  await expect(clicky.locator('#view-clicky')).toBeVisible();
+  await expect(clicky.locator('#clicky-enable')).toBeVisible();
+  await expect(clicky.locator('#p4-canvas')).toBeAttached();
+});
+
+test("Spatial Observatory LOCK IN isolates the active panel and STOP releases and broadcasts abort", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  await page.locator('#jx-lock-in').click();
+  await expect(page.locator('body')).toHaveClass(/jx-lock-in/);
+  await expect(page.locator('#jx-lock-status')).toContainText('LOCKED');
+  const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await chat.locator('body').evaluate(() => {
+    window.__jxStopReceived = false;
+    window.addEventListener('jx:stop', () => { window.__jxStopReceived = true; }, { once: true });
+  });
+  await page.locator('#jx-stop').click();
+  await expect(page.locator('body')).not.toHaveClass(/jx-lock-in/);
+  await expect(page.locator('#jx-lock-status')).toContainText('STOP acknowledged');
+  await expect.poll(() => chat.locator('body').evaluate(() => window.__jxStopReceived)).toBe(true);
+});
+
+test("Spatial Observatory emits BehavioralEngine adaptation from explicit state controls", async ({ page }) => {
+  await page.evaluate(() => { window.__jxAdaptationEvents = []; window.addEventListener('jx:behavior-adaptation', e => window.__jxAdaptationEvents.push(e.detail)); });
+  await page.locator('[data-jx-user-state="focus"]').click();
+  await expect(page.locator('#jx-behavior-status')).toContainText('FOCUS');
+  await expect.poll(() => page.evaluate(() => window.__jxAdaptationEvents.at(-1)?.mode)).toBe('focused');
+  await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('focus');
+  await expect(page.locator('.modes [data-mode="focus"]')).toHaveClass(/active/);
+  await expect(page.locator("#mode-status")).toContainText("FOCUS DISPLAY");
+  await page.locator('[data-jx-user-state="tired"]').click();
+  await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('sun');
+  await expect(page.locator("#mode-status")).toContainText("SUNSET DISPLAY");
+  await page.locator('[data-jx-user-state="normal"]').click();
+  await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('normal');
+});
+
+
+test("Observatory command bar controls Normal, Focus 40Hz target and Sunset display modes", async ({ page }) => {
+  await page.locator('.jx-command-bar .jx-behavior-choices[aria-label="Display modes"] [data-mode="focus"]').click();
+  await expect(page.locator('body')).toHaveClass(/mode-focus/);
+  await expect(page.locator('#jx-refresh-rate-status')).toContainText('no 40 Hz display cap');
+  await expect(page.locator('#jx-refresh-rate-status')).toContainText('UNKNOWN');
+  await page.locator('.jx-command-bar .jx-behavior-choices[aria-label="Display modes"] [data-mode="sun"]').click();
+  await expect(page.locator('body')).toHaveClass(/mode-sun/);
+  await page.locator('.jx-command-bar .jx-behavior-choices[aria-label="Display modes"] [data-mode="normal"]').click();
+  await expect(page.locator('body')).toHaveClass(/mode-normal/);
+});
+
+
+test("LOCK IN follows the focused embedded panel instead of always choosing the last panel", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  await page.locator('.dock [data-v29-add="pronote"]').click();
+  const chatPanel = page.locator('#v29-panels .v29-chat-workspace');
+  const pronotePanel = page.locator('#v29-panels .v29-pronote-workspace');
+  await expect(chatPanel.locator('iframe')).toBeVisible();
+  await expect(pronotePanel.locator('iframe')).toBeVisible();
+  await chatPanel.locator('iframe').focus();
+  await page.locator('#jx-lock-in').click();
+  await expect(chatPanel).toBeVisible();
+  await expect(pronotePanel).toBeHidden();
 });

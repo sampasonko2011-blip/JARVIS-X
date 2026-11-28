@@ -1,10 +1,11 @@
 import { assessBehavioralAdaptation } from "./behavioral-engine.mjs";
 
-const root = document.querySelector(".shell");
+const root = document.querySelector(".shell, .jx-spatial-observatory");
 const status = document.querySelector("#jx-behavior-status");
 const controls = [...document.querySelectorAll("[data-jx-user-state]")];
 if (root && status && controls.length) {
   let explicitState = "normal";
+  let adaptationEngaged = false;
   const deletionTimes = [];
   let latestWorkload = null;
   const render = () => {
@@ -33,12 +34,27 @@ if (root && status && controls.length) {
     };
     const reasons = result.reasons.join(" · ");
     status.textContent = labels[result.mode] + (reasons ? " · " + reasons : " · aucun signal déclencheur");
+    if (adaptationEngaged && document.body.classList.contains("jx-spatial-observatory")) {
+      const displayMode = result.mode === "focused" ? "focus" : result.mode === "calm-stepwise" ? "sun" : "normal";
+      root.dataset.jxDisplayMode = displayMode;
+      window.dispatchEvent(new CustomEvent("jx:display-mode-adaptation", {
+        detail: { mode: displayMode, source: "behavioral-engine", actualRefreshRate: "UNKNOWN" }
+      }));
+    }
     controls.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.jxUserState === explicitState)));
     window.__jxBehavioralContext = Object.freeze({ mode: result.mode, reasons: [...result.reasons], workloadEvidence: result.workloadEvidence });
     window.dispatchEvent(new CustomEvent("jx:behavior-adaptation", { detail: window.__jxBehavioralContext }));
   };
   controls.forEach(button => button.addEventListener("click", () => {
     explicitState = button.dataset.jxUserState;
+    adaptationEngaged = true;
+    const displayMode = explicitState === "focus" ? "focus"
+      : explicitState === "tired" || explicitState === "stressed" ? "sun" : "normal";
+    window.JXSpatial?.setMode(displayMode);
+    document.querySelectorAll("[data-mode]").forEach(modeButton => {
+      modeButton.classList.toggle("active", modeButton.dataset.mode === displayMode);
+      modeButton.setAttribute("aria-pressed", String(modeButton.dataset.mode === displayMode));
+    });
     render();
   }));
   document.addEventListener("keydown", event => {
@@ -55,6 +71,7 @@ if (root && status && controls.length) {
       render();
       return;
     }
+    adaptationEngaged = true;
     latestWorkload = {
       source: value.source,
       importedAt: value.importedAt,

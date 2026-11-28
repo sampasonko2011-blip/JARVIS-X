@@ -27,6 +27,13 @@
     status.textContent = message;
   }
 
+  async function stopAwareFetch(url, options = {}) {
+    const controller = new AbortController();
+    const releaseStop = window.jxRegisterAbortController?.(controller);
+    try { return await fetch(url, { ...options, signal: controller.signal }); }
+    finally { releaseStop?.(); }
+  }
+
   function sessionHeaders(session) {
     return {
       apikey: JX_SUPABASE_KEY,
@@ -57,7 +64,7 @@
     setStatus("Création du jeton sécurisé…");
     try {
       const session = await authenticatedSession();
-      const response = await fetch(JX_SUPABASE_URL + "/functions/v1/pronote-ipad-bridge/token", {
+      const response = await stopAwareFetch(JX_SUPABASE_URL + "/functions/v1/pronote-ipad-bridge/token", {
         method: "POST", cache: "no-store", headers: sessionHeaders(session), body: "{}"
       });
       const result = await responseJson(response, "Création du jeton impossible");
@@ -90,7 +97,7 @@
     setStatus("Révocation du jeton…");
     try {
       const session = await authenticatedSession();
-      const response = await fetch(JX_SUPABASE_URL + "/functions/v1/pronote-ipad-bridge/token/revoke", {
+      const response = await stopAwareFetch(JX_SUPABASE_URL + "/functions/v1/pronote-ipad-bridge/token/revoke", {
         method: "POST", cache: "no-store", headers: sessionHeaders(session),
         body: JSON.stringify({ token_id: activeTokenId })
       });
@@ -130,7 +137,7 @@
         order: "received_at.desc",
         limit: "1"
       });
-      const response = await fetch(JX_SUPABASE_URL + "/rest/v1/pronote_ipad_snapshots?" + query, {
+      const response = await stopAwareFetch(JX_SUPABASE_URL + "/rest/v1/pronote_ipad_snapshots?" + query, {
         method: "GET", cache: "no-store",
         headers: { apikey: JX_SUPABASE_KEY, Authorization: "Bearer " + session.access_token, Accept: "application/json" }
       });

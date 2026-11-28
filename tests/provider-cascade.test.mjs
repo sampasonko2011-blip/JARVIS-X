@@ -222,6 +222,7 @@ test("NVIDIA NIM and OpenRouter free-only routes use fixed endpoints and model i
 
 test("gateway keeps OpenAI and paid image providers absent while Cloudflare FLUX remains separately gated", async () => {
   const source = await readFile(new URL("../supabase/functions/hq-gateway-v12/index.ts", import.meta.url), "utf8");
+  const freeTierPolicy = await readFile(new URL("../supabase/functions/hq-gateway-v12/free-tier-policy.mjs", import.meta.url), "utf8");
   assert.match(source, /provider_cascade_disabled/);
   assert.match(source, /JX_ENABLE_CLOUDFLARE_FLUX/);
   assert.match(source, /JX_CLOUDFLARE_FREE_PLAN_CONFIRMED/);
@@ -229,6 +230,10 @@ test("gateway keeps OpenAI and paid image providers absent while Cloudflare FLUX
   assert.match(source, /CLOUDFLARE_API_TOKEN/);
   assert.match(source, /CLOUDFLARE_ACCOUNT_ID/);
   assert.doesNotMatch(source, /createNanoBananaImageGenerator|NANO_BANANA_MODEL|JX_ENABLE_IMAGE_GENERATION|OPENAI_API_KEY|OPENAI_MODEL|invokeOpenAIResponses/);
+  assert.match(source, /strict_free_tier_mode_required/);
+  assert.match(source, /imageGenerationEnabled: LIVE_INFERENCE_ENABLED && zeroCostPolicy\.enabled && zeroCostPolicy\.allowed/);
+  assert.match(source, /if \(!LIVE_INFERENCE_ENABLED\) return jsonResponse\(\{ error: "live_inference_disabled"/);
+  assert.match(freeTierPolicy, /JX_FREE_TIER_BILLING_DISABLED_CONFIRMED/);
 });
 
 test("provider response model must exactly match its allowlisted model ID", async () => {
@@ -237,4 +242,16 @@ test("provider response model must exactly match its allowlisted model ID", asyn
     env: allEnv,
     fetchImpl: async () => ok("gemini-2.5-pro"),
   }), /provider_model_not_allowlisted_gemini/);
+});
+
+
+test("strict zero-cost mode requires disabled provider billing and restricts every route to free model identities", () => {
+  const strict = { ...allEnv, FREE_TIER_ZERO_COST_ONLY: "true" };
+  assert.deepEqual(listProviderConfiguration(strict), []);
+  const confirmed = { ...strict, JX_FREE_TIER_BILLING_DISABLED_CONFIRMED: "true" };
+  assert.deepEqual(listProviderConfiguration(confirmed).map(item => item.id), ["gemini", "openrouter"]);
+  const nvidiaFree = { ...confirmed, JX_NVIDIA_MODEL: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning" };
+  assert.deepEqual(listProviderConfiguration(nvidiaFree).map(item => item.id), ["gemini", "nvidia", "openrouter"]);
+  const paidGemini = { ...confirmed, JX_GEMINI_MODEL: "gemini-2.5-pro" };
+  assert.deepEqual(listProviderConfiguration(paidGemini).map(item => item.id), ["openrouter"]);
 });

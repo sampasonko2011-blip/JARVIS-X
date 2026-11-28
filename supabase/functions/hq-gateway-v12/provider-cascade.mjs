@@ -1,3 +1,4 @@
+import { isFreeTierAllowlistedModel, resolveFreeTierPolicy } from "./free-tier-policy.mjs";
 // Closed source-controlled provider/model allowlist. Provider billing tier is external
 // account state and cannot be proven by this adapter. Live inference remains separately
 // fail-closed behind LIVE_INFERENCE_ENABLED, consent, auth, rate-limit and budget gates.
@@ -175,12 +176,16 @@ function normalizeResponse(data, providerId, configuredModel) {
 
 function configuredProviders(env) {
   if (env.JX_ENABLE_PROVIDER_CASCADE !== "true") return [];
+  const strictFreeTier = env.FREE_TIER_ZERO_COST_ONLY === "true";
+  if (strictFreeTier && !resolveFreeTierPolicy(env).allowed) return [];
   return PROVIDERS.filter((provider) => {
     const enabled = env[provider.enabled] === "true";
     const apiKey = env[provider.secret];
     const configuredModel = env[provider.model] ?? provider.defaultModel;
     const modelAllowed = isConfiguredModelAllowed(provider, configuredModel);
-    return enabled && modelAllowed && typeof apiKey === "string" && apiKey.trim().length > 0;
+    const freeModelAllowed = !strictFreeTier || isFreeTierAllowlistedModel(provider.id, configuredModel);
+    return enabled && modelAllowed && freeModelAllowed &&
+      typeof apiKey === "string" && apiKey.trim().length > 0;
   }).map((provider) => ({
     ...provider,
     apiKey: env[provider.secret],
