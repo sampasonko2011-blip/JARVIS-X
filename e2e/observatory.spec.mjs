@@ -156,3 +156,17 @@ test("Observatory labels UI readiness separately from backend connectivity", asy
   await expect(page.locator('.topline .live')).toContainText('OBSERVATORY UI READY');
   await expect(page.locator('[data-signal="backend"]')).toContainText('NOT CONNECTED');
 });
+
+
+test("Embedded Rich Chat Studio wires artifact save requests into the L3 approval and encrypted local queue gate", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await expect(chat.locator('#rich-chat-studio')).toBeVisible({ timeout: 10000 });
+  await chat.locator('body').evaluate(() => {
+    window.dispatchEvent(new CustomEvent('jx:artifact-save-request', { detail: { title: 'Structural test', html: '<main>safe artifact</main>', requiresL3: true } }));
+  });
+  await expect(chat.locator('.jx-artifact-approval')).toBeVisible({ timeout: 10000 });
+  await expect(chat.locator('.jx-artifact-approval')).toContainText('approbation L3');
+  await chat.locator('.jx-artifact-approval button').filter({ hasText: 'Annuler' }).click();
+  await expect(chat.locator('.jx-artifact-approval')).toHaveCount(0);
+});
