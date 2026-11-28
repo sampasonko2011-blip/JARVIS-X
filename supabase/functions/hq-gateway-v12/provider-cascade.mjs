@@ -176,7 +176,8 @@ function normalizeResponse(data, providerId, configuredModel) {
 
 function configuredProviders(env) {
   if (env.JX_ENABLE_PROVIDER_CASCADE !== "true") return [];
-  const strictFreeTier = env.FREE_TIER_ZERO_COST_ONLY === "true";
+  // Zero-cost-only is mandatory; missing opt-in must never enable paid routing.
+  const strictFreeTier = true;
   if (strictFreeTier && !resolveFreeTierPolicy(env).allowed) return [];
   return PROVIDERS.filter((provider) => {
     const enabled = env[provider.enabled] === "true";
