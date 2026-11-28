@@ -42,11 +42,6 @@
   }
 
   window.addEventListener("message", event => {
-    if (event.origin !== location.origin || event.data?.type !== "jx:stop") return;
-    window.dispatchEvent(new CustomEvent("jx:stop", { detail: { reason: "parent_stop" } }));
-  });
-
-  window.addEventListener("message", event => {
     if (event.origin !== location.origin || event.data?.type !== "jx:workload-snapshot") return;
     const frames = [...document.querySelectorAll("#v29-panels iframe")];
     if (!frames.some(frame => frame.contentWindow === event.source)) return;
