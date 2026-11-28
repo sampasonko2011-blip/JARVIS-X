@@ -48,7 +48,7 @@ test("Cloudflare REST JSON base64 image responses are decoded and signature-chec
   const result = await generator.generate({ prompt: "A scene", userConfirmed: true });
   assert.equal(request.body.steps, 4);
   assert.equal(result.mimeType, "image/jpeg");
-  assert.match(result.dataUrl, /^data:image\\/jpeg;base64,/);
+  assert.match(result.dataUrl, /^data:image\/jpeg;base64,/);
   assert.equal(result.sha256.length, 64);
 });
 
