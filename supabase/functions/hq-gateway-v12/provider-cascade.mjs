@@ -176,8 +176,9 @@ function normalizeResponse(data, providerId, configuredModel) {
 
 function configuredProviders(env) {
   if (env.JX_ENABLE_PROVIDER_CASCADE !== "true") return [];
-  const strictFreeTier = env.FREE_TIER_ZERO_COST_ONLY === "true";
-  if (strictFreeTier && !resolveFreeTierPolicy(env).allowed) return [];
+  // Strict zero-cost gate is mandatory; never downgrade to a paid/budget route.
+  const strictFreeTier = true;
+  if (!resolveFreeTierPolicy(env).allowed) return [];
   return PROVIDERS.filter((provider) => {
     const enabled = env[provider.enabled] === "true";
     const apiKey = env[provider.secret];
