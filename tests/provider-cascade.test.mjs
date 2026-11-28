@@ -134,9 +134,9 @@ test("Gemini rejects the legacy JARVIS_X secret alias", async () => {
 
 test("model overrides outside the source-controlled allowlist are never invoked", async () => {
   const invalidGemini = { ...allEnv, JX_GEMINI_MODEL: "gemini-2.5-pro" };
-  assert.deepEqual(listProviderConfiguration(invalidGemini).map((item) => item.id), ["groq"]);
+  assert.deepEqual(listProviderConfiguration(invalidGemini).map((item) => item.id), ["groq", "nvidia", "openrouter"]);
   const invalidGroq = { ...allEnv, JX_GROQ_MODEL: "llama-3.3-70b-paid" };
-  assert.deepEqual(listProviderConfiguration(invalidGroq).map((item) => item.id), ["gemini"]);
+  assert.deepEqual(listProviderConfiguration(invalidGroq).map((item) => item.id), ["gemini", "nvidia", "openrouter"]);
   let calls = 0;
   const result = await invokeProviderCascade({
     input: "hello",
@@ -151,7 +151,7 @@ test("model overrides outside the source-controlled allowlist are never invoked"
   assert.equal(result.provider, "groq");
   assert.equal(calls, 1);
   const invalidBoth = { ...invalidGemini, JX_GROQ_MODEL: "llama-3.3-70b-paid" };
-  assert.deepEqual(listProviderConfiguration(invalidBoth), []);
+  assert.deepEqual(listProviderConfiguration(invalidBoth).map((item) => item.id), ["nvidia", "openrouter"]);
   await assert.rejects(() => invokeProviderCascade({ input: "hello", env: invalidBoth, fetchImpl: async () => { calls++; } }), /provider_cascade_not_configured/);
   assert.equal(calls, 1);
 });
