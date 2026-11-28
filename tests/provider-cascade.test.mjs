@@ -238,3 +238,15 @@ test("provider response model must exactly match its allowlisted model ID", asyn
     fetchImpl: async () => ok("gemini-2.5-pro"),
   }), /provider_model_not_allowlisted_gemini/);
 });
+
+
+test("strict zero-cost mode requires disabled provider billing and restricts every route to free model identities", () => {
+  const strict = { ...allEnv, FREE_TIER_ZERO_COST_ONLY: "true" };
+  assert.deepEqual(listProviderConfiguration(strict), []);
+  const confirmed = { ...strict, JX_FREE_TIER_BILLING_DISABLED_CONFIRMED: "true" };
+  assert.deepEqual(listProviderConfiguration(confirmed).map(item => item.id), ["gemini", "openrouter"]);
+  const nvidiaFree = { ...confirmed, JX_NVIDIA_MODEL: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning" };
+  assert.deepEqual(listProviderConfiguration(nvidiaFree).map(item => item.id), ["gemini", "nvidia", "openrouter"]);
+  const paidGemini = { ...confirmed, JX_GEMINI_MODEL: "gemini-2.5-pro" };
+  assert.deepEqual(listProviderConfiguration(paidGemini).map(item => item.id), ["openrouter"]);
+});
