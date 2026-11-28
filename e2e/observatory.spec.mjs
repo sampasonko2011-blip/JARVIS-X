@@ -138,3 +138,21 @@ test("v54 Observatory receives live producer telemetry updates without inventing
   await expect(page.locator("#jx54-agents")).toContainText("UNKNOWN");
   await expect(page.locator("#jx54-xmemo")).toContainText("UNKNOWN");
 });
+
+
+test("Neural Chat HUD mounts the real Local Chat / Rich Chat Studio surface", async ({ page }) => {
+  await page.locator('[data-v29-add="chat"]').first().click();
+  const panel = page.locator('#v29-panels .v29-chat-workspace');
+  await expect(panel).toBeVisible();
+  const frame = panel.locator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await expect(frame).toHaveAttribute('src', /local-chat\.html\?embedded=observatory/);
+  await expect(frame).toBeVisible();
+  const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await expect(chat.locator('#rich-chat-studio')).toBeVisible({ timeout: 10000 });
+  await expect(chat.locator('#transcript, #chat-thread').first()).toBeVisible();
+});
+
+test("Observatory labels UI readiness separately from backend connectivity", async ({ page }) => {
+  await expect(page.locator('.topline .live')).toContainText('OBSERVATORY UI READY');
+  await expect(page.locator('[data-signal="backend"]')).toContainText('NOT CONNECTED');
+});
