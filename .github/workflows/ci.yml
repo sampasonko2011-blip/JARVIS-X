@@ -79,7 +79,7 @@ jobs:
           retention-days: 14
   sync-bundle:
     needs: verify
-    if: github.ref == 'refs/heads/feat/p0-security-reconciliation-spatial-hud'
+    if: github.ref == 'refs/heads/feat/p0-security-reconciliation-spatial-hud' || github.ref == 'refs/heads/feat/spatial-observatory-unified-os'
     runs-on: ubuntu-latest
     permissions:
       contents: write
