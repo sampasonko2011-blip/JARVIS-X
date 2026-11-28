@@ -1,6 +1,6 @@
 import { assessBehavioralAdaptation } from "./behavioral-engine.mjs";
 
-const root = document.querySelector(".shell");
+const root = document.querySelector(".shell, .jx-spatial-observatory");
 const status = document.querySelector("#jx-behavior-status");
 const controls = [...document.querySelectorAll("[data-jx-user-state]")];
 if (root && status && controls.length) {
