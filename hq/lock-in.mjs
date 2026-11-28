@@ -1,8 +1,9 @@
 /**
  * LOCK IN controller: view isolation + explicit global STOP.
- * STOP aborts only operations registered with the shared abort registry.
+ * STOP aborts registered requests and broadcasts to same-origin workspaces.
  */
-const shell = document.querySelector(".shell");
+const shell = document.querySelector(".shell, .jx-spatial-observatory");
+const observatory = document.body.classList.contains("jx-spatial-observatory");
 const lockButton = document.querySelector("#jx-lock-in");
 const stopButton = document.querySelector("#jx-stop");
 const status = document.querySelector("#jx-lock-status");
@@ -24,12 +25,30 @@ window.jxAbortAll = reason => {
 };
 
 function visibleView() {
-  return document.querySelector(".main > .view:not(.hide)");
+  const legacy = document.querySelector(".main > .view:not(.hide)");
+  if (legacy) return legacy.id || "VIEW_UNKNOWN";
+  const focused = document.querySelector("#v29-panels .v29-panel[data-jx-focused='true']");
+  const lastPanel = document.querySelector("#v29-panels .v29-panel:last-child");
+  return focused?.dataset.type || lastPanel?.dataset.type || "OBSERVATORY_CORE";
 }
 function setMode(next) {
   active = Boolean(next);
-  activeView = active ? visibleView()?.id || null : null;
+  activeView = active ? visibleView() : null;
   shell?.classList.toggle("jx-lock-in", active);
+  if (observatory) {
+    const panels = [...document.querySelectorAll("#v29-panels .v29-panel")];
+    if (active && panels.length && !panels.some(panel => panel.dataset.jxFocused === "true")) {
+      panels[panels.length - 1].dataset.jxFocused = "true";
+      activeView = panels[panels.length - 1].dataset.type || activeView;
+    }
+    panels.forEach(panel => {
+      if (active && panel.dataset.jxFocused !== "true") panel.dataset.jxFocusHidden = "true";
+      else delete panel.dataset.jxFocusHidden;
+    });
+    const launcher = document.querySelector("#v29-launcher");
+    launcher?.classList.remove("open");
+    launcher?.setAttribute("aria-hidden", "true");
+  }
   lockButton?.setAttribute("aria-pressed", String(active));
   if (lockButton) lockButton.textContent = active ? "⚡ LOCKED IN" : "⚡ LOCK IN";
   if (status) status.textContent = active ? "LOCKED · VIEW ISOLATION · " + (activeView || "VIEW_UNKNOWN") : "NORMAL";
@@ -37,15 +56,34 @@ function setMode(next) {
 lockButton?.addEventListener("click", () => setMode(!active));
 stopButton?.addEventListener("click", () => {
   window.jxAbortAll("JX_STOP");
+  document.querySelectorAll("iframe").forEach(frame => {
+    try { frame.contentWindow?.postMessage({ type: "jx:stop", reason: "user_stop" }, location.origin); } catch {}
+  });
   setMode(false);
   window.dispatchEvent(new CustomEvent("jx:stop", { detail: { reason: "user_stop" } }));
-  if (status) status.textContent = "NORMAL · STOP acknowledged; registered operations aborted.";
+  if (status) status.textContent = "NORMAL · STOP acknowledged; registered operations aborted and same-origin workspaces notified.";
 });
+if (observatory) {
+  document.querySelector("#v29-panels")?.addEventListener("click", event => {
+    const panel = event.target.closest(".v29-panel");
+    if (!panel) return;
+    document.querySelectorAll("#v29-panels .v29-panel").forEach(item => {
+      if (item === panel) item.dataset.jxFocused = "true";
+      else delete item.dataset.jxFocused;
+    });
+    if (active) setMode(true);
+  });
+}
 document.addEventListener("click", event => {
-  const nav = event.target.closest("[data-view], [data-go]");
+  const nav = event.target.closest("[data-view], [data-go], [data-v29-add]");
   if (active && nav) setMode(false);
 }, true);
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && active) setMode(false);
 });
 window.addEventListener("jx:stop", () => setMode(false));
+window.addEventListener("message", event => {
+  if (event.origin !== location.origin || event.data?.type !== "jx:stop") return;
+  window.jxAbortAll("PARENT_JX_STOP");
+  window.dispatchEvent(new CustomEvent("jx:stop", { detail: { reason: "parent_stop" } }));
+});
