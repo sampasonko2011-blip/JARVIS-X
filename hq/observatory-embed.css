@@ -1,0 +1,21 @@
+/* Embedded HQ subviews used by the Spatial Observatory native module panels. */
+body.jx-embedded-panel{min-height:0;background:#090d18}
+body.jx-embedded-panel .jx-arrival,
+body.jx-embedded-panel .jx-observatory-launch,
+body.jx-embedded-panel .side,
+body.jx-embedded-panel .top,
+body.jx-embedded-panel .jx-behavior-panel,
+body.jx-embedded-panel .jx-neural-pill,
+body.jx-embedded-panel .jx-control-dock,
+body.jx-embedded-panel .footnote{display:none!important}
+body.jx-embedded-panel .shell{display:block;min-height:0;width:100%;max-width:none}
+body.jx-embedded-panel .main{width:100%;max-width:none;margin:0;padding:12px 14px 24px}
+body.jx-embedded-panel .main>.view{min-width:0}
+body.jx-embedded-panel .main>.view:not(.hide){display:block}
+body.jx-embedded-panel .main>.view.hide{display:none}
+body.jx-embedded-panel .section-title{margin-top:0}
+body.jx-embedded-panel .clicky-layout{grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr)}
+@media(max-width:850px){
+ body.jx-embedded-panel .main{padding:8px 8px 18px}
+ body.jx-embedded-panel .clicky-layout{grid-template-columns:minmax(0,1fr)}
+}
