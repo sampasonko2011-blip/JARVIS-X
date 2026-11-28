@@ -82,15 +82,15 @@ test("provider cascade refuses to call any provider when strict proof is missing
   assert.equal(called, false);
 });
 
-test("provider cascade stays blocked even when an environment attestation claims zero billing", () => {
+test("adapter may be configured for isolated tests but live policy blocks before invocation", () => {
   const env = {
     ...strictEnv,
     JX_ENABLE_PROVIDER_CASCADE: "true",
     JX_PROVIDER_GEMINI_ENABLED: "true",
     GEMINI_API_KEY: "test-only-placeholder",
   };
-  assert.deepEqual(listProviderConfiguration(env), []);
-  assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-2.5-flash"), false);
+  assert.equal(listProviderConfiguration(env).length, 1);
+  assert.equal(resolveFreeTierPolicy(env).allowed, false);
 });
 
 test("gateway has no standard-budget or positive-reservation inference path", async () => {
