@@ -58,3 +58,10 @@ test('Clicky voice controls use browser speech APIs with explicit stop control',
   assert.ok(module.includes('SpeechSynthesisUtterance'));
   assert.ok(html.includes('id="clicky-stop-voice"'));
 });
+
+
+test('autonomous guidance preserves the full marker sequence while drawing each step', () => {
+  assert.ok(module.includes('this.guidanceMarkers = this.markers'));
+  assert.ok(module.includes('this.renderVisualPointers(this.markers)'));
+  assert.ok(!module.includes('this.renderVisualPointers([current])'));
+});
