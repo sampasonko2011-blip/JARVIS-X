@@ -181,7 +181,7 @@ root.querySelectorAll("[data-action]").forEach((button) => button.addEventListen
   message.value = prompts[action] || selected;
   message.focus();
 }));
-window.addEventListener("jx:chat-engine", (event) => setEngine(event.detail || {}));
+window.addEventListener("jx:chat-engine", (event) => setEngine(event.detail || {}));\nwindow.addEventListener("jx:local-fallback-state", (event) => {\n  const detail = event.detail || {};\n  const cloud = $("rcs-cloud");\n  if (cloud) cloud.textContent = detail.ready === true ? "LOCAL WEBLLM ACTIVE · DEVICE ONLY · CLOUD NOT USED" : "LOCAL FALLBACK · " + (detail.status || "NOT READY");\n  if (detail.ready === true) setEngine({ backend: "LOCAL_WEBLLM", status: "READY", modelId: detail.modelId || "MODEL NOT REPORTED" });\n});
 window.addEventListener("jx:gateway-state", (event) => {
   const detail = event.detail || {};
   const cloud = $("rcs-cloud");
