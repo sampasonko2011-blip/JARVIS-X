@@ -117,3 +117,31 @@ test("local chat exposes per-turn opt-in without a checked default and trusts on
   assert.match(engine, /recalled\.context_is_untrusted === true/);
   assert.match(engine, /messages\[0\]\.content = SYSTEM/);
 });
+
+
+test("global STOP aborts an in-flight local memory request", async () => {
+  const store = storage(freshSession());
+  let registeredController = null;
+  const previous = globalThis.jxRegisterAbortController;
+  globalThis.jxRegisterAbortController = controller => {
+    registeredController = controller;
+    return () => {};
+  };
+  try {
+    const bridge = createLocalMemoryBridge({
+      storage: store,
+      supabaseUrl: "https://example.supabase.co",
+      fetchImpl: async (_url, options) => new Promise((_resolve, reject) => {
+        options.signal.addEventListener("abort", () => reject(new Error("request_aborted")), { once: true });
+      }),
+    });
+    const pending = bridge.recall("stop this request", { consent: true });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(registeredController instanceof AbortController);
+    registeredController.abort("JX_STOP");
+    await assert.rejects(pending, /request_aborted/);
+  } finally {
+    if (previous === undefined) delete globalThis.jxRegisterAbortController;
+    else globalThis.jxRegisterAbortController = previous;
+  }
+});
