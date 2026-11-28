@@ -35,7 +35,7 @@ test("v41 server provider endpoints are fixed constants and routing remains doub
  assert.match(provider,/gemini-2.5-flash/);
  assert.match(provider,/llama-3.3-70b-versatile/);
  assert.match(provider,/isReturnedModelAllowed/);
- assert.match(provider,/openrouter\\/free/); assert.match(provider,/:free/);
+ assert.ok(provider.includes("openrouter/free")); assert.match(provider,/:free/);
  assert.match(provider,/new Set\(\[402, 429\]\)/);
  assert.match(provider,/AbortSignal\.timeout/);
  assert.match(provider,/provider\.endpoint/);
