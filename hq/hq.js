@@ -152,7 +152,7 @@ async function runLocalFallback(message){
  if(!fallback?.isEnabled?.())return false;
  const status=document.querySelector('#chat-gateway-status');
  const input=document.querySelector('#chat-compose');
- status.textContent='Gateway indisponible avant envoi Cloud. Génération locale WebLLM ; aucun appel Cloud ne sera tenté.';
+ status.textContent=gatewayReady?'Cloud non autorisé pour ce tour. Génération locale WebLLM ; aucun appel Cloud ne sera tenté.':'Gateway indisponible avant envoi Cloud. Génération locale WebLLM ; aucun appel Cloud ne sera tenté.';
  window.dispatchEvent(new CustomEvent('jx:chat-stage',{detail:{stage:'Préparation du fallback local'}}));
  try{
   const history=data.chats.slice(-6).filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').map(item=>({role:item.role,content:item.content}));
@@ -164,6 +164,7 @@ async function runLocalFallback(message){
   data.chats.push(userMessage,assistantMessage);
   if(!persist()){data.chats.splice(previousLength);status.textContent='Réponse locale générée mais sauvegarde locale échouée. Le brouillon reste disponible.';return true;}
   input.value='';
+  const liveConsentControl=document.querySelector('#chat-live-consent');if(liveConsentControl)liveConsentControl.checked=false;
   window.dispatchEvent(new CustomEvent('jx:chat-engine',{detail:{backend:'LOCAL_WEBLLM',status:'READY',modelId:result.modelId}}));
   window.dispatchEvent(new CustomEvent('jx:local-fallback-state',{detail:{enabled:true,ready:true,status:'READY',modelId:result.modelId}}));
   window.dispatchEvent(new CustomEvent('jx:chat-stage',{detail:{stage:'Réponse générée localement · aucun appel Cloud'}}));
