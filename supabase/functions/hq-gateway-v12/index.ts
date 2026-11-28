@@ -10,6 +10,7 @@ import { executeCognitiveKernel } from "./cognitive-kernel.mjs";
 import { createDefaultCapabilityRegistry } from "./default-capabilities.mjs";
 import { executeResponsesToolLoop } from "./responses-tool-loop.mjs";
 import { invokeProviderCascade, listProviderConfiguration } from "./provider-cascade.mjs";
+import { createCloudflareFluxImageGenerator, CLOUDFLARE_FLUX_MODEL } from "./cloudflare-flux-image.mjs";
 import { createXMemoMemoryClient } from "./xmemo-memory.mjs";
 import { createXMemoOAuthRouter } from "./xmemo-oauth-router.mjs";
 import { resolveMemoryReadiness } from "./memory-readiness.mjs";
@@ -305,7 +306,7 @@ function extractResponsesText(data: any) {
   return chunks.join("\n");
 }
 async function invokeAllowlistedProvider(input: unknown, instructions: string, tools: unknown[]) {
-  // No OpenAI or generic-provider fallback: only the closed Gemini/Groq adapter is reachable.
+  // No OpenAI or generic-provider fallback: only the closed Gemini/Groq/NVIDIA/OpenRouter-free adapters are reachable.
   const providerEnv = Deno.env.toObject();
   if (providerEnv.JX_ENABLE_PROVIDER_CASCADE !== "true") {
     throw new Error("provider_cascade_disabled");
@@ -459,7 +460,11 @@ Deno.serve(async (req: Request) => {
       chatEnabled,
       lockReason: chatEnabled ? null : lockReasons.join("; "),
       lockReasons,
-      imageGenerationEnabled: false,
+      imageGenerationEnabled: Deno.env.get("JX_ENABLE_CLOUDFLARE_FLUX") === "true" &&
+        Deno.env.get("JX_CLOUDFLARE_FREE_PLAN_CONFIRMED") === "true" &&
+        Boolean(Deno.env.get("CLOUDFLARE_API_TOKEN")) && Boolean(Deno.env.get("CLOUDFLARE_ACCOUNT_ID")),
+      imageGenerationProvider: "cloudflare-workers-ai",
+      imageGenerationModel: CLOUDFLARE_FLUX_MODEL,
       memoryProvider: "xmemo-mcp-oauth-preferred",
       ...resolveMemoryReadiness({
         supabaseUrlConfigured: Boolean(Deno.env.get("SUPABASE_URL")),
@@ -482,11 +487,13 @@ Deno.serve(async (req: Request) => {
       error instanceof Error && error.message === "request_body_too_large" ? 413 : 400, origin);
   }
   const isImageRoute = url.pathname.endsWith("/image");
-  if (isImageRoute) return jsonResponse({ error: "image_generation_disabled", model_calls: 0 }, 403, origin);
+  if (isImageRoute && (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 2048)) {
+    return jsonResponse({ error: "image_prompt_invalid", model_calls: 0 }, 400, origin);
+  }
   if (!isImageRoute && (typeof body.task !== "string" || !body.task.trim() || body.task.length > MAX_TASK_CHARS)) {
     return jsonResponse({ error: "task_must_be_1_to_12000_characters" }, 400, origin);
   }
-  const task = isImageRoute ? "Image generation request" : (body.task as string).trim();
+  const task = isImageRoute ? "Cloudflare FLUX image generation request" : (body.task as string).trim();
   const personaId = typeof body.presentation_persona === "string" ? body.presentation_persona : "architect";
   const personaInstructions: Record<string, string> = {
     architect: "Presentation mode: visual architect. Organize the answer with clear steps, relationships and concrete examples.",
@@ -521,6 +528,75 @@ Deno.serve(async (req: Request) => {
       reset_at: denied.reset_at,
       retry_after_seconds: retryAfter,
     }, 429, origin);
+  }
+
+  if (isImageRoute) {
+    if (body.user_confirmed !== true) return jsonResponse({ error: "image_explicit_confirmation_required", model_calls: 0 }, 400, origin);
+    if (Deno.env.get("JX_ENABLE_CLOUDFLARE_FLUX") !== "true" ||
+        Deno.env.get("JX_CLOUDFLARE_FREE_PLAN_CONFIRMED") !== "true") {
+      return jsonResponse({ error: "cloudflare_free_plan_not_enabled", model_calls: 0 }, 403, origin);
+    }
+    const apiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
+    const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
+    if (!apiToken || !accountId) return jsonResponse({ error: "cloudflare_image_credentials_missing", model_calls: 0 }, 503, origin);
+    try {
+      const generator = createCloudflareFluxImageGenerator({ apiToken, accountId });
+      const generated = await generator.generate({ prompt: body.prompt, userConfirmed: true });
+      if (!("dataUrl" in generated)) return jsonResponse({ error: generated.reason || "cloudflare_image_request_invalid", model_calls: 0 }, 400, origin);
+      try {
+        await writeRun(user.id, {
+          task_type: "image_generation",
+          status: "succeeded",
+          provider: "cloudflare-workers-ai",
+          model: CLOUDFLARE_FLUX_MODEL,
+          input_summary: "Image prompt omitted; sensitive content not persisted",
+          output_summary: "One image generated using the operator-attested Cloudflare Workers Free allowance",
+          error_code: null,
+          metadata: {
+            model_calls: 1,
+            image_bytes: generated.bytes,
+            image_sha256: generated.sha256,
+            image_mime_type: generated.mimeType,
+            image_steps: generated.steps,
+            latency_ms: generated.latencyMs,
+            cost_policy: "cloudflare-workers-free-plan-attestation-no-paid-fallback",
+          },
+          completed_at: new Date().toISOString(),
+        });
+      } catch {
+        return jsonResponse({ error: "audit_logging_failed", message: "Image response withheld because its execution receipt could not be saved." }, 503, origin);
+      }
+      return jsonResponse({
+        ok: true,
+        capability: "image.generate",
+        provider: generated.provider,
+        model: generated.model,
+        image: { data_url: generated.dataUrl, sha256: generated.sha256, mime_type: generated.mimeType, bytes: generated.bytes },
+        usage: { steps: generated.steps, latency_ms: generated.latencyMs },
+        budget: { reserved_usd: 0, policy: "Cloudflare Workers Free daily allocation; paid fallback disabled" },
+        model_calls: 1,
+      }, 200, origin);
+    } catch (error) {
+      const code = error instanceof Error && /^cloudflare_image_/.test(error.message)
+        ? error.message.slice(0, 100)
+        : "cloudflare_image_generation_failed";
+      try {
+        await writeRun(user.id, {
+          task_type: "image_generation",
+          status: "failed",
+          provider: "cloudflare-workers-ai",
+          model: CLOUDFLARE_FLUX_MODEL,
+          input_summary: "Image prompt omitted; sensitive content not persisted",
+          output_summary: "Cloudflare FLUX request failed; no automatic retry",
+          error_code: code,
+          metadata: { model_calls: 1, cost_policy: "cloudflare-workers-free-plan-attestation-no-paid-fallback" },
+          completed_at: new Date().toISOString(),
+        });
+      } catch {
+        return jsonResponse({ error: "audit_logging_failed" }, 503, origin);
+      }
+      return jsonResponse({ error: "image_generation_unavailable", code, model_calls: 1 }, 502, origin);
+    }
   }
 
   // Explicit mock mode is opt-in, authenticated, allowlisted, and rate-limited.
@@ -580,7 +656,7 @@ Deno.serve(async (req: Request) => {
     : [];
   const missingProviderConfig: string[] = [];
   if (configuredCascadeProviders.length === 0) {
-    missingProviderConfig.push("JX_ENABLE_PROVIDER_CASCADE=true plus an explicitly enabled GEMINI_API_KEY or GROQ_API_KEY provider");
+    missingProviderConfig.push("JX_ENABLE_PROVIDER_CASCADE=true plus an explicitly enabled allowlisted provider key");
   }
   if (missingProviderConfig.length > 0) {
     const requestedIdentity = "JARVIS-X";

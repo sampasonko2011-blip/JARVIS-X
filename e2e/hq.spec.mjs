@@ -527,20 +527,29 @@ test("upgrade proposals show per-candidate decisions and preserve approval as pl
   await expect(page.locator('[data-proposal="secure-chat-gateway"]')).toContainText("APPROVED FOR PLANNING");
 });
 
+test("Rich Chat Studio hands its prompt to the gated Image Studio without generating automatically", async ({ page }) => {
+  const prompt = "A futuristic football training academy at sunset";
+  await page.locator("#chat-compose").fill(prompt);
+  await page.locator("#rcs-open-image-studio").click();
+  await expect(page.locator("#view-images")).toBeVisible();
+  await expect(page.locator("#image-subject")).toHaveValue(prompt);
+  await expect(page.locator("#image-generate")).toBeDisabled();
+});
+
 test("image studio builds a local prompt and never claims an image was generated", async ({ page }) => {
   await page.locator('.side .nav [data-view="images"]').click();
   await expect(page.locator("#view-images")).toBeVisible();
   await expect(page.locator("#page-title")).toHaveText("Image Studio");
   await page.locator("#image-subject").fill("A futuristic football training academy at sunset");
   await page.locator("#image-style").selectOption({label:"Premium 3D render"});
-  await page.locator("#image-ratio").selectOption({label:"16:9 landscape"});
+  await page.locator("#image-ratio").selectOption({label:"1:1 square · fixed FLUX output"});
   await page.locator("#image-constraints").fill("No logos; accurate football pitch markings");
   await page.locator("#image-build-prompt").click();
   await expect(page.locator("#image-final-prompt")).toHaveValue(/futuristic football training academy/);
   await expect(page.locator("#image-final-prompt")).toHaveValue(/Premium 3D render/);
-  await expect(page.locator("#image-final-prompt")).toHaveValue(/16:9 landscape/);
-  await expect(page.locator("#image-status")).toContainText("No image was generated");
-  await expect(page.locator("#view-images")).toContainText("BUDGET DISABLED BY DEFAULT");
+  await expect(page.locator("#image-final-prompt")).toHaveValue(/1:1 square/);
+  await expect(page.locator("#image-status")).toContainText("No image was generated or transmitted");
+  await expect(page.locator("#view-images")).toContainText("FREE-PLAN GATED");
 });
 
 test("HQ presents JARVIS-X as one executive identity, not separate model roles", async ({ page }) => {

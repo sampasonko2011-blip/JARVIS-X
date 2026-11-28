@@ -16,8 +16,11 @@ test("v49 health advertises chat only when an explicitly enabled allowlisted pro
   assert.ok(gateway.includes("global_request_reservation_missing"));
   assert.ok(gateway.includes("configuredInferenceProviders"));
   assert.ok(cascade.includes("JX_ENABLE_PROVIDER_CASCADE"));
-  assert.doesNotMatch(cascade, /OPENROUTER|openrouter|CEREBRAS|NVIDIA|SAMBANOVA|MISTRAL|GITHUB_MODELS/);
-  for (const provider of ["GEMINI", "GROQ"]) {
+  assert.doesNotMatch(cascade, /GROQ_API_KEY|JX_PROVIDER_GROQ_ENABLED|llama-3.3-70b-versatile/);
+  assert.doesNotMatch(cascade, /CEREBRAS|SAMBANOVA|MISTRAL|GITHUB_MODELS/);
+  assert.ok(cascade.includes("openrouter/free"));
+  assert.ok(cascade.includes(":free"));
+  for (const provider of ["GEMINI", "NVIDIA", "OPENROUTER"]) {
     assert.ok(cascade.includes("JX_PROVIDER_" + provider + "_ENABLED"), "missing explicit enable flag for " + provider);
   }
   assert.ok(gateway.includes("authenticatedUser("));

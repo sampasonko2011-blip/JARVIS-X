@@ -1,5 +1,5 @@
-// Closed source-controlled provider/model allowlist. Provider account billing tier is
-// external state and cannot be proven by this adapter; live inference remains separately
+// Closed source-controlled provider/model allowlist. Provider billing tier is external
+// account state and cannot be proven by this adapter. Live inference remains separately
 // fail-closed behind LIVE_INFERENCE_ENABLED, consent, auth, rate-limit and budget gates.
 const PROVIDERS = Object.freeze([
   {
@@ -8,21 +8,51 @@ const PROVIDERS = Object.freeze([
     enabled: "JX_PROVIDER_GEMINI_ENABLED",
     model: "JX_GEMINI_MODEL",
     endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    allowedModel: "gemini-2.5-flash",
+    allowedModels: Object.freeze(["gemini-2.5-flash"]),
+    defaultModel: "gemini-2.5-flash",
   },
   {
-    id: "groq",
-    secret: "GROQ_API_KEY",
-    enabled: "JX_PROVIDER_GROQ_ENABLED",
-    model: "JX_GROQ_MODEL",
-    endpoint: "https://api.groq.com/openai/v1/chat/completions",
-    allowedModel: "llama-3.3-70b-versatile",
+    id: "nvidia",
+    secret: "NVIDIA_API_KEY",
+    enabled: "JX_PROVIDER_NVIDIA_ENABLED",
+    model: "JX_NVIDIA_MODEL",
+    endpoint: "https://integrate.api.nvidia.com/v1/chat/completions",
+    allowedModels: Object.freeze([
+      "nvidia/nemotron-3-ultra-550b-a55b",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+    ]),
+    defaultModel: "nvidia/nemotron-3-ultra-550b-a55b",
+  },
+  {
+    id: "openrouter",
+    secret: "OPENROUTER_API_KEY",
+    enabled: "JX_PROVIDER_OPENROUTER_ENABLED",
+    model: "JX_OPENROUTER_MODEL",
+    endpoint: "https://openrouter.ai/api/v1/chat/completions",
+    allowedModels: Object.freeze(["openrouter/free"]),
+    defaultModel: "openrouter/free",
+    freeModelPattern: /^[a-z0-9._-]+\/[a-z0-9._-]+:free$/i,
   },
 ]);
-const ALLOWED_MODELS = Object.freeze({
-  gemini: "gemini-2.5-flash",
-  groq: "llama-3.3-70b-versatile",
-});
+const ALLOWED_MODELS = Object.freeze(Object.fromEntries(PROVIDERS.map((provider) => [
+  provider.id,
+  provider.allowedModels,
+])));
+
+function isConfiguredModelAllowed(provider, model) {
+  if (provider.id === "openrouter") {
+    return model === "openrouter/free" || (typeof model === "string" && provider.freeModelPattern.test(model));
+  }
+  return provider.allowedModels.includes(model);
+}
+
+function isReturnedModelAllowed(providerId, returnedModel, configuredModel) {
+  if (providerId === "openrouter") {
+    if (configuredModel === "openrouter/free") return typeof returnedModel === "string" && /:free$/i.test(returnedModel);
+    return returnedModel === configuredModel && /:free$/i.test(returnedModel);
+  }
+  return returnedModel === configuredModel && (ALLOWED_MODELS[providerId] ?? []).includes(configuredModel);
+}
 
 const MAX_MESSAGES = 64;
 const MAX_INPUT_CHARS = 64_000;
@@ -131,7 +161,7 @@ function normalizeResponse(data, providerId, configuredModel) {
     fail("provider_empty_output_" + providerId);
   }
   const returnedModel = typeof data.model === "string" && data.model.trim() ? data.model : configuredModel;
-  if (returnedModel !== configuredModel || ALLOWED_MODELS[providerId] !== configuredModel) {
+  if (!isReturnedModelAllowed(providerId, returnedModel, configuredModel)) {
     fail("provider_model_not_allowlisted_" + providerId);
   }
   return {
@@ -148,19 +178,20 @@ function configuredProviders(env) {
   return PROVIDERS.filter((provider) => {
     const enabled = env[provider.enabled] === "true";
     const apiKey = env[provider.secret];
-    const configuredModel = env[provider.model];
-    const modelAllowed = configuredModel === undefined || configuredModel === provider.allowedModel;
+    const configuredModel = env[provider.model] ?? provider.defaultModel;
+    const modelAllowed = isConfiguredModelAllowed(provider, configuredModel);
     return enabled && modelAllowed && typeof apiKey === "string" && apiKey.trim().length > 0;
   }).map((provider) => ({
     ...provider,
     apiKey: env[provider.secret],
-    modelId: provider.allowedModel,
+    modelId: env[provider.model] ?? provider.defaultModel,
   }));
 }
 
 /**
  * One executive adapter with a deterministic provider order.
  * Only explicit provider enable flags + a global cascade flag permit routing.
+ * OpenRouter is constrained to its free router or model IDs ending in :free.
  * Automatic failover is limited to HTTP 402/429, which indicate that the
  * request was rejected before a successful inference response.
  */

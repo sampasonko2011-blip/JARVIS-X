@@ -63,8 +63,9 @@ test("local chat explains download, local-only session scope, model limits, and 
   assert.match(apex, /GATEWAY \+ "\/image"/);
   assert.match(apex, /user_confirmed: true/);
   assert.match(apex, /Aucun fallback externe n'a été utilisé/);
-  assert.match(gateway, /image_generation_disabled/);
-  assert.match(gateway, /imageGenerationEnabled: false/);
+  assert.match(gateway, /JX_ENABLE_CLOUDFLARE_FLUX/);
+  assert.match(gateway, /JX_CLOUDFLARE_FREE_PLAN_CONFIRMED/);
+  assert.match(gateway, /imageGenerationProvider: "cloudflare-workers-ai"/);
   assert.doesNotMatch(gateway, /JX_ENABLE_IMAGE_GENERATION|JARVIS_X_GEMINI_API_KEY|reserveImageBudget/);
   assert.match(engine, /clearButton\.addEventListener\("click"/);
   assert.match(engine, /Local conversation cleared/);

@@ -7,8 +7,10 @@ const allEnv = {
   JX_ENABLE_PROVIDER_CASCADE: "true",
   JX_PROVIDER_GEMINI_ENABLED: "true",
   GEMINI_API_KEY: "test-gemini",
-  JX_PROVIDER_GROQ_ENABLED: "true",
-  GROQ_API_KEY: "test-groq",
+  JX_PROVIDER_NVIDIA_ENABLED: "true",
+  NVIDIA_API_KEY: "test-nvidia",
+  JX_PROVIDER_OPENROUTER_ENABLED: "true",
+  OPENROUTER_API_KEY: "test-openrouter",
 };
 
 const ok = (model = "gemini-2.5-flash", message = { role: "assistant", content: "Verified fixture response" }) => ({
@@ -21,9 +23,9 @@ test("provider cascade is opt-in globally and per provider; keys alone do not ac
   assert.deepEqual(listProviderConfiguration({ ...allEnv, JX_ENABLE_PROVIDER_CASCADE: "false" }), []);
   const keysOnly = Object.fromEntries(Object.entries(allEnv).filter(([key]) => key.endsWith("_API_KEY") || key === "GITHUB_TOKEN"));
   assert.deepEqual(listProviderConfiguration(keysOnly), []);
-  assert.equal(listProviderConfiguration(allEnv).length, 2);
-  assert.deepEqual(PROVIDER_IDS, ["gemini", "groq"]);
-  assert.equal(PROVIDER_IDS.includes("openrouter"), false);
+  assert.equal(listProviderConfiguration(allEnv).length, 3);
+  assert.deepEqual(PROVIDER_IDS, ["gemini", "nvidia", "openrouter"]);
+  assert.equal(PROVIDER_IDS.includes("openrouter"), true);
 });
 
 test("provider order is deterministic and a successful first provider stops the cascade", async () => {
@@ -46,8 +48,8 @@ test("provider order is deterministic and a successful first provider stops the 
   assert.equal(result.response.model, "gemini/gemini-2.5-flash");
 });
 
-test("HTTP 402 and 429 can retry only the two explicitly allowlisted providers", async () => {
-  const statuses = [402, 429];
+test("HTTP 402 and 429 retry only across the three explicitly allowlisted providers", async () => {
+  const statuses = [402, 429, 402];
   const urls = [];
   await assert.rejects(() => invokeProviderCascade({
     input: "hello",
@@ -57,10 +59,11 @@ test("HTTP 402 and 429 can retry only the two explicitly allowlisted providers",
       const status = statuses.shift();
       return { ok: false, status, json: async () => ({}) };
     },
-  }), /provider_cascade_exhausted_gemini:402,groq:429/);
-  assert.equal(urls.length, 2);
+  }), /provider_cascade_exhausted_gemini:402,nvidia:429,openrouter:402/);
+  assert.equal(urls.length, 3);
   assert.ok(urls[0].includes("generativelanguage.googleapis.com"));
-  assert.ok(urls[1].includes("api.groq.com"));
+  assert.ok(urls[1].includes("integrate.api.nvidia.com"));
+  assert.ok(urls[2].includes("openrouter.ai"));
 });
 
 test("transport errors and server errors do not silently fan out to additional providers", async () => {
@@ -130,23 +133,28 @@ test("Gemini rejects the legacy JARVIS_X secret alias", async () => {
 
 test("model overrides outside the source-controlled allowlist are never invoked", async () => {
   const invalidGemini = { ...allEnv, JX_GEMINI_MODEL: "gemini-2.5-pro" };
-  assert.deepEqual(listProviderConfiguration(invalidGemini).map((item) => item.id), ["groq"]);
-  const invalidGroq = { ...allEnv, JX_GROQ_MODEL: "llama-3.3-70b-paid" };
-  assert.deepEqual(listProviderConfiguration(invalidGroq).map((item) => item.id), ["gemini"]);
+  assert.deepEqual(listProviderConfiguration(invalidGemini).map((item) => item.id), ["nvidia", "openrouter"]);
+  const invalidNvidia = { ...allEnv, JX_NVIDIA_MODEL: "nvidia/unlisted-paid-model" };
+  assert.deepEqual(listProviderConfiguration(invalidNvidia).map((item) => item.id), ["gemini", "openrouter"]);
   let calls = 0;
   const result = await invokeProviderCascade({
     input: "hello",
     env: invalidGemini,
     fetchImpl: async (url, init) => {
       calls++;
-      assert.ok(url.includes("api.groq.com"));
-      assert.equal(JSON.parse(init.body).model, "llama-3.3-70b-versatile");
-      return ok("llama-3.3-70b-versatile");
+      assert.ok(url.includes("integrate.api.nvidia.com"));
+      assert.equal(JSON.parse(init.body).model, "nvidia/nemotron-3-ultra-550b-a55b");
+      return ok("nvidia/nemotron-3-ultra-550b-a55b");
     },
   });
-  assert.equal(result.provider, "groq");
+  assert.equal(result.provider, "nvidia");
   assert.equal(calls, 1);
-  const invalidBoth = { ...invalidGemini, JX_GROQ_MODEL: "llama-3.3-70b-paid" };
+  const invalidBoth = {
+    ...invalidGemini,
+    JX_NVIDIA_MODEL: "nvidia/unlisted-paid-model",
+    JX_PROVIDER_NVIDIA_ENABLED: "false",
+    JX_PROVIDER_OPENROUTER_ENABLED: "false",
+  };
   assert.deepEqual(listProviderConfiguration(invalidBoth), []);
   await assert.rejects(() => invokeProviderCascade({ input: "hello", env: invalidBoth, fetchImpl: async () => { calls++; } }), /provider_cascade_not_configured/);
   assert.equal(calls, 1);
@@ -154,15 +162,72 @@ test("model overrides outside the source-controlled allowlist are never invoked"
 
 test("unlisted provider secrets and flags are ignored", () => {
   const env = { ...allEnv, JX_PROVIDER_OPENAI_ENABLED: "true", OPENAI_API_KEY: "test-openai", JX_PROVIDER_OPENROUTER_ENABLED: "true", OPENROUTER_API_KEY: "test-openrouter" };
-  assert.deepEqual(listProviderConfiguration(env).map((item) => item.id), ["gemini", "groq"]);
-  assert.deepEqual(PROVIDER_IDS, ["gemini", "groq"]);
+  assert.deepEqual(listProviderConfiguration(env).map((item) => item.id), ["gemini", "nvidia", "openrouter"]);
+  assert.deepEqual(PROVIDER_IDS, ["gemini", "nvidia", "openrouter"]);
 });
 
 
-test("gateway source has no OpenAI fallback or paid image-generation route", async () => {
+test("NVIDIA NIM and OpenRouter free-only routes use fixed endpoints and model identities", async () => {
+  const nvidiaEnv = {
+    JX_ENABLE_PROVIDER_CASCADE: "true",
+    JX_PROVIDER_NVIDIA_ENABLED: "true",
+    NVIDIA_API_KEY: "test-nvidia",
+  };
+  const nvidiaConfig = listProviderConfiguration(nvidiaEnv);
+  assert.deepEqual(nvidiaConfig.map((item) => item.model), ["nvidia/nemotron-3-ultra-550b-a55b"]);
+  let nvidiaRequest;
+  const nvidia = await invokeProviderCascade({
+    input: "hello",
+    env: nvidiaEnv,
+    fetchImpl: async (url, init) => {
+      assert.equal(url, "https://integrate.api.nvidia.com/v1/chat/completions");
+      nvidiaRequest = JSON.parse(init.body);
+      return ok("nvidia/nemotron-3-ultra-550b-a55b");
+    },
+  });
+  assert.equal(nvidiaRequest.model, "nvidia/nemotron-3-ultra-550b-a55b");
+  assert.equal(nvidia.provider, "nvidia");
+
+  const openrouterEnv = {
+    JX_ENABLE_PROVIDER_CASCADE: "true",
+    JX_PROVIDER_OPENROUTER_ENABLED: "true",
+    OPENROUTER_API_KEY: "test-openrouter",
+  };
+  let openrouterRequest;
+  const openrouter = await invokeProviderCascade({
+    input: "hello",
+    env: openrouterEnv,
+    fetchImpl: async (url, init) => {
+      assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
+      openrouterRequest = JSON.parse(init.body);
+      return ok("meta-llama/llama-3.3-70b-instruct:free");
+    },
+  });
+  assert.equal(openrouterRequest.model, "openrouter/free");
+  assert.equal(openrouter.provider, "openrouter");
+  await assert.rejects(() => invokeProviderCascade({
+    input: "hello",
+    env: openrouterEnv,
+    fetchImpl: async () => ok("meta-llama/llama-3.3-70b-instruct"),
+  }), /provider_model_not_allowlisted_openrouter/);
+  assert.deepEqual(listProviderConfiguration({
+    ...openrouterEnv,
+    JX_OPENROUTER_MODEL: "anthropic/claude-paid",
+  }), []);
+  assert.deepEqual(listProviderConfiguration({
+    ...nvidiaEnv,
+    JX_NVIDIA_MODEL: "nvidia/unlisted-paid-model",
+  }), []);
+});
+
+test("gateway keeps OpenAI and paid image providers absent while Cloudflare FLUX remains separately gated", async () => {
   const source = await readFile(new URL("../supabase/functions/hq-gateway-v12/index.ts", import.meta.url), "utf8");
   assert.match(source, /provider_cascade_disabled/);
-  assert.match(source, /if \(isImageRoute\) return jsonResponse\(\{ error: "image_generation_disabled", model_calls: 0 \}, 403, origin\)/);
+  assert.match(source, /JX_ENABLE_CLOUDFLARE_FLUX/);
+  assert.match(source, /JX_CLOUDFLARE_FREE_PLAN_CONFIRMED/);
+  assert.match(source, /image_explicit_confirmation_required/);
+  assert.match(source, /CLOUDFLARE_API_TOKEN/);
+  assert.match(source, /CLOUDFLARE_ACCOUNT_ID/);
   assert.doesNotMatch(source, /createNanoBananaImageGenerator|NANO_BANANA_MODEL|JX_ENABLE_IMAGE_GENERATION|OPENAI_API_KEY|OPENAI_MODEL|invokeOpenAIResponses/);
 });
 
