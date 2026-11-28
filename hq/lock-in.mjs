@@ -64,15 +64,17 @@ stopButton?.addEventListener("click", () => {
   if (status) status.textContent = "NORMAL · STOP acknowledged; registered operations aborted and same-origin workspaces notified.";
 });
 if (observatory) {
-  document.querySelector("#v29-panels")?.addEventListener("click", event => {
-    const panel = event.target.closest(".v29-panel");
+  const panelsHost = document.querySelector("#v29-panels");
+  const focusPanel = panel => {
     if (!panel) return;
     document.querySelectorAll("#v29-panels .v29-panel").forEach(item => {
       if (item === panel) item.dataset.jxFocused = "true";
       else delete item.dataset.jxFocused;
     });
     if (active) setMode(true);
-  });
+  };
+  panelsHost?.addEventListener("click", event => focusPanel(event.target.closest(".v29-panel")));
+  panelsHost?.addEventListener("focusin", event => focusPanel(event.target.closest(".v29-panel")));
 }
 document.addEventListener("click", event => {
   const nav = event.target.closest("[data-view], [data-go], [data-v29-add]");
