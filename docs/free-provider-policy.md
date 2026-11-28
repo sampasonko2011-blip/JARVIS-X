@@ -39,4 +39,6 @@ HQ offers an explicit opt-in to prepare a small WebLLM model on the device. The 
 
 ## Zero-spend claim boundary
 
+The text Gateway still has its existing authenticated live-inference, global USD reservation, and budget gates. A configured daily USD limit of zero may continue to reject text inference; this PR does not alter that parser or budget policy. Do not raise the USD budget just to make a free-tier provider work. A separate zero-cost quota mode must be designed after the account billing situation is clarified.
+
 The source code can enforce provider/model allowlists, no paid fallback, fixed image model/steps, user confirmation, request limits, and disabled-by-default feature flags. It cannot prove the billing state, free-tier eligibility, current quotas, or future pricing of external provider accounts. Therefore this change must not be described as a guaranteed 0 € deployment until those external account states are checked by the account owner. No provider secret, Supabase budget, or billing setting is changed by this PR.
