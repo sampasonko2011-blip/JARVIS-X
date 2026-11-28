@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CLOUDFLARE_FLUX_MODEL, createCloudflareFluxImageGenerator, validateCloudflareFluxRequest } from "../supabase/functions/hq-gateway-v12/cloudflare-flux-image.mjs";
 
-const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 0xff, 0xd9]);
 
 test("Cloudflare FLUX requests require explicit confirmation and bounded prompts", () => {
   assert.equal(CLOUDFLARE_FLUX_MODEL, "@cf/black-forest-labs/flux-1-schnell");
