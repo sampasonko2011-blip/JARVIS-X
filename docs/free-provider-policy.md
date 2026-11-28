@@ -7,7 +7,7 @@ Status: source-level policy only. No provider credentials are added by this chan
 | Provider | Fixed model / route | Secret | Activation flag | Notes |
 |---|---|---|---|---|
 | Gemini | `gemini-2.5-flash` | `GEMINI_API_KEY` | `JX_PROVIDER_GEMINI_ENABLED=true` | Provider account tier and billing state are external. |
-| NVIDIA NIM | `nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nemotron-3-super-120b-a12b`, `nvidia/nemotron-3-nano-30b-a3b` | `NVIDIA_API_KEY` | `JX_PROVIDER_NVIDIA_ENABLED=true` | Fixed API base: `https://integrate.api.nvidia.com/v1`. NIM free-endpoint availability can change; verify the exact model in NVIDIA's current catalog before enabling it. |
+| NVIDIA NIM | `nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | `NVIDIA_API_KEY` | `JX_PROVIDER_NVIDIA_ENABLED=true` | Fixed API base: `https://integrate.api.nvidia.com/v1`. NIM free-endpoint availability can change; verify the exact model in NVIDIA's current catalog before enabling it. |
 | OpenRouter | `openrouter/free`, or an explicit model ID ending in `:free` | `OPENROUTER_API_KEY` | `JX_PROVIDER_OPENROUTER_ENABLED=true` | Free plan has no payment options, 50 requests/day and 20 requests/minute. The dynamic free router is accepted only when the returned model identity ends in `:free`. Paid model IDs and non-free variants are rejected. |
 
 Global routing requires `JX_ENABLE_PROVIDER_CASCADE=true`. Provider enable flags and credentials are independent; a key alone does not activate a provider. The order is deterministic: Gemini, Groq, NVIDIA, OpenRouter. Only HTTP 402/429 responses trigger the next provider attempt. Transport failures and other server errors stop the cascade.
