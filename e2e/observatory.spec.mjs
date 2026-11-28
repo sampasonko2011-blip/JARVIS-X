@@ -223,23 +223,23 @@ test("Spatial Observatory emits BehavioralEngine adaptation from explicit state 
   await expect.poll(() => page.evaluate(() => window.__jxAdaptationEvents.at(-1)?.mode)).toBe('focused');
   await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('focus');
   await expect(page.locator('.modes [data-mode="focus"]')).toHaveClass(/active/);
-  await expect(page.locator('#active-profile')).toHaveText('FOCUS');
+  await expect(page.locator("#mode-status")).toContainText("FOCUS DISPLAY");
   await page.locator('[data-jx-user-state="tired"]').click();
   await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('sun');
-  await expect(page.locator('#active-profile')).toHaveText('SUNSET');
+  await expect(page.locator("#mode-status")).toContainText("SUNSET DISPLAY");
   await page.locator('[data-jx-user-state="normal"]').click();
   await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('normal');
 });
 
 
 test("Observatory command bar controls Normal, Focus 40Hz target and Sunset display modes", async ({ page }) => {
-  await page.locator('.jx-command-bar .modes [data-mode="focus"]').click();
+  await page.locator('.jx-command-bar .jx-behavior-choices[aria-label="Display modes"] [data-mode="focus"]').click();
   await expect(page.locator('body')).toHaveClass(/mode-focus/);
   await expect(page.locator('#jx-refresh-rate-status')).toContainText('no 40 Hz cap');
   await expect(page.locator('#jx-refresh-rate-status')).toContainText('UNKNOWN');
-  await page.locator('.jx-command-bar .modes [data-mode="sun"]').click();
+  await page.locator('.jx-command-bar .jx-behavior-choices[aria-label="Display modes"] [data-mode="sun"]').click();
   await expect(page.locator('body')).toHaveClass(/mode-sun/);
-  await page.locator('.jx-command-bar [data-mode="normal"]').click();
+  await page.locator('.jx-command-bar .jx-behavior-choices[aria-label="Display modes"] [data-mode="normal"]').click();
   await expect(page.locator('body')).toHaveClass(/mode-normal/);
 });
 
