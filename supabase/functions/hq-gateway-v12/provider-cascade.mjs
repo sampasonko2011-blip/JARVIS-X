@@ -29,7 +29,7 @@ const PROVIDERS = Object.freeze([
     allowedModels: Object.freeze([
       "nvidia/nemotron-3-ultra-550b-a55b",
       "nvidia/nemotron-3-super-120b-a12b",
-      "deepseek-ai/deepseek-v4.1-flash",
+      "nvidia/nemotron-3-nano-30b-a3b",
     ]),
     defaultModel: "nvidia/nemotron-3-ultra-550b-a55b",
   },
