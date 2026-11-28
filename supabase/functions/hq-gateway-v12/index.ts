@@ -10,6 +10,7 @@ import { executeCognitiveKernel } from "./cognitive-kernel.mjs";
 import { createDefaultCapabilityRegistry } from "./default-capabilities.mjs";
 import { executeResponsesToolLoop } from "./responses-tool-loop.mjs";
 import { invokeProviderCascade, listProviderConfiguration } from "./provider-cascade.mjs";
+import { resolveFreeTierPolicy, isFreeTierAllowlistedModel } from "./free-tier-policy.mjs";
 import { createCloudflareFluxImageGenerator, CLOUDFLARE_FLUX_MODEL } from "./cloudflare-flux-image.mjs";
 import { createXMemoMemoryClient } from "./xmemo-memory.mjs";
 import { createXMemoOAuthRouter } from "./xmemo-oauth-router.mjs";
@@ -438,13 +439,20 @@ Deno.serve(async (req: Request) => {
     catch {
       budgetGuard = { enabled: false, killSwitchEnabled: true, dailyLimitUsd: null, requestReservationConfigured: false };
     }
+    const zeroCostPolicy = resolveFreeTierPolicy(providerEnvironment, {
+      killSwitchEnabled: budgetGuard.killSwitchEnabled,
+    });
     const lockReasons: string[] = [];
     if (!LIVE_INFERENCE_ENABLED) lockReasons.push("live_inference_disabled");
     if (!executiveRuntimeConfigured) lockReasons.push("executive_runtime_not_configured");
-    if (budgetGuard.killSwitchEnabled) lockReasons.push("global_kill_switch_enabled");
-    if (!budgetGuard.enabled) {
-      if (!budgetGuard.requestReservationConfigured) lockReasons.push("global_request_reservation_missing");
-      lockReasons.push("global_budget_disabled_or_invalid");
+    if (zeroCostPolicy.enabled) {
+      if (!zeroCostPolicy.allowed) lockReasons.push(zeroCostPolicy.reason);
+    } else {
+      if (budgetGuard.killSwitchEnabled) lockReasons.push("global_kill_switch_enabled");
+      if (!budgetGuard.enabled) {
+        if (!budgetGuard.requestReservationConfigured) lockReasons.push("global_request_reservation_missing");
+        lockReasons.push("global_budget_disabled_or_invalid");
+      }
     }
     const chatEnabled = lockReasons.length === 0;
     return jsonResponse({
@@ -456,6 +464,13 @@ Deno.serve(async (req: Request) => {
       executiveRuntimeConfigured,
       configuredInferenceProviders,
       budgetGuard,
+      costPolicy: {
+        mode: zeroCostPolicy.enabled ? "FREE_TIER_ZERO_COST_ONLY" : "GLOBAL_BUDGET",
+        allowed: zeroCostPolicy.allowed,
+        requiresPositiveReservation: zeroCostPolicy.requiresBudgetReservation,
+        reason: zeroCostPolicy.reason,
+        billingDisabledAttestationRequired: zeroCostPolicy.enabled,
+      },
       liveInferenceEnabled: LIVE_INFERENCE_ENABLED,
       chatEnabled,
       lockReason: chatEnabled ? null : lockReasons.join("; "),
@@ -535,6 +550,21 @@ Deno.serve(async (req: Request) => {
     if (Deno.env.get("JX_ENABLE_CLOUDFLARE_FLUX") !== "true" ||
         Deno.env.get("JX_CLOUDFLARE_FREE_PLAN_CONFIRMED") !== "true") {
       return jsonResponse({ error: "cloudflare_free_plan_not_enabled", model_calls: 0 }, 403, origin);
+    }
+    const imageProviderEnvironment = Deno.env.toObject();
+    if (imageProviderEnvironment.FREE_TIER_ZERO_COST_ONLY === "true") {
+      if (!isFreeTierAllowlistedModel("cloudflare", CLOUDFLARE_FLUX_MODEL)) {
+        return jsonResponse({ error: "free_tier_model_not_allowlisted", model_calls: 0 }, 403, origin);
+      }
+      let imageBudgetStatus: Awaited<ReturnType<typeof readGlobalBudgetStatus>>;
+      try { imageBudgetStatus = await readGlobalBudgetStatus(); }
+      catch { return jsonResponse({ error: "free_tier_cost_guard_unavailable", model_calls: 0 }, 503, origin); }
+      const imageCostPolicy = resolveFreeTierPolicy(imageProviderEnvironment, {
+        killSwitchEnabled: imageBudgetStatus.killSwitchEnabled,
+      });
+      if (!imageCostPolicy.allowed) {
+        return jsonResponse({ error: imageCostPolicy.reason, model_calls: 0 }, 403, origin);
+      }
     }
     const apiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
     const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
@@ -654,6 +684,14 @@ Deno.serve(async (req: Request) => {
   const configuredCascadeProviders = providerEnvironment.JX_ENABLE_PROVIDER_CASCADE === "true"
     ? listProviderConfiguration(providerEnvironment)
     : [];
+  const zeroCostPolicyBeforeRouting = resolveFreeTierPolicy(providerEnvironment);
+  if (zeroCostPolicyBeforeRouting.enabled && !zeroCostPolicyBeforeRouting.allowed) {
+    return jsonResponse({
+      error: zeroCostPolicyBeforeRouting.reason,
+      message: "Strict free-tier mode is fail-closed until provider-account billing is confirmed disabled. No model call or USD reservation was made.",
+      model_calls: 0,
+    }, 403, origin);
+  }
   const missingProviderConfig: string[] = [];
   if (configuredCascadeProviders.length === 0) {
     missingProviderConfig.push("JX_ENABLE_PROVIDER_CASCADE=true plus an explicitly enabled allowlisted provider key");
@@ -676,10 +714,32 @@ Deno.serve(async (req: Request) => {
   }
 
   let budgetReservation;
-  try {
-    budgetReservation = await reserveGlobalBudget(user.id);
-  } catch {
-    return jsonResponse({ error: "global_budget_guard_unavailable", message: "Paid inference is blocked because the global budget guard could not be verified." }, 503, origin);
+  if (zeroCostPolicyBeforeRouting.enabled) {
+    let strictBudgetStatus: Awaited<ReturnType<typeof readGlobalBudgetStatus>>;
+    try { strictBudgetStatus = await readGlobalBudgetStatus(); }
+    catch {
+      return jsonResponse({ error: "free_tier_cost_guard_unavailable", message: "Strict free-tier inference is blocked because the global kill switch could not be verified." }, 503, origin);
+    }
+    const strictPolicy = resolveFreeTierPolicy(providerEnvironment, {
+      killSwitchEnabled: strictBudgetStatus.killSwitchEnabled,
+    });
+    if (!strictPolicy.allowed || strictPolicy.requiresBudgetReservation) {
+      return jsonResponse({ error: strictPolicy.reason, model_calls: 0 }, 403, origin);
+    }
+    budgetReservation = {
+      allowed: true,
+      reason: "strict_free_tier_no_positive_reservation",
+      reservedUsd: 0,
+      reservedTodayUsd: 0,
+      dailyLimitUsd: null,
+      reservationId: null,
+    };
+  } else {
+    try {
+      budgetReservation = await reserveGlobalBudget(user.id);
+    } catch {
+      return jsonResponse({ error: "global_budget_guard_unavailable", message: "Paid inference is blocked because the global budget guard could not be verified." }, 503, origin);
+    }
   }
   if (!budgetReservation.allowed) {
     try {
