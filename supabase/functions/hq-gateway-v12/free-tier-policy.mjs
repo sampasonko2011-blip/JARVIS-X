@@ -1,10 +1,10 @@
 /**
  * Strict hosted-provider cost gate.
  *
- * The server cannot inspect a provider account's billing console or guarantee
- * that a quota remains free. Strict mode therefore requires an operator
- * attestation that billing is disabled at the provider account. Missing proof
- * fails closed. This attestation is configuration, not independent verification.
+ * Hosted-provider billing state cannot be independently inspected here.
+ * Therefore strict zero-cost mode and an explicit operator attestation that
+ * provider billing is disabled are both mandatory. Missing configuration,
+ * unknown state, or an enabled global kill switch always blocks inference.
  */
 const FREE_MODELS = Object.freeze({
   gemini: Object.freeze(["gemini-2.5-flash"]),
@@ -21,30 +21,19 @@ export function isFreeTierAllowlistedModel(provider, model) {
 }
 
 export function resolveFreeTierPolicy(env = {}, { killSwitchEnabled = false } = {}) {
-  const enabled = env.FREE_TIER_ZERO_COST_ONLY === "true";
-  if (!enabled) {
-    return Object.freeze({
-      enabled: false,
-      allowed: !killSwitchEnabled,
-      requiresBudgetReservation: true,
-      reason: killSwitchEnabled ? "global_kill_switch_enabled" : "standard_global_budget",
-    });
-  }
-  if (killSwitchEnabled) {
-    return Object.freeze({
-      enabled: true,
-      allowed: false,
-      requiresBudgetReservation: false,
-      reason: "global_kill_switch_enabled",
-    });
+  // Strict zero-cost mode is always active. There is no standard-budget fallback.
+  const blocked = (reason) => Object.freeze({
+    enabled: true,
+    allowed: false,
+    requiresBudgetReservation: false,
+    reason,
+  });
+  if (killSwitchEnabled) return blocked("global_kill_switch_enabled");
+  if (env.FREE_TIER_ZERO_COST_ONLY !== "true") {
+    return blocked("strict_free_tier_mode_required");
   }
   if (env.JX_FREE_TIER_BILLING_DISABLED_CONFIRMED !== "true") {
-    return Object.freeze({
-      enabled: true,
-      allowed: false,
-      requiresBudgetReservation: false,
-      reason: "provider_billing_not_confirmed_disabled",
-    });
+    return blocked("provider_billing_not_confirmed_disabled");
   }
   return Object.freeze({
     enabled: true,
