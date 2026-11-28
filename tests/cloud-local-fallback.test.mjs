@@ -74,7 +74,9 @@ test("HQ fallback requires explicit opt-in and only runs before a Cloud request 
   assert.match(client, /async function runLocalFallback/);
   assert.match(client, /executionMode==='live'&&await runLocalFallback\(message\)/);
   assert.match(client, /if\(await runLocalFallback\(message\)\)return/);
-  const uncertainDelivery = client.slice(client.indexOf("catch(error){userMessage.delivery="), client.indexOf("finally{clearTimeout(timeout)", client.indexOf("catch(error){userMessage.delivery="));
+  const catchStart = client.indexOf("catch(error){userMessage.delivery=");
+  const finallyStart = client.indexOf("finally{clearTimeout(timeout)", catchStart);
+  const uncertainDelivery = client.slice(catchStart, finallyStart);
   assert.ok(uncertainDelivery.length > 0);
   assert.doesNotMatch(uncertainDelivery, /runLocalFallback/);
   assert.match(studio, /LOCAL WEBLLM ACTIVE · DEVICE ONLY · CLOUD NOT USED/);
