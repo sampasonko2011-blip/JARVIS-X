@@ -548,7 +548,7 @@ test("image studio builds a local prompt and never claims an image was generated
   await expect(page.locator("#image-final-prompt")).toHaveValue(/futuristic football training academy/);
   await expect(page.locator("#image-final-prompt")).toHaveValue(/Premium 3D render/);
   await expect(page.locator("#image-final-prompt")).toHaveValue(/1:1 square/);
-  await expect(page.locator("#image-status")).toContainText("No image has been generated or sent");
+  await expect(page.locator("#image-status")).toContainText("No image was generated or transmitted");
   await expect(page.locator("#view-images")).toContainText("FREE-PLAN GATED");
 });
 
