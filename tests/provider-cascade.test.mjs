@@ -231,6 +231,8 @@ test("gateway keeps OpenAI and paid image providers absent while Cloudflare FLUX
   assert.match(source, /CLOUDFLARE_ACCOUNT_ID/);
   assert.doesNotMatch(source, /createNanoBananaImageGenerator|NANO_BANANA_MODEL|JX_ENABLE_IMAGE_GENERATION|OPENAI_API_KEY|OPENAI_MODEL|invokeOpenAIResponses/);
   assert.match(source, /strict_free_tier_mode_required/);
+  assert.match(source, /imageGenerationEnabled: LIVE_INFERENCE_ENABLED && zeroCostPolicy\.enabled && zeroCostPolicy\.allowed/);
+  assert.match(source, /if \(!LIVE_INFERENCE_ENABLED\) return jsonResponse\(\{ error: "live_inference_disabled"/);
   assert.match(freeTierPolicy, /JX_FREE_TIER_BILLING_DISABLED_CONFIRMED/);
 });
 
