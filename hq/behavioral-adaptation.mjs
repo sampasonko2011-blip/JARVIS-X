@@ -39,7 +39,7 @@ if (root && status && controls.length) {
       if (window.JXSpatial?.mode !== displayMode) window.JXSpatial?.setMode(displayMode);
       const refreshStatus = document.querySelector("#jx-refresh-rate-status");
       if (refreshStatus) refreshStatus.textContent = displayMode === "focus"
-        ? "40 Hz target selected · actual display refresh UNKNOWN"
+        ? "Focus visual profile active · actual display refresh UNKNOWN (no 40 Hz cap)"
         : "Display refresh rate · UNKNOWN (not measured)";
       root.dataset.jxDisplayMode = displayMode;
       window.dispatchEvent(new CustomEvent("jx:display-mode-adaptation", {
