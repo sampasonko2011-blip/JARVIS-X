@@ -349,7 +349,14 @@ sendButton.addEventListener("click", async () => {
     output = append("assistant", "");
     let answer = "";
     const sampling = selectSampling(text);
-    if (stopRequested) throw new Error("generation_stopped_by_user");
+    if (stopRequested) {
+      messages.pop();
+      messages[0].content = SYSTEM;
+      output.textContent = "Génération interrompue par STOP.";
+      publishLocalTelemetry("READY", modelSelect?.value || "UNKNOWN");
+      progress.textContent = "STOP confirmé · génération locale interrompue.";
+      return;
+    }
     const stream = await engine.chat.completions.create({
       messages: compactLocalHistory(messages, modelSelect?.value, submittedText),
       temperature: cognitiveRoute ? cognitiveRoute.temperature : sampling.temperature,
