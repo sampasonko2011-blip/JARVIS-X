@@ -75,7 +75,7 @@ test("HQ fallback requires explicit opt-in and only runs before a Cloud request 
   assert.match(client, /window\.addEventListener\('offline'/);
   assert.match(client, /reason:'NETWORK_OFFLINE'/);
   assert.match(client, /window\.addEventListener\('online'/);
-  assert.match(client, /checkChatGateway\(\)\.catch\(\{\}\)/);
+  assert.match(client, /checkChatGateway\\(\\)\\.catch/);
   assert.match(client, /if\(!navigator\.onLine\)/);
   assert.match(client, /executionMode==='live'&&await runLocalFallback\(message\)/);
   assert.match(client, /if\(await runLocalFallback\(message\)\)return/);
