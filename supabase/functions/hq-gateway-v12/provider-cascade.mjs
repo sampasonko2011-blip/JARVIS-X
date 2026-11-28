@@ -12,15 +12,6 @@ const PROVIDERS = Object.freeze([
     defaultModel: "gemini-2.5-flash",
   },
   {
-    id: "groq",
-    secret: "GROQ_API_KEY",
-    enabled: "JX_PROVIDER_GROQ_ENABLED",
-    model: "JX_GROQ_MODEL",
-    endpoint: "https://api.groq.com/openai/v1/chat/completions",
-    allowedModels: Object.freeze(["llama-3.3-70b-versatile"]),
-    defaultModel: "llama-3.3-70b-versatile",
-  },
-  {
     id: "nvidia",
     secret: "NVIDIA_API_KEY",
     enabled: "JX_PROVIDER_NVIDIA_ENABLED",
