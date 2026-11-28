@@ -48,7 +48,7 @@ test("iPad portrait and landscape keep v32 panels and dock inside the viewport",
 });
 
 test("Sunset mode persists and syncs to Local Chat", async ({ page }) => {
-  await page.locator('[data-mode="sun"]').click();
+  await page.locator('.modes [data-mode="sun"]').click();
   expect(await page.evaluate(() => localStorage.getItem("jarvis_x_active_mode"))).toBe("sun");
   await page.locator('.dock a[href="./local-chat.html"]').click();
   await expect(page.locator("body")).toHaveClass(/mode-sun/);
