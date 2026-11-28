@@ -12,6 +12,12 @@ Status: source-level policy only. No provider credentials are added by this chan
 
 Global routing requires `JX_ENABLE_PROVIDER_CASCADE=true`. Provider enable flags and credentials are independent; a key alone does not activate a provider. The order is deterministic: Gemini, NVIDIA, OpenRouter. Only HTTP 402/429 responses trigger the next provider attempt. Transport failures and other server errors stop the cascade.
 
+## Eligibility and minor-user restriction
+
+This repository is used by a minor. Do not create, accept, or activate third-party API accounts or model licenses on the user's behalf. Gemini API terms state an 18+ developer requirement and restrict API clients directed to or likely to be accessed by under-18s; OpenRouter's current Terms require users to be at least 18. Some NVIDIA model/software licenses also require an adult of legal age to accept. Cloudflare's privacy policy says its websites and services are not intended for under-18s. These are not restrictions to work around with a borrowed identity or account.
+
+Accordingly, all external-provider flags and Cloudflare image flags must remain off for this personal instance until a parent/guardian has reviewed the current terms and, where applicable, the provider has confirmed the intended adult-managed use is permitted. An adult-owned API key does not automatically make a minor-facing API client compliant. Prefer the local WebLLM path for the user's direct use. This note is a safety gate, not legal advice.
+
 ## Explicit exclusions
 
 - Groq API is not included in the personal no-card route. Its previous `llama-3.3-70b-versatile` model was decommissioned on 2026-08-16; the currently recommended replacement has published per-token pricing. Groq's current API agreement also requires users to be at least 18 and says the API is not for consumer use. Do not create or operate a Groq API account as a minor.
