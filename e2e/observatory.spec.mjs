@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("mode and opt-in audio preference persist into Local Chat without a second enable button", async ({ page }) => {
-  await page.locator('[data-mode="focus"]').click();
+  await page.locator('.modes [data-mode="focus"]').click();
   await page.locator("#audio-toggle").click();
   await expect(page.locator("#audio-toggle")).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => localStorage.getItem("jarvis_x_active_mode"))).toBe("focus");
@@ -25,7 +25,7 @@ test("viewport touch creates a ripple and audio remains opt-in", async ({ page }
   await page.locator("body").click({ position: { x: 30, y: 30 } });
   expect(await page.evaluate(() => window.__jxAudioProfile)).toBe(null);
   await page.locator("#audio-toggle").click();
-  await page.locator('[data-mode="focus"]').click();
+  await page.locator('.modes [data-mode="focus"]').click();
   await page.locator("body").click({ position: { x: 35, y: 40 } });
   await expect(page.locator("#jx-ripple-layer")).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => window.JXSpatial?.enabled)).toBe(true);
@@ -34,7 +34,7 @@ test("viewport touch creates a ripple and audio remains opt-in", async ({ page }
 });
 
 test("Focus mode keeps the v31 canvas starburst and unified workspace visible", async ({ page }) => {
-  await page.locator('[data-mode="focus"]').click();
+  await page.locator('.modes [data-mode="focus"]').click();
   await expect(page.locator("body")).toHaveClass(/mode-focus/);
   await expect(page.locator("#jx-interstellar-v30")).toBeVisible();
   await expect(page.locator("#astrolabe")).toBeVisible();
@@ -43,7 +43,7 @@ test("Focus mode keeps the v31 canvas starburst and unified workspace visible", 
 });
 
 test("Sunset mode exposes a warm breathing cue and explicit Shortcut handoff", async ({ page }) => {
-  await page.locator('[data-mode="sun"]').click();
+  await page.locator('.modes [data-mode="sun"]').click();
   await expect(page.locator("body")).toHaveClass(/mode-sun/);
   await expect(page.locator("#breath-cue")).toContainText("5s");
   const duration = await page.locator("#breath-halo").evaluate(el => getComputedStyle(el).animationDuration);
@@ -222,7 +222,7 @@ test("Spatial Observatory emits BehavioralEngine adaptation from explicit state 
   await expect(page.locator('#jx-behavior-status')).toContainText('FOCUS');
   await expect.poll(() => page.evaluate(() => window.__jxAdaptationEvents.at(-1)?.mode)).toBe('focused');
   await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('focus');
-  await expect(page.locator('[data-mode="focus"]')).toHaveClass(/active/);
+  await expect(page.locator('.modes [data-mode="focus"]')).toHaveClass(/active/);
   await expect(page.locator('#active-profile')).toHaveText('FOCUS');
   await page.locator('[data-jx-user-state="tired"]').click();
   await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('sun');
@@ -233,11 +233,11 @@ test("Spatial Observatory emits BehavioralEngine adaptation from explicit state 
 
 
 test("Observatory command bar controls Normal, Focus 40Hz target and Sunset display modes", async ({ page }) => {
-  await page.locator('.jx-command-bar [data-mode="focus"]').click();
+  await page.locator('.jx-command-bar .modes [data-mode="focus"]').click();
   await expect(page.locator('body')).toHaveClass(/mode-focus/);
   await expect(page.locator('#jx-refresh-rate-status')).toContainText('no 40 Hz cap');
   await expect(page.locator('#jx-refresh-rate-status')).toContainText('UNKNOWN');
-  await page.locator('.jx-command-bar [data-mode="sun"]').click();
+  await page.locator('.jx-command-bar .modes [data-mode="sun"]').click();
   await expect(page.locator('body')).toHaveClass(/mode-sun/);
   await page.locator('.jx-command-bar [data-mode="normal"]').click();
   await expect(page.locator('body')).toHaveClass(/mode-normal/);
