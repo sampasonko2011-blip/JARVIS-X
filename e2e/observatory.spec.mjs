@@ -239,3 +239,17 @@ test("Observatory command bar controls Normal, Focus 40Hz target and Sunset disp
   await page.locator('.jx-command-bar [data-mode="normal"]').click();
   await expect(page.locator('body')).toHaveClass(/mode-normal/);
 });
+
+
+test("LOCK IN follows the focused embedded panel instead of always choosing the last panel", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  await page.locator('.dock [data-v29-add="pronote"]').click();
+  const chatPanel = page.locator('#v29-panels .v29-chat-workspace');
+  const pronotePanel = page.locator('#v29-panels .v29-pronote-workspace');
+  await expect(chatPanel.locator('iframe')).toBeVisible();
+  await expect(pronotePanel.locator('iframe')).toBeVisible();
+  await chatPanel.locator('iframe').focus();
+  await page.locator('#jx-lock-in').click();
+  await expect(chatPanel).toBeVisible();
+  await expect(pronotePanel).toBeHidden();
+});
