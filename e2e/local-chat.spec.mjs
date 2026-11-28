@@ -585,5 +585,5 @@ test("Rich Chat Studio renders generated HTML only inside an opaque-origin no-ne
   expect(isolated).toBeTruthy();
   await expect(page.locator("#rcs-artifact-status")).toContainText("JavaScript isolé actif");
   await page.locator("#rcs-artifact-save").click();
-  await expect(page.locator("#rcs-artifact-status")).toContainText("persistance non confirmée");
+  await expect(page.locator("#rcs-artifact-status")).toContainText("approbation humaine L3 requise avant toute persistance");
 });
