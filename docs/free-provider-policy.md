@@ -64,7 +64,7 @@ The NVIDIA ultra model is excluded from strict mode. OpenAI and every unlisted p
 
 When strict mode is active and its gates pass, the gateway skips the positive USD reservation RPC and records a zero reservation. It still checks the global kill switch and retains per-user minute/day request limits, authentication, consent, audit logging, and the live-inference release lock. Standard mode retains the existing positive-reservation policy.
 
-Cloudflare FLUX is a separate image route. Strict mode additionally requires the Cloudflare model to be allowlisted, `JX_ENABLE_CLOUDFLARE_FLUX=true`, `JX_CLOUDFLARE_FREE_PLAN_CONFIRMED=true`, the same billing-disabled attestation, a verified inactive kill switch, and per-image confirmation. No paid fallback is permitted.
+Cloudflare FLUX is a separate image route. It is blocked unless strict mode is active. Strict mode additionally requires the Cloudflare model to be allowlisted, `JX_ENABLE_CLOUDFLARE_FLUX=true`, `JX_CLOUDFLARE_FREE_PLAN_CONFIRMED=true`, the same billing-disabled attestation, a verified inactive kill switch, and per-image confirmation. No paid fallback is permitted.
 
 **Critical limitation:** the Edge Function cannot inspect the provider account's billing console, determine whether a payment method is attached, or guarantee that a free quota will remain available. `JX_FREE_TIER_BILLING_DISABLED_CONFIRMED=true` is an operator assertion, not machine-verified evidence. Do not set it unless the account owner has independently verified that billing is disabled. If that cannot be established, leave it unset: strict mode will refuse all hosted provider calls and local WebLLM remains the no-hosted-inference path.
 
