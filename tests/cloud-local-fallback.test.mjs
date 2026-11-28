@@ -72,6 +72,10 @@ test("HQ fallback requires explicit opt-in and only runs before a Cloud request 
   assert.match(html, /id="chat-local-fallback-consent" type="checkbox"/);
   assert.match(html, /downloads a small model; runs on this device/);
   assert.match(client, /async function runLocalFallback/);
+  assert.match(client, /window\.addEventListener\('offline'/);
+  assert.match(client, /reason:'NETWORK_OFFLINE'/);
+  assert.match(client, /window\.addEventListener\('online'/);
+  assert.match(client, /checkChatGateway\(\)\.catch\(\{\}\)/);
   assert.match(client, /executionMode==='live'&&await runLocalFallback\(message\)/);
   assert.match(client, /if\(await runLocalFallback\(message\)\)return/);
   const catchStart = client.indexOf("catch(error){userMessage.delivery=");
