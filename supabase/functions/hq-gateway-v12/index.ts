@@ -542,7 +542,7 @@ Deno.serve(async (req: Request) => {
     try {
       const generator = createCloudflareFluxImageGenerator({ apiToken, accountId });
       const generated = await generator.generate({ prompt: body.prompt, userConfirmed: true });
-      if (!generated.ok) return jsonResponse({ error: generated.reason, model_calls: 0 }, 400, origin);
+      if (!("dataUrl" in generated)) return jsonResponse({ error: generated.reason || "cloudflare_image_request_invalid", model_calls: 0 }, 400, origin);
       try {
         await writeRun(user.id, {
           task_type: "image_generation",
