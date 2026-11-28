@@ -58,7 +58,7 @@ test("v12 preserves authentication, allowlisting, rate limits, and fail-closed b
   assert.match(gateway, /consume_hq_rate_limit/);
   assert.match(gateway, /readGlobalBudgetStatus\(\)/);
   assert.match(gateway, /strictBudgetStatus\.killSwitchEnabled/);
-  assert.match(gateway, /provider_billing_zero_cost_unverifiable/);
+  assert.match(gateway, /zeroCostPolicyBeforeRouting\.allowed/);
   assert.doesNotMatch(gateway, /reserveGlobalBudget|reserve_hq_global_budget|standard_global_budget/);
 });
 
