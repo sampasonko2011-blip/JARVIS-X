@@ -221,6 +221,11 @@ test("Spatial Observatory emits BehavioralEngine adaptation from explicit state 
   await page.locator('[data-jx-user-state="focus"]').click();
   await expect(page.locator('#jx-behavior-status')).toContainText('FOCUS');
   await expect.poll(() => page.evaluate(() => window.__jxAdaptationEvents.at(-1)?.mode)).toBe('focused');
+  await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('focus');
+  await page.locator('[data-jx-user-state="tired"]').click();
+  await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('sun');
+  await page.locator('[data-jx-user-state="normal"]').click();
+  await expect.poll(() => page.evaluate(() => window.JXSpatial?.mode)).toBe('normal');
 });
 
 
