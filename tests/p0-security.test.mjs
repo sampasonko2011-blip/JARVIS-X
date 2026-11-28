@@ -5,20 +5,35 @@ import { createLocalMemoryBridge } from "../hq/local-memory-bridge.js";
 import { createRateLimitConsumer } from "../supabase/functions/hq-memory-v1/rate-limit-client.mjs";
 import { resolveMemoryReadiness } from "../supabase/functions/hq-gateway-v12/memory-readiness.mjs";
 
-test("OpenRouter is absent from the provider registry and cannot be selected by env flags", async () => {
-  assert.equal(PROVIDER_IDS.includes("openrouter"), false);
+test("OpenRouter is reachable only through its free router and rejects paid model identities", async () => {
+  assert.equal(PROVIDER_IDS.includes("openrouter"), true);
   const env = {
     JX_ENABLE_PROVIDER_CASCADE: "true",
     JX_PROVIDER_OPENROUTER_ENABLED: "true",
     OPENROUTER_API_KEY: "test-only-not-a-real-key",
   };
-  assert.deepEqual(listProviderConfiguration(env), []);
+  assert.deepEqual(listProviderConfiguration(env).map((item) => item.model), ["openrouter/free"]);
   let fetchCalls = 0;
   await assert.rejects(
-    invokeProviderCascade({ input: "test", env, fetchImpl: async () => { fetchCalls += 1; } }),
-    /provider_cascade_not_configured/,
+    invokeProviderCascade({
+      input: "test",
+      env,
+      fetchImpl: async () => {
+        fetchCalls += 1;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            model: "meta-llama/llama-3.3-70b-instruct",
+            choices: [{ message: { role: "assistant", content: "paid route must be rejected" } }],
+          }),
+        };
+      },
+    }),
+    /provider_model_not_allowlisted_openrouter/,
   );
-  assert.equal(fetchCalls, 0);
+  assert.equal(fetchCalls, 1);
+  assert.deepEqual(listProviderConfiguration({ ...env, JX_OPENROUTER_MODEL: "anthropic/claude-paid" }), []);
 });
 
 test("local memory bridge refuses recall and remember without explicit per-call consent", async () => {
