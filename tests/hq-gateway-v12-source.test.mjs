@@ -95,12 +95,15 @@ test("XMemo OAuth MCP is authenticated, encrypted, consent-gated, and uses the h
   assert.match(gateway, /memoryProvider: "xmemo-mcp-oauth-preferred"/);
 });
 
-test("only the closed Gemini/Groq provider registry is available; OpenAI fallback is absent", () => {
+test("only the closed Gemini/Groq/NVIDIA/OpenRouter-free registry is available; paid fallback is absent", () => {
   assert.ok(gateway.includes("JX_ENABLE_PROVIDER_CASCADE"));
   assert.ok(provider.includes("gemini-2.5-flash"));
   assert.ok(provider.includes("llama-3.3-70b-versatile"));
+  assert.ok(provider.includes("nvidia/nemotron-3-ultra-550b-a55b"));
+  assert.ok(provider.includes("openrouter/free"));
+  assert.ok(provider.includes(":free"));
   assert.doesNotMatch(gateway, /OPENAI_MODEL|OPENAI_API_KEY|invokeOpenAIResponses/);
-  assert.doesNotMatch(provider, /CEREBRAS|NVIDIA|SAMBANOVA|MISTRAL|GITHUB_MODELS|OPENROUTER/);
+  assert.doesNotMatch(provider, /CEREBRAS|SAMBANOVA|MISTRAL|GITHUB_MODELS/);
   for (const legacy of ["DEEPSEEK_API_KEY", "ANTHROPIC_API_KEY", "XAI_API_KEY", "MISTRAL_API_KEY", "LLAMA_API_KEY"]) {
     assert.ok(!gateway.includes(legacy), "secondary reasoning adapter remains: " + legacy);
   }
@@ -108,9 +111,9 @@ test("only the closed Gemini/Groq provider registry is available; OpenAI fallbac
 });
 
 test("the allowlisted provider adapter rejects unexpected returned model identities", () => {
-  assert.ok(provider.includes("returnedModel !== configuredModel"));
+  assert.ok(provider.includes("isReturnedModelAllowed"));
   assert.ok(provider.includes("provider_model_not_allowlisted_"));
-  assert.ok(provider.includes("ALLOWED_MODELS[providerId] !== configuredModel"));
+  assert.ok(provider.includes("freeModelPattern"));
   assert.ok(!gateway.includes("callProvider("));
 });
 
