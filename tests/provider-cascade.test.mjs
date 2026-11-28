@@ -9,6 +9,10 @@ const allEnv = {
   GEMINI_API_KEY: "test-gemini",
   JX_PROVIDER_GROQ_ENABLED: "true",
   GROQ_API_KEY: "test-groq",
+  JX_PROVIDER_NVIDIA_ENABLED: "true",
+  NVIDIA_API_KEY: "test-nvidia",
+  JX_PROVIDER_OPENROUTER_ENABLED: "true",
+  OPENROUTER_API_KEY: "test-openrouter",
 };
 
 const ok = (model = "gemini-2.5-flash", message = { role: "assistant", content: "Verified fixture response" }) => ({
@@ -21,9 +25,9 @@ test("provider cascade is opt-in globally and per provider; keys alone do not ac
   assert.deepEqual(listProviderConfiguration({ ...allEnv, JX_ENABLE_PROVIDER_CASCADE: "false" }), []);
   const keysOnly = Object.fromEntries(Object.entries(allEnv).filter(([key]) => key.endsWith("_API_KEY") || key === "GITHUB_TOKEN"));
   assert.deepEqual(listProviderConfiguration(keysOnly), []);
-  assert.equal(listProviderConfiguration(allEnv).length, 2);
-  assert.deepEqual(PROVIDER_IDS, ["gemini", "groq"]);
-  assert.equal(PROVIDER_IDS.includes("openrouter"), false);
+  assert.equal(listProviderConfiguration(allEnv).length, 4);
+  assert.deepEqual(PROVIDER_IDS, ["gemini", "groq", "nvidia", "openrouter"]);
+  assert.equal(PROVIDER_IDS.includes("openrouter"), true);
 });
 
 test("provider order is deterministic and a successful first provider stops the cascade", async () => {
@@ -154,10 +158,63 @@ test("model overrides outside the source-controlled allowlist are never invoked"
 
 test("unlisted provider secrets and flags are ignored", () => {
   const env = { ...allEnv, JX_PROVIDER_OPENAI_ENABLED: "true", OPENAI_API_KEY: "test-openai", JX_PROVIDER_OPENROUTER_ENABLED: "true", OPENROUTER_API_KEY: "test-openrouter" };
-  assert.deepEqual(listProviderConfiguration(env).map((item) => item.id), ["gemini", "groq"]);
-  assert.deepEqual(PROVIDER_IDS, ["gemini", "groq"]);
+  assert.deepEqual(listProviderConfiguration(env).map((item) => item.id), ["gemini", "groq", "nvidia", "openrouter"]);
+  assert.deepEqual(PROVIDER_IDS, ["gemini", "groq", "nvidia", "openrouter"]);
 });
 
+
+test("NVIDIA NIM and OpenRouter free-only routes use fixed endpoints and model identities", async () => {
+  const nvidiaEnv = {
+    JX_ENABLE_PROVIDER_CASCADE: "true",
+    JX_PROVIDER_NVIDIA_ENABLED: "true",
+    NVIDIA_API_KEY: "test-nvidia",
+  };
+  const nvidiaConfig = listProviderConfiguration(nvidiaEnv);
+  assert.deepEqual(nvidiaConfig.map((item) => item.model), ["nvidia/nemotron-3-ultra-550b-a55b"]);
+  let nvidiaRequest;
+  const nvidia = await invokeProviderCascade({
+    input: "hello",
+    env: nvidiaEnv,
+    fetchImpl: async (url, init) => {
+      assert.equal(url, "https://integrate.api.nvidia.com/v1/chat/completions");
+      nvidiaRequest = JSON.parse(init.body);
+      return ok("nvidia/nemotron-3-ultra-550b-a55b");
+    },
+  });
+  assert.equal(nvidiaRequest.model, "nvidia/nemotron-3-ultra-550b-a55b");
+  assert.equal(nvidia.provider, "nvidia");
+
+  const openrouterEnv = {
+    JX_ENABLE_PROVIDER_CASCADE: "true",
+    JX_PROVIDER_OPENROUTER_ENABLED: "true",
+    OPENROUTER_API_KEY: "test-openrouter",
+  };
+  let openrouterRequest;
+  const openrouter = await invokeProviderCascade({
+    input: "hello",
+    env: openrouterEnv,
+    fetchImpl: async (url, init) => {
+      assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
+      openrouterRequest = JSON.parse(init.body);
+      return ok("meta-llama/llama-3.3-70b-instruct:free");
+    },
+  });
+  assert.equal(openrouterRequest.model, "openrouter/free");
+  assert.equal(openrouter.provider, "openrouter");
+  await assert.rejects(() => invokeProviderCascade({
+    input: "hello",
+    env: openrouterEnv,
+    fetchImpl: async () => ok("meta-llama/llama-3.3-70b-instruct"),
+  }), /provider_model_not_allowlisted_openrouter/);
+  assert.deepEqual(listProviderConfiguration({
+    ...openrouterEnv,
+    JX_OPENROUTER_MODEL: "anthropic/claude-paid",
+  }), []);
+  assert.deepEqual(listProviderConfiguration({
+    ...nvidiaEnv,
+    JX_NVIDIA_MODEL: "nvidia/unlisted-paid-model",
+  }), []);
+});
 
 test("gateway source has no OpenAI fallback or paid image-generation route", async () => {
   const source = await readFile(new URL("../supabase/functions/hq-gateway-v12/index.ts", import.meta.url), "utf8");
