@@ -216,10 +216,14 @@ test("NVIDIA NIM and OpenRouter free-only routes use fixed endpoints and model i
   }), []);
 });
 
-test("gateway source has no OpenAI fallback or paid image-generation route", async () => {
+test("gateway keeps OpenAI and paid image providers absent while Cloudflare FLUX remains separately gated", async () => {
   const source = await readFile(new URL("../supabase/functions/hq-gateway-v12/index.ts", import.meta.url), "utf8");
   assert.match(source, /provider_cascade_disabled/);
-  assert.match(source, /if \(isImageRoute\) return jsonResponse\(\{ error: "image_generation_disabled", model_calls: 0 \}, 403, origin\)/);
+  assert.match(source, /JX_ENABLE_CLOUDFLARE_FLUX/);
+  assert.match(source, /JX_CLOUDFLARE_FREE_PLAN_CONFIRMED/);
+  assert.match(source, /image_explicit_confirmation_required/);
+  assert.match(source, /CLOUDFLARE_API_TOKEN/);
+  assert.match(source, /CLOUDFLARE_ACCOUNT_ID/);
   assert.doesNotMatch(source, /createNanoBananaImageGenerator|NANO_BANANA_MODEL|JX_ENABLE_IMAGE_GENERATION|OPENAI_API_KEY|OPENAI_MODEL|invokeOpenAIResponses/);
 });
 
