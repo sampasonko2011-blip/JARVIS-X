@@ -33,7 +33,7 @@ test("v41 server provider endpoints are fixed constants and routing remains doub
  for(const flag of ["JX_PROVIDER_GEMINI_ENABLED","JX_PROVIDER_NVIDIA_ENABLED","JX_PROVIDER_OPENROUTER_ENABLED"]) assert.ok(provider.includes(flag),flag);
  assert.doesNotMatch(provider,/JX_PROVIDER_(CEREBRAS|SAMBANOVA|MISTRAL|GITHUB_MODELS)_ENABLED/);
  assert.match(provider,/gemini-2.5-flash/);
- assert.match(provider,/llama-3.3-70b-versatile/);
+  assert.doesNotMatch(provider,/GROQ_API_KEY|JX_PROVIDER_GROQ_ENABLED|llama-3.3-70b-versatile/);
  assert.match(provider,/isReturnedModelAllowed/);
  assert.ok(provider.includes("openrouter/free")); assert.match(provider,/:free/);
  assert.match(provider,/new Set\(\[402, 429\]\)/);
