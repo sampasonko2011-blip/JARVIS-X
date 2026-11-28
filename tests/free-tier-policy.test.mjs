@@ -29,11 +29,11 @@ test("strict mode without billing-disabled attestation blocks", () => {
   assert.equal(result.reason, "provider_billing_not_confirmed_disabled");
 });
 
-test("strict mode plus billing-disabled attestation permits only strict policy", () => {
+test("strict mode still blocks when provider billing cannot be independently proven zero", () => {
   const result = resolveFreeTierPolicy(strictEnv);
-  assert.equal(result.allowed, true);
+  assert.equal(result.allowed, false);
   assert.equal(result.requiresBudgetReservation, false);
-  assert.equal(result.reason, "strict_free_tier_allowlist");
+  assert.equal(result.reason, "provider_billing_zero_cost_unverifiable");
 });
 
 test("global kill switch overrides otherwise valid strict configuration", () => {
@@ -82,22 +82,20 @@ test("provider cascade refuses to call any provider when strict proof is missing
   assert.equal(called, false);
 });
 
-test("provider cascade exposes only explicitly enabled, allowlisted routes under strict policy", () => {
+test("provider cascade stays blocked even when an environment attestation claims zero billing", () => {
   const env = {
     ...strictEnv,
     JX_ENABLE_PROVIDER_CASCADE: "true",
     JX_PROVIDER_GEMINI_ENABLED: "true",
     GEMINI_API_KEY: "test-only-placeholder",
   };
-  const configured = listProviderConfiguration(env);
-  assert.equal(configured.length, 1);
-  assert.equal(configured[0].id, "gemini");
-  assert.equal(configured[0].model, "gemini-2.5-flash");
+  assert.deepEqual(listProviderConfiguration(env), []);
+  assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-2.5-flash"), false);
 });
 
 test("gateway has no standard-budget or positive-reservation inference path", async () => {
   const gateway = await readFile(new URL("../supabase/functions/hq-gateway-v12/index.ts", import.meta.url), "utf8");
-  assert.match(gateway, /strict_free_tier_no_positive_reservation/);
+  assert.match(gateway, /free_tier_cost_guard_unavailable/);
   assert.match(gateway, /readGlobalBudgetStatus\(\)/);
   assert.match(gateway, /strictBudgetStatus\.killSwitchEnabled/);
   assert.doesNotMatch(gateway, /reserveGlobalBudget/);
@@ -111,5 +109,5 @@ test("strict policy is always active and never requests a positive reservation",
   const gateway = await readFile(new URL("../supabase/functions/hq-gateway-v12/free-tier-policy.mjs", import.meta.url), "utf8");
   assert.match(gateway, /enabled: true/);
   assert.match(gateway, /requiresBudgetReservation: false/);
-  assert.match(gateway, /strict_free_tier_mode_required/);
+  assert.match(gateway, /provider_billing_zero_cost_unverifiable/);
 });
