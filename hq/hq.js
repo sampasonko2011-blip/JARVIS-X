@@ -193,16 +193,16 @@ document.querySelector('#image-generate').addEventListener('click',async()=>{
   if(!prompt){status.textContent='Build the image prompt first. No request was sent.';return;}
   if(!confirmed){status.textContent='Confirm the single-image cost before sending. No request was sent.';return;}
   if(!session){status.textContent='Sign in to the verified JARVIS-X session first. No request was sent.';return;}
-  const button=document.querySelector('#image-generate');button.disabled=true;status.textContent='Checking the server-side image feature flag and atomic budget guard…';
+  const button=document.querySelector('#image-generate');button.disabled=true;status.textContent='Checking the Cloudflare Workers Free plan attestation and image feature flag…';
   const ratio=document.querySelector('#image-ratio').value.split(' ')[0],format=document.querySelector('#image-output-format').value,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),75000);
   try{
-    const response=await fetch(JX_GATEWAY+'/image',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',apikey:JX_SUPABASE_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({prompt,aspect_ratio:ratio,output_format:format,user_confirmed:true}),signal:controller.signal});
+    const response=await fetch(JX_GATEWAY+'/image',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',apikey:JX_SUPABASE_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({prompt,aspect_ratio:ratio,output_format:format,user_confirmed:true,executive_identity:'jarvis-x',orchestration_mode:'support',task_type:'image_generation'}),signal:controller.signal});
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.message||result.error||('Image gateway returned HTTP '+response.status));
     if(!result.ok||result.capability!=='image.generate'||!result.image||typeof result.image.data_url!=='string'||!result.image.data_url.startsWith('data:image/'))throw new Error('Image response failed provenance and format validation.');
     const preview=document.querySelector('#image-preview'),download=document.querySelector('#image-download');
     preview.src=result.image.data_url;preview.hidden=false;download.href=result.image.data_url;download.download='jarvis-x-image.'+format;download.hidden=false;
-    status.textContent='Image generated and audit-logged. Model: '+result.model+'. SHA-256: '+result.image.sha256+'. Reserved: '+Number(result.budget.reserved_usd).toFixed(4)+' USD. The image is held in this page only; download it to keep a copy.';
+    status.textContent='Image generated and audit-logged using the Cloudflare Workers Free allocation. Model: '+result.model+'. SHA-256: '+result.image.sha256+'. No paid-provider fallback was used. The image is held in this page only; download it to keep a copy.';
   }catch(error){status.textContent='Image generation unavailable: '+(error?.name==='AbortError'?'Request timed out; check the audit record before retrying.':String(error.message||error))+'. No automatic retry was made.';}
   finally{clearTimeout(timeout);button.disabled=!document.querySelector('#image-cost-confirm').checked;}
 });
