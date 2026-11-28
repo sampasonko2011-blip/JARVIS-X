@@ -533,7 +533,7 @@ test("image studio builds a local prompt and never claims an image was generated
   await expect(page.locator("#page-title")).toHaveText("Image Studio");
   await page.locator("#image-subject").fill("A futuristic football training academy at sunset");
   await page.locator("#image-style").selectOption({label:"Premium 3D render"});
-  await page.locator("#image-ratio").selectOption({label:"16:9 landscape"});
+  await page.locator("#image-ratio").selectOption({label:"1:1 square · fixed FLUX output"});
   await page.locator("#image-constraints").fill("No logos; accurate football pitch markings");
   await page.locator("#image-build-prompt").click();
   await expect(page.locator("#image-final-prompt")).toHaveValue(/futuristic football training academy/);
