@@ -23,9 +23,9 @@ if (checkbox && status) {
               : "Fallback local activé · moteur non chargé";
       status.textContent = label;
       window.dispatchEvent(new CustomEvent("jx:local-fallback-state", { detail }));
-      if (send && !document.getElementById("chat-connection-tag")?.textContent?.includes("LIVE ROUTE READY")) {
-        send.disabled = detail.ready !== true;
-      }
+      const cloudTag = document.getElementById("chat-connection-tag")?.textContent || "";
+      const cloudReady = /LIVE ROUTE READY|MOCK TEST READY/.test(cloudTag);
+      if (send && !cloudReady) send.disabled = detail.ready !== true;
     }
   });
 
