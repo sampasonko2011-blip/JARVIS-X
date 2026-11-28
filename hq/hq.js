@@ -152,6 +152,7 @@ async function runLocalFallback(message){
  if(!fallback?.isEnabled?.())return false;
  const status=document.querySelector('#chat-gateway-status');
  const input=document.querySelector('#chat-compose');
+ const liveConsentControl=document.querySelector('#chat-live-consent');if(liveConsentControl)liveConsentControl.checked=false;
  status.textContent=gatewayReady?'Cloud non autorisé pour ce tour. Génération locale WebLLM ; aucun appel Cloud ne sera tenté.':'Gateway indisponible avant envoi Cloud. Génération locale WebLLM ; aucun appel Cloud ne sera tenté.';
  window.dispatchEvent(new CustomEvent('jx:chat-stage',{detail:{stage:'Préparation du fallback local'}}));
  try{
@@ -164,7 +165,6 @@ async function runLocalFallback(message){
   data.chats.push(userMessage,assistantMessage);
   if(!persist()){data.chats.splice(previousLength);status.textContent='Réponse locale générée mais sauvegarde locale échouée. Le brouillon reste disponible.';return true;}
   input.value='';
-  const liveConsentControl=document.querySelector('#chat-live-consent');if(liveConsentControl)liveConsentControl.checked=false;
   window.dispatchEvent(new CustomEvent('jx:chat-engine',{detail:{backend:'LOCAL_WEBLLM',status:'READY',modelId:result.modelId}}));
   window.dispatchEvent(new CustomEvent('jx:local-fallback-state',{detail:{enabled:true,ready:true,status:'READY',modelId:result.modelId}}));
   window.dispatchEvent(new CustomEvent('jx:chat-stage',{detail:{stage:'Réponse générée localement · aucun appel Cloud'}}));
@@ -202,7 +202,7 @@ document.querySelector('#image-generate').addEventListener('click',async()=>{
     if(!response.ok)throw new Error(result.message||result.error||('Image gateway returned HTTP '+response.status));
     if(!result.ok||result.capability!=='image.generate'||!result.image||typeof result.image.data_url!=='string'||!result.image.data_url.startsWith('data:image/'))throw new Error('Image response failed provenance and format validation.');
     const preview=document.querySelector('#image-preview'),download=document.querySelector('#image-download');
-    preview.src=result.image.data_url;preview.hidden=false;download.href=result.image.data_url;download.download='jarvis-x-image.'+format;download.hidden=false;
+    preview.src=result.image.data_url;preview.hidden=false;download.href=result.image.data_url;const extension=result.image.mime_type==='image/png'?'png':result.image.mime_type==='image/webp'?'webp':'jpg';download.download='jarvis-x-image.'+extension;download.hidden=false;
     status.textContent='Image generated and audit-logged using the Cloudflare Workers Free allocation. Model: '+result.model+'. SHA-256: '+result.image.sha256+'. No paid-provider fallback was used. The image is held in this page only; download it to keep a copy.';
   }catch(error){status.textContent='Image generation unavailable: '+(error?.name==='AbortError'?'Request timed out; check the audit record before retrying.':String(error.message||error))+'. No automatic retry was made.';}
   finally{clearTimeout(timeout);button.disabled=!document.querySelector('#image-cost-confirm').checked;}
