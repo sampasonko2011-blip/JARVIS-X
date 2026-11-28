@@ -39,14 +39,6 @@ root.innerHTML = `
   </section>
   <p class="rcs-note" id="rcs-note">${localHeader ? "Inférence locale WebLLM uniquement. Le Gateway mémoire n’est pas un moteur de réponse Cloud." : "Le statut Cloud est issu des événements réels de la session HQ. Une vérification de santé ne prouve pas à elle seule une génération."} La préparation d’image ouvre Image Studio avec le prompt transféré ; la génération exige une confirmation explicite et le mode Cloudflare Free activé.</p>
 `;
-$("rcs-open-image-studio")?.addEventListener("click", () => {
-  const prompt = String(message.value || "").trim();
-  const imageSubject = $("image-subject");
-  if (imageSubject && prompt) imageSubject.value = prompt;
-  const imageNavigation = document.querySelector('[data-view="images"]');
-  if (imageNavigation) imageNavigation.click();
-  else setStage("Image Studio indisponible dans cette vue");
-});
 if (localHeader) {
   const localStage = document.querySelector(".jx-chat-stage");
   if (!localStage) throw new Error("RichChatStudio could not find the local conversation stage.");
@@ -54,6 +46,14 @@ if (localHeader) {
 } else {
   chatMain.insertBefore(root, transcript);
 }
+root.querySelector("#rcs-open-image-studio")?.addEventListener("click", () => {
+  const prompt = String(message.value || "").trim();
+  const imageSubject = $("image-subject");
+  if (imageSubject && prompt) imageSubject.value = prompt;
+  const imageNavigation = document.querySelector('[data-view="images"]');
+  if (imageNavigation) imageNavigation.click();
+  else setStage("Image Studio indisponible dans cette vue");
+});
 
 function setStage(stage) {
   state.stage = String(stage || "IDLE");
