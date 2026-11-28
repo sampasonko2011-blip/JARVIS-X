@@ -43,8 +43,29 @@ The Gateway's existing per-user daily request limit is 100 total requests across
 
 HQ offers an explicit opt-in to prepare a small WebLLM model on the device. The model is downloaded only after the user checks the consent box. If the Gateway health check fails before the message is sent, HQ may answer locally and updates the Rich Chat Studio engine badge. If a request has already been transmitted and its delivery is uncertain, HQ does not retry locally; this avoids duplicate execution and falsely claiming that the Cloud request was not processed. Local fallback has no Cloud tools, remote memory, or web access.
 
-## Zero-spend claim boundary
+## Strict `FREE_TIER_ZERO_COST_ONLY` mode
 
-The text Gateway still has its existing authenticated live-inference, global USD reservation, and budget gates. A configured daily USD limit of zero may continue to reject text inference; this PR does not alter that parser or budget policy. Do not raise the USD budget just to make a free-tier provider work. A separate zero-cost quota mode must be designed after the account billing situation is clarified.
+This mode is implemented in source and remains opt-in. It is not activated in the deployed Supabase environment by this PR.
 
-The source code can enforce provider/model allowlists, no paid fallback, fixed image model/steps, user confirmation, request limits, and disabled-by-default feature flags. It cannot prove the billing state, free-tier eligibility, current quotas, or future pricing of external provider accounts. Therefore this change must not be described as a guaranteed 0 € deployment until those external account states are checked by the account owner. No provider secret, Supabase budget, or billing setting is changed by this PR.
+Required server-side settings:
+
+- `FREE_TIER_ZERO_COST_ONLY=true`
+- `JX_FREE_TIER_BILLING_DISABLED_CONFIRMED=true` — a human operator attestation that billing is disabled at every provider account used by the route, not merely that a free quota exists.
+- Existing per-provider enable flags and server-side API secrets, only for the allowlisted model identities below.
+- Existing `LIVE_INFERENCE_ENABLED=true`, authenticated allowlisted user, explicit per-turn consent, database rate limits, and a verified inactive global kill switch.
+
+Strict text-model allowlist:
+
+- Gemini: `gemini-2.5-flash`
+- NVIDIA NIM: `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` only
+- OpenRouter: `openrouter/free` or a model ID ending in `:free`
+
+The NVIDIA ultra model is excluded from strict mode. OpenAI and every unlisted provider/model are excluded. A paid model, unknown model identity, missing attestation, active kill switch, or unavailable kill-switch database check fails closed before any provider call.
+
+When strict mode is active and its gates pass, the gateway skips the positive USD reservation RPC and records a zero reservation. It still checks the global kill switch and retains per-user minute/day request limits, authentication, consent, audit logging, and the live-inference release lock. Standard mode retains the existing positive-reservation policy.
+
+Cloudflare FLUX is a separate image route. Strict mode additionally requires the Cloudflare model to be allowlisted, `JX_ENABLE_CLOUDFLARE_FLUX=true`, `JX_CLOUDFLARE_FREE_PLAN_CONFIRMED=true`, the same billing-disabled attestation, a verified inactive kill switch, and per-image confirmation. No paid fallback is permitted.
+
+**Critical limitation:** the Edge Function cannot inspect the provider account's billing console, determine whether a payment method is attached, or guarantee that a free quota will remain available. `JX_FREE_TIER_BILLING_DISABLED_CONFIRMED=true` is an operator assertion, not machine-verified evidence. Do not set it unless the account owner has independently verified that billing is disabled. If that cannot be established, leave it unset: strict mode will refuse all hosted provider calls and local WebLLM remains the no-hosted-inference path.
+
+No provider secret, Supabase budget, live environment flag, or production deployment is changed by this PR.
