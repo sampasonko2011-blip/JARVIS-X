@@ -50,8 +50,8 @@ test("provider order is deterministic and a successful first provider stops the 
   assert.equal(result.response.model, "gemini/gemini-2.5-flash");
 });
 
-test("HTTP 402 and 429 can retry only the two explicitly allowlisted providers", async () => {
-  const statuses = [402, 429];
+test("HTTP 402 and 429 retry only across the four explicitly allowlisted providers", async () => {
+  const statuses = [402, 429, 402, 429];
   const urls = [];
   await assert.rejects(() => invokeProviderCascade({
     input: "hello",
@@ -61,10 +61,12 @@ test("HTTP 402 and 429 can retry only the two explicitly allowlisted providers",
       const status = statuses.shift();
       return { ok: false, status, json: async () => ({}) };
     },
-  }), /provider_cascade_exhausted_gemini:402,groq:429/);
-  assert.equal(urls.length, 2);
+  }), /provider_cascade_exhausted_gemini:402,groq:429,nvidia:402,openrouter:429/);
+  assert.equal(urls.length, 4);
   assert.ok(urls[0].includes("generativelanguage.googleapis.com"));
   assert.ok(urls[1].includes("api.groq.com"));
+  assert.ok(urls[2].includes("integrate.api.nvidia.com"));
+  assert.ok(urls[3].includes("openrouter.ai"));
 });
 
 test("transport errors and server errors do not silently fan out to additional providers", async () => {
