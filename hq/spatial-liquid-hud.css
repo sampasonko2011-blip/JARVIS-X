@@ -121,14 +121,14 @@ body.jx-spatial-observatory .sanctuary{background:linear-gradient(145deg,rgba(20
 .jx-spatial-observatory.jx-lock-in .dock,.jx-spatial-observatory.jx-lock-in #v29-launcher{opacity:0;pointer-events:none}
 .jx-spatial-observatory.jx-lock-in #v29-panels .v29-panel[data-jx-focus-hidden="true"]{display:none!important}
 .jx-spatial-observatory.jx-lock-in .jx-command-bar{border-color:#ffc86b;box-shadow:0 0 26px #ffc86b22}
-.v29-panel.jx-v31-positioned.v29-chat-workspace,.v29-panel.jx-v31-positioned.v29-pronote-workspace,.v29-panel.jx-v31-positioned.v29-clicky-workspace{width:min(1180px,94vw)!important;max-width:94vw!important;min-height:0}
+.v29-panel.jx-v31-positioned.v29-chat-workspace,.v29-panel.jx-v31-positioned.v29-pronote-workspace,.v29-panel.jx-v31-positioned.v29-clicky-workspace{width:min(1180px,94vw);max-width:94vw;min-height:0}
 .v29-native-workspace-frame{display:block;width:100%;height:min(72svh,860px);min-height:560px;border:1px solid #55dff044;border-radius:10px;background:#090d18}
 .v29-panel.v29-pronote-workspace .v29-items,.v29-panel.v29-clicky-workspace .v29-items{display:none}
 @media(max-width:850px){
  .jx-command-bar{grid-template-columns:minmax(0,1fr);padding:10px}
  .jx-command-actions button,.jx-behavior-choices button{min-height:44px}
  .jx-behavior-readout{grid-column:1}
- .v29-panel.jx-v31-positioned.v29-chat-workspace,.v29-panel.jx-v31-positioned.v29-pronote-workspace,.v29-panel.jx-v31-positioned.v29-clicky-workspace{width:94vw!important;max-width:94vw!important}
+ .v29-panel.jx-v31-positioned.v29-chat-workspace,.v29-panel.jx-v31-positioned.v29-pronote-workspace,.v29-panel.jx-v31-positioned.v29-clicky-workspace{width:94vw;max-width:94vw}
  .v29-native-workspace-frame{height:68svh;min-height:520px}
 }
 
