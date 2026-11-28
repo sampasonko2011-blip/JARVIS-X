@@ -166,7 +166,7 @@ test("Embedded Rich Chat Studio wires artifact save requests into the L3 approva
     window.dispatchEvent(new CustomEvent('jx:artifact-save-request', { detail: { title: 'Structural test', html: '<main>safe artifact</main>', requiresL3: true } }));
   });
   await expect(chat.locator('.jx-artifact-approval')).toBeVisible({ timeout: 10000 });
-  await expect(chat.locator('.jx-artifact-approval')).toContainText('approbation L3');
+  await expect(chat.locator('.jx-artifact-approval')).toContainText('Approbation L3');
   await chat.locator('.jx-artifact-approval button').filter({ hasText: 'Annuler' }).click();
   await expect(chat.locator('.jx-artifact-approval')).toHaveCount(0);
 });
