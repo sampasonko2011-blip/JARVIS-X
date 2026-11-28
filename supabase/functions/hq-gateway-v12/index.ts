@@ -552,19 +552,20 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "cloudflare_free_plan_not_enabled", model_calls: 0 }, 403, origin);
     }
     const imageProviderEnvironment = Deno.env.toObject();
-    if (imageProviderEnvironment.FREE_TIER_ZERO_COST_ONLY === "true") {
-      if (!isFreeTierAllowlistedModel("cloudflare", CLOUDFLARE_FLUX_MODEL)) {
-        return jsonResponse({ error: "free_tier_model_not_allowlisted", model_calls: 0 }, 403, origin);
-      }
-      let imageBudgetStatus: Awaited<ReturnType<typeof readGlobalBudgetStatus>>;
-      try { imageBudgetStatus = await readGlobalBudgetStatus(); }
-      catch { return jsonResponse({ error: "free_tier_cost_guard_unavailable", model_calls: 0 }, 503, origin); }
-      const imageCostPolicy = resolveFreeTierPolicy(imageProviderEnvironment, {
-        killSwitchEnabled: imageBudgetStatus.killSwitchEnabled,
-      });
-      if (!imageCostPolicy.allowed) {
-        return jsonResponse({ error: imageCostPolicy.reason, model_calls: 0 }, 403, origin);
-      }
+    if (imageProviderEnvironment.FREE_TIER_ZERO_COST_ONLY !== "true") {
+      return jsonResponse({ error: "strict_free_tier_mode_required", model_calls: 0 }, 403, origin);
+    }
+    if (!isFreeTierAllowlistedModel("cloudflare", CLOUDFLARE_FLUX_MODEL)) {
+      return jsonResponse({ error: "free_tier_model_not_allowlisted", model_calls: 0 }, 403, origin);
+    }
+    let imageBudgetStatus: Awaited<ReturnType<typeof readGlobalBudgetStatus>>;
+    try { imageBudgetStatus = await readGlobalBudgetStatus(); }
+    catch { return jsonResponse({ error: "free_tier_cost_guard_unavailable", model_calls: 0 }, 503, origin); }
+    const imageCostPolicy = resolveFreeTierPolicy(imageProviderEnvironment, {
+      killSwitchEnabled: imageBudgetStatus.killSwitchEnabled,
+    });
+    if (!imageCostPolicy.allowed) {
+      return jsonResponse({ error: imageCostPolicy.reason, model_calls: 0 }, 403, origin);
     }
     const apiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
     const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
