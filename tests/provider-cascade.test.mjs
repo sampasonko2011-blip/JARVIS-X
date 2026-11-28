@@ -222,6 +222,7 @@ test("NVIDIA NIM and OpenRouter free-only routes use fixed endpoints and model i
 
 test("gateway keeps OpenAI and paid image providers absent while Cloudflare FLUX remains separately gated", async () => {
   const source = await readFile(new URL("../supabase/functions/hq-gateway-v12/index.ts", import.meta.url), "utf8");
+  const freeTierPolicy = await readFile(new URL("../supabase/functions/hq-gateway-v12/free-tier-policy.mjs", import.meta.url), "utf8");
   assert.match(source, /provider_cascade_disabled/);
   assert.match(source, /JX_ENABLE_CLOUDFLARE_FLUX/);
   assert.match(source, /JX_CLOUDFLARE_FREE_PLAN_CONFIRMED/);
@@ -230,7 +231,7 @@ test("gateway keeps OpenAI and paid image providers absent while Cloudflare FLUX
   assert.match(source, /CLOUDFLARE_ACCOUNT_ID/);
   assert.doesNotMatch(source, /createNanoBananaImageGenerator|NANO_BANANA_MODEL|JX_ENABLE_IMAGE_GENERATION|OPENAI_API_KEY|OPENAI_MODEL|invokeOpenAIResponses/);
   assert.match(source, /strict_free_tier_mode_required/);
-  assert.match(source, /JX_FREE_TIER_BILLING_DISABLED_CONFIRMED/);
+  assert.match(freeTierPolicy, /JX_FREE_TIER_BILLING_DISABLED_CONFIRMED/);
 });
 
 test("provider response model must exactly match its allowlisted model ID", async () => {
