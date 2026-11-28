@@ -5,6 +5,12 @@
 
 Record: date/time, iPadOS version, Safari version, build/commit, network state, expected result, observed result, status, and a screenshot or short recording reference. Avoid personal school records, credentials, tokens, and private audio in evidence.
 
+## Owner-reported physical validation note — 2026-11-28
+
+The project owner reports that physical testing was performed on an iPad Air 5 (M1) using Safari. The owner supplied commit references `160cbc61` and `907f2224`; neither reference currently resolves to a commit in this repository through the GitHub commit API. The repository therefore cannot yet associate the reported device tests with a verifiable source revision.
+
+This note records the owner's report without disputing it. It does **not** mark the checklist below as independently verified. Exact test date/time, iPadOS and Safari versions, tested scenarios, observed results, and evidence references are still needed before the repository journal can be reconciled.
+
 ## P4 carry-over
 
 - [ ] Install/open HQ in Safari; verify navigation and viewport at portrait and landscape.
