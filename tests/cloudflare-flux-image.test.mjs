@@ -32,6 +32,26 @@ test("Cloudflare adapter pins endpoint/model/steps and validates image signature
   assert.equal(result.sha256.length, 64);
 });
 
+test("Cloudflare REST JSON base64 image responses are decoded and signature-checked", async () => {
+  let request;
+  const generator = createCloudflareFluxImageGenerator({
+    apiToken: "fixture-token",
+    accountId: "b".repeat(32),
+    fetchImpl: async (url, init) => {
+      request = { url, body: JSON.parse(init.body) };
+      return new Response(JSON.stringify({ success: true, result: { image: Buffer.from(jpeg).toString("base64") } }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    },
+  });
+  const result = await generator.generate({ prompt: "A scene", userConfirmed: true });
+  assert.equal(request.body.steps, 4);
+  assert.equal(result.mimeType, "image/jpeg");
+  assert.match(result.dataUrl, /^data:image\\/jpeg;base64,/);
+  assert.equal(result.sha256.length, 64);
+});
+
 test("Cloudflare adapter rejects missing credentials, bad MIME/signature and provider errors", async () => {
   assert.throws(() => createCloudflareFluxImageGenerator({ apiToken: "", accountId: "a".repeat(32) }), /cloudflare_token_missing/);
   assert.throws(() => createCloudflareFluxImageGenerator({ apiToken: "x", accountId: "bad" }), /cloudflare_account_id_invalid/);
