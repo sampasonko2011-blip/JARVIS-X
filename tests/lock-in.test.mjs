@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [html, css, module, hq, observatory, localChat, localEngine, localBundle, embed] = await Promise.all([
+const [html, css, module, hq, observatory, localChat, localEngine, localBundle, embed, pronoteBridge, memoryBridge] = await Promise.all([
   readFile(new URL('../hq/index.html', import.meta.url), 'utf8'),
   readFile(new URL('../hq/hq.css', import.meta.url), 'utf8'),
   readFile(new URL('../hq/lock-in.mjs', import.meta.url), 'utf8'),
@@ -12,6 +12,8 @@ const [html, css, module, hq, observatory, localChat, localEngine, localBundle, 
   readFile(new URL('../hq/local-chat-engine.js', import.meta.url), 'utf8'),
   readFile(new URL('../hq/local-chat-engine.bundle.js', import.meta.url), 'utf8'),
   readFile(new URL('../hq/observatory-embed.js', import.meta.url), 'utf8'),
+  readFile(new URL('../hq/pronote-ipad-bridge.js', import.meta.url), 'utf8'),
+  readFile(new URL('../hq/local-memory-bridge.js', import.meta.url), 'utf8'),
 ]);
 
 test('LOCK IN and STOP controls are present and the controller is loaded', () => {
@@ -49,6 +51,8 @@ test('STOP propagates to embedded local chat and requests WebLLM interruption', 
   assert.ok(localChat.includes('src="./lock-in.mjs"'));
   assert.ok(module.includes('postMessage({ type: "jx:stop"'));
   assert.ok(module.includes('event.data?.type !== "jx:stop"'));
+  assert.ok(pronoteBridge.includes('window.jxRegisterAbortController?.(controller)'));
+  assert.ok(memoryBridge.includes('globalThis.jxRegisterAbortController?.(controller)'));
   assert.ok(localEngine.includes('engine?.interruptGenerate?.()'));
   assert.ok(localEngine.includes('if (stopRequested) break;'));
   assert.ok(localBundle.includes('interruptGenerate'), 'the deployed WebLLM bundle must include STOP support');
