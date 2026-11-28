@@ -27,10 +27,14 @@ test("one executive cognitive kernel owns reasoning, challenge, and synthesis pa
   assert.doesNotMatch(gateway, /executeFiveProviderCouncil/);
 });
 
-test("paid image generation is disabled and fails closed before provider invocation", () => {
-  assert.match(gateway, /image_generation_disabled/);
-  assert.match(gateway, /imageGenerationEnabled: false/);
-  assert.doesNotMatch(gateway, /createNanoBananaImageGenerator|reserveImageBudget|JX_ENABLE_IMAGE_GENERATION/);
+test("Cloudflare FLUX image generation is free-plan gated and never falls back to paid providers", () => {
+  assert.match(gateway, /JX_ENABLE_CLOUDFLARE_FLUX/);
+  assert.match(gateway, /JX_CLOUDFLARE_FREE_PLAN_CONFIRMED/);
+  assert.match(gateway, /image_explicit_confirmation_required/);
+  assert.match(gateway, /CLOUDFLARE_API_TOKEN/);
+  assert.match(gateway, /CLOUDFLARE_ACCOUNT_ID/);
+  assert.match(gateway, /imageGenerationProvider: "cloudflare-workers-ai"/);
+  assert.doesNotMatch(gateway, /createNanoBananaImageGenerator|reserveImageBudget|JX_ENABLE_IMAGE_GENERATION|OPENAI_API_KEY/);
   assert.match(router, /type RucheSelection = "jarvis-x"/);
 });
 
