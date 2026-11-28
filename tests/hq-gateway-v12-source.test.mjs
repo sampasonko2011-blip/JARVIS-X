@@ -95,10 +95,10 @@ test("XMemo OAuth MCP is authenticated, encrypted, consent-gated, and uses the h
   assert.match(gateway, /memoryProvider: "xmemo-mcp-oauth-preferred"/);
 });
 
-test("only the closed Gemini/Groq/NVIDIA/OpenRouter-free registry is available; paid fallback is absent", () => {
+test("only the closed Gemini/NVIDIA/OpenRouter-free registry is available; paid fallback is absent", () => {
   assert.ok(gateway.includes("JX_ENABLE_PROVIDER_CASCADE"));
   assert.ok(provider.includes("gemini-2.5-flash"));
-  assert.ok(provider.includes("llama-3.3-70b-versatile"));
+  assert.doesNotMatch(provider, /GROQ_API_KEY|JX_PROVIDER_GROQ_ENABLED|llama-3.3-70b-versatile/);
   assert.ok(provider.includes("nvidia/nemotron-3-ultra-550b-a55b"));
   assert.ok(provider.includes("openrouter/free"));
   assert.ok(provider.includes(":free"));
