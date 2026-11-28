@@ -16,7 +16,7 @@ import { createXMemoMemoryClient } from "./xmemo-memory.mjs";
 import { createXMemoOAuthRouter } from "./xmemo-oauth-router.mjs";
 import { resolveMemoryReadiness } from "./memory-readiness.mjs";
 import { resolveRucheRoute, type RucheRoute } from "./ruche-router.ts";
-import { resolveBehaviorDomain, reviewResponse } from "../../../src/core/behavioral-engine.ts";
+import { resolveBehaviorDomain, reviewResponse } from "./behavioral-engine.ts";
 const ALLOWED_ORIGINS = new Set([
   "https://sampasonko2011-blip.github.io",
   "http://localhost:3000",
@@ -738,12 +738,6 @@ Deno.serve(async (req: Request) => {
       dailyLimitUsd: null,
       reservationId: null,
     };
-  } else {
-    try {
-      budgetReservation = await reserveGlobalBudget(user.id);
-    } catch {
-      return jsonResponse({ error: "global_budget_guard_unavailable", message: "Paid inference is blocked because the global budget guard could not be verified." }, 503, origin);
-    }
   }
   if (!budgetReservation.allowed) {
     try {

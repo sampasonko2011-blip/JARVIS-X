@@ -182,3 +182,11 @@ test("Workspace L3 proposal acknowledgement is explicit and never writes the cal
   assert.match(workspaceCalendar, /aucun agenda modifié/);
   assert.doesNotMatch(workspaceCalendar, /fetch\s*\(/);
 });
+
+test("BehavioralEngine is local to the deployable function bundle", async () => {
+  const engine = await readFile(new URL("../supabase/functions/hq-gateway-v12/behavioral-engine.ts", import.meta.url), "utf8");
+  assert.match(gateway, /from "\.\/behavioral-engine\.ts"/);
+  assert.doesNotMatch(gateway, /from "\.\.\//);
+  assert.match(engine, /export function resolveBehaviorDomain/);
+  assert.match(engine, /export function reviewResponse/);
+});
