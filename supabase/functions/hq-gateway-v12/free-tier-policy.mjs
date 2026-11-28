@@ -1,10 +1,7 @@
 /**
  * Strict hosted-provider cost gate.
- *
- * The server cannot inspect a provider account's billing console or guarantee
- * that a quota remains free. Strict mode therefore requires an operator
- * attestation that billing is disabled at the provider account. Missing proof
- * fails closed. This attestation is configuration, not independent verification.
+ * Zero-cost-only is mandatory. Missing billing proof fails closed.
+ * The attestation is configuration, not independent billing verification.
  */
 const FREE_MODELS = Object.freeze({
   gemini: Object.freeze(["gemini-2.5-flash"]),
@@ -21,15 +18,7 @@ export function isFreeTierAllowlistedModel(provider, model) {
 }
 
 export function resolveFreeTierPolicy(env = {}, { killSwitchEnabled = false } = {}) {
-  const enabled = env.FREE_TIER_ZERO_COST_ONLY === "true";
-  if (!enabled) {
-    return Object.freeze({
-      enabled: false,
-      allowed: !killSwitchEnabled,
-      requiresBudgetReservation: true,
-      reason: killSwitchEnabled ? "global_kill_switch_enabled" : "standard_global_budget",
-    });
-  }
+  // Strict mode is mandatory; there is intentionally no standard-budget fallback.
   if (killSwitchEnabled) {
     return Object.freeze({
       enabled: true,
