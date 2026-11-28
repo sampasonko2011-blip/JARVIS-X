@@ -2,11 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [html, css, module, hq] = await Promise.all([
+const [html, css, module, hq, observatory, localChat, localEngine, embed] = await Promise.all([
   readFile(new URL('../hq/index.html', import.meta.url), 'utf8'),
   readFile(new URL('../hq/hq.css', import.meta.url), 'utf8'),
   readFile(new URL('../hq/lock-in.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../hq/hq.js', import.meta.url), 'utf8'),
+  readFile(new URL('../hq/observatory.html', import.meta.url), 'utf8'),
+  readFile(new URL('../hq/local-chat.html', import.meta.url), 'utf8'),
+  readFile(new URL('../hq/local-chat-engine.js', import.meta.url), 'utf8'),
+  readFile(new URL('../hq/observatory-embed.js', import.meta.url), 'utf8'),
 ]);
 
 test('LOCK IN and STOP controls are present and the controller is loaded', () => {
@@ -29,4 +33,28 @@ test('STOP aborts registered chat requests and returns the controller to NORMAL'
   assert.ok(module.includes('setMode(false)'));
   assert.ok(hq.includes('window.jxRegisterAbortController?.(controller)'));
   assert.ok(hq.includes('releaseStop?.()'));
+});
+
+
+test('Spatial Observatory exposes LOCK IN, STOP and BehavioralEngine controls', () => {
+  assert.ok(observatory.includes('id="jx-lock-in"'));
+  assert.ok(observatory.includes('id="jx-stop"'));
+  assert.ok(observatory.includes('src="./behavioral-adaptation.mjs"'));
+  assert.ok(observatory.includes('data-jx-user-state="focus"'));
+  assert.ok(module.includes('document.querySelector(".shell, .jx-spatial-observatory")'));
+});
+
+test('STOP propagates to embedded local chat and requests WebLLM interruption', () => {
+  assert.ok(localChat.includes('src="./lock-in.mjs"'));
+  assert.ok(module.includes('postMessage({ type: "jx:stop"'));
+  assert.ok(module.includes('event.data?.type !== "jx:stop"'));
+  assert.ok(localEngine.includes('engine?.interruptGenerate?.()'));
+  assert.ok(localEngine.includes('if (stopRequested) break;'));
+});
+
+test('PRONOTE workload snapshots cross the same-origin embedded workspace bridge', () => {
+  assert.ok(observatory.includes('data-v29-add="pronote"'));
+  assert.ok(observatory.includes('data-v29-add="clicky"'));
+  assert.ok(embed.includes('window.parent.postMessage({ type: "jx:workload-snapshot"'));
+  assert.ok(embed.includes('event.source'));
 });
