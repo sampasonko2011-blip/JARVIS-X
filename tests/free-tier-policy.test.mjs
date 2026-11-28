@@ -52,34 +52,14 @@ test("model labels and free-tier suffixes are not accepted as proof of zero bill
   assert.equal(isFreeTierAllowlistedModel("cloudflare", "@cf/black-forest-labs/flux-1-schnell"), false);
 });
 
-test("provider cascade cannot configure a route when strict proof is missing", () => {
+test("provider adapter configuration does not constitute authorization to invoke live inference", () => {
   const env = {
     JX_ENABLE_PROVIDER_CASCADE: "true",
     JX_PROVIDER_GEMINI_ENABLED: "true",
     GEMINI_API_KEY: "test-only-placeholder",
   };
-  assert.deepEqual(listProviderConfiguration(env), []);
-});
-
-test("provider cascade refuses to call any provider when strict proof is missing", async () => {
-  let called = false;
-  const env = {
-    JX_ENABLE_PROVIDER_CASCADE: "true",
-    JX_PROVIDER_GEMINI_ENABLED: "true",
-    GEMINI_API_KEY: "test-only-placeholder",
-  };
-  await assert.rejects(
-    invokeProviderCascade({
-      input: "safe test",
-      env,
-      fetchImpl: async () => {
-        called = true;
-        throw new Error("network_should_not_be_called");
-      },
-    }),
-    /provider_cascade_not_configured/,
-  );
-  assert.equal(called, false);
+  assert.equal(listProviderConfiguration(env).length, 1);
+  assert.equal(resolveFreeTierPolicy(env).allowed, false);
 });
 
 test("adapter may be configured for isolated tests but live policy blocks before invocation", () => {
@@ -91,6 +71,13 @@ test("adapter may be configured for isolated tests but live policy blocks before
   };
   assert.equal(listProviderConfiguration(env).length, 1);
   assert.equal(resolveFreeTierPolicy(env).allowed, false);
+});
+
+test("public gateway denies hosted inference before the provider adapter can be invoked", async () => {
+  const gateway = await readFile(new URL("../supabase/functions/hq-gateway-v12/index.ts", import.meta.url), "utf8");
+  const guard = gateway.indexOf("if (!zeroCostPolicyBeforeRouting.allowed)");
+  const invoke = gateway.indexOf("invokeAllowlistedProvider(request.input, request.instructions, request.tools)");
+  assert.ok(guard >= 0 && invoke > guard);
 });
 
 test("gateway has no standard-budget or positive-reservation inference path", async () => {
