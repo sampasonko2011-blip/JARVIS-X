@@ -235,7 +235,7 @@ test("Spatial Observatory emits BehavioralEngine adaptation from explicit state 
 test("Observatory command bar controls Normal, Focus 40Hz target and Sunset display modes", async ({ page }) => {
   await page.locator('.jx-command-bar .jx-behavior-choices[aria-label="Display modes"] [data-mode="focus"]').click();
   await expect(page.locator('body')).toHaveClass(/mode-focus/);
-  await expect(page.locator('#jx-refresh-rate-status')).toContainText('no 40 Hz cap');
+  await expect(page.locator('#jx-refresh-rate-status')).toContainText('no 40 Hz display cap');
   await expect(page.locator('#jx-refresh-rate-status')).toContainText('UNKNOWN');
   await page.locator('.jx-command-bar .jx-behavior-choices[aria-label="Display modes"] [data-mode="sun"]').click();
   await expect(page.locator('body')).toHaveClass(/mode-sun/);
