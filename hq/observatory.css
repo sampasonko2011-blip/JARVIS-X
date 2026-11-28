@@ -20,3 +20,10 @@
 @media(prefers-reduced-motion:reduce){.v29-poly-core{animation:none}}
 
 .v29-satellite{position:absolute;z-index:4;left:50%;top:50%;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 8px;border:1px solid #9b5cff;border-radius:99px;background:#080d20;color:#d9faff;font:8px ui-monospace,monospace;box-shadow:0 0 14px #9b5cff88;pointer-events:none;animation:v29-orbit 9s linear infinite;--orbit-radius:145px;--orbit-phase:0deg}.v29-satellite[data-orbit="1"]{--orbit-phase:45deg;animation-duration:11s}.v29-satellite[data-orbit="2"]{--orbit-phase:90deg;animation-duration:13s}.v29-satellite[data-orbit="3"]{--orbit-phase:135deg;animation-duration:15s}.v29-satellite[data-orbit="4"]{--orbit-phase:180deg;animation-duration:17s}.v29-satellite[data-orbit="5"]{--orbit-phase:225deg;animation-duration:19s}.v29-satellite[data-orbit="6"]{--orbit-phase:270deg;animation-duration:21s}.v29-satellite[data-orbit="7"]{--orbit-phase:315deg;animation-duration:23s}@keyframes v29-orbit{from{transform:rotate(var(--orbit-phase)) translateX(var(--orbit-radius)) rotate(calc(-1 * var(--orbit-phase)))}to{transform:rotate(calc(360deg + var(--orbit-phase))) translateX(var(--orbit-radius)) rotate(calc(-360deg - var(--orbit-phase)))}}
+
+/* Unified Observatory chat: mount the real Local Chat / Rich Chat Studio surface. */
+.v29-panel.v29-chat-workspace{width:min(1180px,94vw);flex:1 1 100%;min-height:0}
+.v29-chat-intro{margin:10px 0;color:#9db1c1;font:12px/1.6 system-ui,sans-serif}
+.v29-chat-frame{display:block;width:100%;height:min(78svh,920px);min-height:620px;border:1px solid #55DFF044;border-radius:12px;background:#09090B}
+@media(max-width:850px){.v29-panel.v29-chat-workspace{width:100%;max-width:100%;}.v29-chat-frame{height:72svh;min-height:560px}}
+@media(prefers-reduced-motion:reduce){.v29-chat-frame{scroll-behavior:auto}}
