@@ -1,4 +1,4 @@
-import { isFreeTierAllowlistedModel, resolveFreeTierPolicy } from "./free-tier-policy.mjs";
+import { isFreeTierAllowlistedModel } from "./free-tier-policy.mjs";
 // Closed source-controlled provider/model allowlist. Provider billing tier is external
 // account state and cannot be proven by this adapter. Live inference remains separately
 // fail-closed behind LIVE_INFERENCE_ENABLED, consent, auth, rate-limit and budget gates.
@@ -176,9 +176,9 @@ function normalizeResponse(data, providerId, configuredModel) {
 
 function configuredProviders(env) {
   if (env.JX_ENABLE_PROVIDER_CASCADE !== "true") return [];
-  // Strict zero-cost gate is mandatory; never downgrade to a paid/budget route.
-  const strictFreeTier = true;
-  if (!resolveFreeTierPolicy(env).allowed) return [];
+  // This module is a low-level adapter. The public Gateway entrypoint enforces
+  // the billing/cost policy before invoking it; this layer enforces model IDs.
+  const strictFreeTier = env.FREE_TIER_ZERO_COST_ONLY === "true";
   return PROVIDERS.filter((provider) => {
     const enabled = env[provider.enabled] === "true";
     const apiKey = env[provider.secret];
