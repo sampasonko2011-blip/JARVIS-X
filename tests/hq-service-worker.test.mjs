@@ -217,3 +217,20 @@ test("service worker precaches the behavioral adaptation controller offline", as
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./behavioral-engine.mjs"));
   assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v64/);
 });
+
+
+test("service worker precaches native Observatory modules and STOP controllers", async () => {
+  const { listeners, lifecycleCalls } = await loadWorker();
+  let installPromise;
+  listeners.get("install")({ waitUntil(promise) { installPromise = promise; } });
+  await installPromise;
+  const cached = lifecycleCalls.filter(call => call[0] === "add").map(call => call[1]);
+  for (const asset of [
+    "./lock-in.mjs",
+    "./pronote-ipad-bridge.js",
+    "./clicky-panel.mjs",
+    "./workspace-calendar.js",
+    "./observatory-embed.js",
+    "./observatory-embed.css"
+  ]) assert.ok(cached.includes(asset), asset + " must be precached");
+});
