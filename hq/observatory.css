@@ -27,3 +27,5 @@
 .v29-chat-frame{display:block;width:100%;height:min(78svh,920px);min-height:620px;border:1px solid #55DFF044;border-radius:12px;background:#09090B}
 @media(max-width:850px){.v29-panel.v29-chat-workspace{width:100%;max-width:100%;}.v29-chat-frame{height:72svh;min-height:560px}}
 @media(prefers-reduced-motion:reduce){.v29-chat-frame{scroll-behavior:auto}}
+
+.v29-panel.v29-chat-workspace .v29-items{display:none}
