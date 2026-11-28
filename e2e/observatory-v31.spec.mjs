@@ -4,6 +4,7 @@ function expectVersionedShellCache(source) {
  expect(cacheName).toMatch(/^jarvis-x-hq-shell-v\d+$/);
 }
 test("v31 dock opens modules and persists touch-friendly move and resize", async ({ page }) => {
+ await page.setViewportSize({ width: 1280, height: 1000 });
  await page.goto("/observatory.html", { waitUntil: "domcontentloaded", timeout: 5000 });
  await page.evaluate(()=>localStorage.clear());
  await page.reload();
