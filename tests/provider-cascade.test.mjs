@@ -229,6 +229,8 @@ test("gateway keeps OpenAI and paid image providers absent while Cloudflare FLUX
   assert.match(source, /CLOUDFLARE_API_TOKEN/);
   assert.match(source, /CLOUDFLARE_ACCOUNT_ID/);
   assert.doesNotMatch(source, /createNanoBananaImageGenerator|NANO_BANANA_MODEL|JX_ENABLE_IMAGE_GENERATION|OPENAI_API_KEY|OPENAI_MODEL|invokeOpenAIResponses/);
+  assert.match(source, /strict_free_tier_mode_required/);
+  assert.match(source, /JX_FREE_TIER_BILLING_DISABLED_CONFIRMED/);
 });
 
 test("provider response model must exactly match its allowlisted model ID", async () => {
