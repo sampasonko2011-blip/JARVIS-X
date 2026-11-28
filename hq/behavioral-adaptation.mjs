@@ -36,11 +36,6 @@ if (root && status && controls.length) {
     status.textContent = labels[result.mode] + (reasons ? " · " + reasons : " · aucun signal déclencheur");
     if (adaptationEngaged && document.body.classList.contains("jx-spatial-observatory")) {
       const displayMode = result.mode === "focused" ? "focus" : result.mode === "calm-stepwise" ? "sun" : "normal";
-      if (window.JXSpatial?.mode !== displayMode) window.JXSpatial?.setMode(displayMode);
-      const refreshStatus = document.querySelector("#jx-refresh-rate-status");
-      if (refreshStatus) refreshStatus.textContent = displayMode === "focus"
-        ? "Focus audio profile · 200/240 Hz tone pair (40 Hz difference); display refresh UNKNOWN"
-        : "Display refresh rate · UNKNOWN (not measured)";
       root.dataset.jxDisplayMode = displayMode;
       window.dispatchEvent(new CustomEvent("jx:display-mode-adaptation", {
         detail: { mode: displayMode, source: "behavioral-engine", actualRefreshRate: "UNKNOWN" }
