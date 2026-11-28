@@ -19,8 +19,7 @@ const PROVIDERS = Object.freeze([
     endpoint: "https://integrate.api.nvidia.com/v1/chat/completions",
     allowedModels: Object.freeze([
       "nvidia/nemotron-3-ultra-550b-a55b",
-      "nvidia/nemotron-3-super-120b-a12b",
-      "nvidia/nemotron-3-nano-30b-a3b",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     ]),
     defaultModel: "nvidia/nemotron-3-ultra-550b-a55b",
   },
