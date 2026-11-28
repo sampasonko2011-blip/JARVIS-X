@@ -131,3 +131,6 @@ body.jx-spatial-observatory .sanctuary{background:linear-gradient(145deg,rgba(20
  .v29-panel.jx-v31-positioned.v29-chat-workspace,.v29-panel.jx-v31-positioned.v29-pronote-workspace,.v29-panel.jx-v31-positioned.v29-clicky-workspace{width:94vw!important;max-width:94vw!important}
  .v29-native-workspace-frame{height:68svh;min-height:520px}
 }
+
+.jx-behavior-choices [data-mode].active{border-color:#55dff0;color:#9ff6ff;box-shadow:0 0 14px #55dff033}
+.jx-behavior-choices [data-mode]:focus-visible,.jx-behavior-choices [data-jx-user-state]:focus-visible{outline:2px solid #55dff0;outline-offset:3px}
