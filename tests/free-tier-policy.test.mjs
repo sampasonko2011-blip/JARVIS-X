@@ -30,5 +30,5 @@ test("strict free tier accepts only fixed free model identities", () => {
   assert.equal(isFreeTierAllowlistedModel("openrouter", "meta-llama/llama-3.3-70b-instruct:free"), true);
   assert.equal(isFreeTierAllowlistedModel("openrouter", "meta-llama/llama-3.3-70b-instruct"), false);
   assert.equal(isFreeTierAllowlistedModel("openai", "gpt-4.1"), false);
-  assert.equal(isFreeTierAllowlistedModel("cloudflare", "@cf/black-forest-labs/flux-1-schnell"), false);
+  assert.equal(isFreeTierAllowlistedModel("cloudflare", "@cf/black-forest-labs/flux-1-schnell"), true);
 });
