@@ -20,7 +20,7 @@ Accordingly, all external-provider flags and Cloudflare image flags must remain 
 
 ## Explicit exclusions
 
-- Groq API is not included in the personal no-card route. Its previous `llama-3.3-70b-versatile` model was decommissioned on 2026-08-16; the currently recommended replacement has published per-token pricing. Groq's current API agreement also requires users to be at least 18 and says the API is not for consumer use. Do not create or operate a Groq API account as a minor.
+- Groq is not part of the current gateway allowlist and is not called by this adapter. No Groq key or provider flag is required. Any future consideration requires a separate review of model availability, account eligibility, terms and billing.
 - Cerebras API is not included in the no-card route. Its current Developer API offer describes a one-time $5 promotional credit that requires adding a valid payment method. A separate Cerebras Code free tier is not the same as an API inference tier.
 - OpenAI, SambaNova, Mistral, generic model IDs, and arbitrary provider endpoints are not part of this allowlist.
 - The NVIDIA model IDs supplied in an earlier proposal were corrected to the current NIM catalog entries with free endpoints. DeepSeek V4.1 Flash is not used because its model page currently marks its free endpoint as deprecated.
