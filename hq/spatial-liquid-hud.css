@@ -104,3 +104,30 @@ body.jx-spatial-observatory .sanctuary{background:linear-gradient(145deg,rgba(20
 @media(prefers-reduced-motion:reduce){
  .jx-neural-pill,.jx-control-dock,.shell:not(.local-chat-shell) .card{scroll-behavior:auto;transition:none!important}
 }
+
+
+/* Integrated command and BehavioralEngine controls. */
+.jx-command-bar{position:relative;z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px;align-items:center;width:min(1440px,94vw);margin:12px auto 18px;padding:12px 14px;border:1px solid #55dff044;border-radius:14px;background:linear-gradient(120deg,#071629ee,#0a1020ed);box-shadow:0 10px 34px #0008}
+.jx-command-actions,.jx-behavior-choices,.jx-behavior-readout{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jx-command-actions button,.jx-behavior-choices button{min-height:42px;padding:8px 12px;border:1px solid #55dff066;border-radius:9px;background:#071a2c;color:#e9fbff;font:11px ui-monospace,monospace;touch-action:manipulation}
+.jx-command-actions #jx-stop{border-color:#ff747488;color:#ffb0a9;background:#291018}
+#jx-lock-status{font:10px ui-monospace,monospace;color:#9ee9dc}
+.jx-behavior-choices strong{font:10px ui-monospace,monospace;letter-spacing:.12em;color:#9bb4c7}
+.jx-behavior-choices button[aria-pressed="true"]{border-color:#ffc86b;color:#ffe2a3;box-shadow:0 0 14px #ffc86b33}
+.jx-behavior-readout{grid-column:1/-1;justify-content:space-between;color:#a9c4d4;font:10px ui-monospace,monospace}
+.jx-behavior-readout small{color:#8fa2bd}
+.jx-spatial-observatory.jx-behavior-focused .jx-command-bar{border-color:#ffc86b88}
+.jx-spatial-observatory.jx-behavior-calm-stepwise .jx-command-bar{border-color:#9b9cff88}
+.jx-spatial-observatory.jx-lock-in .dock,.jx-spatial-observatory.jx-lock-in #v29-launcher{opacity:0;pointer-events:none}
+.jx-spatial-observatory.jx-lock-in #v29-panels .v29-panel[data-jx-focus-hidden="true"]{display:none!important}
+.jx-spatial-observatory.jx-lock-in .jx-command-bar{border-color:#ffc86b;box-shadow:0 0 26px #ffc86b22}
+.v29-panel.jx-v31-positioned.v29-chat-workspace,.v29-panel.jx-v31-positioned.v29-pronote-workspace,.v29-panel.jx-v31-positioned.v29-clicky-workspace{width:min(1180px,94vw)!important;max-width:94vw!important;min-height:0}
+.v29-native-workspace-frame{display:block;width:100%;height:min(72svh,860px);min-height:560px;border:1px solid #55dff044;border-radius:10px;background:#090d18}
+.v29-panel.v29-pronote-workspace .v29-items,.v29-panel.v29-clicky-workspace .v29-items{display:none}
+@media(max-width:850px){
+ .jx-command-bar{grid-template-columns:minmax(0,1fr);padding:10px}
+ .jx-command-actions button,.jx-behavior-choices button{min-height:44px}
+ .jx-behavior-readout{grid-column:1}
+ .v29-panel.jx-v31-positioned.v29-chat-workspace,.v29-panel.jx-v31-positioned.v29-pronote-workspace,.v29-panel.jx-v31-positioned.v29-clicky-workspace{width:94vw!important;max-width:94vw!important}
+ .v29-native-workspace-frame{height:68svh;min-height:520px}
+}
