@@ -37,8 +37,16 @@ root.innerHTML = `
     <iframe id="rcs-artifact-frame" title="Mini-application générée en environnement isolé" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
     <div class="rcs-artifact-foot"><span id="rcs-artifact-status" role="status" aria-live="polite">Non sauvegardé · validation L3 requise</span><button type="button" id="rcs-artifact-reset">Réinitialiser / Stopper</button><button type="button" id="rcs-artifact-save" disabled>Demander sauvegarde L3</button></div>
   </section>
-  <p class="rcs-note" id="rcs-note">${localHeader ? "Inférence locale WebLLM uniquement. Le Gateway mémoire n’est pas un moteur de réponse Cloud." : "Le statut Cloud est issu des événements réels de la session HQ. Une vérification de santé ne prouve pas à elle seule une génération."} Aucune recherche Web, génération d’image ou analyse PNG n’est lancée depuis ce studio.</p>
+  <p class="rcs-note" id="rcs-note">${localHeader ? "Inférence locale WebLLM uniquement. Le Gateway mémoire n’est pas un moteur de réponse Cloud." : "Le statut Cloud est issu des événements réels de la session HQ. Une vérification de santé ne prouve pas à elle seule une génération."} La préparation d’image ouvre Image Studio avec le prompt transféré ; la génération exige une confirmation explicite et le mode Cloudflare Free activé.</p>
 `;
+$("rcs-open-image-studio")?.addEventListener("click", () => {
+  const prompt = String(message.value || "").trim();
+  const imageSubject = $("image-subject");
+  if (imageSubject && prompt) imageSubject.value = prompt;
+  const imageNavigation = document.querySelector('[data-view="images"]');
+  if (imageNavigation) imageNavigation.click();
+  else setStage("Image Studio indisponible dans cette vue");
+});
 if (localHeader) {
   const localStage = document.querySelector(".jx-chat-stage");
   if (!localStage) throw new Error("RichChatStudio could not find the local conversation stage.");
