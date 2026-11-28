@@ -59,6 +59,7 @@ async function decodeResponse(response) {
   return resolveImageBytes(new Uint8Array(await response.arrayBuffer()), contentType);
 }
 
+/** @param {{ apiToken: string, accountId: string, fetchImpl?: typeof fetch, timeoutMs?: number }} options */
 export function createCloudflareFluxImageGenerator({
   apiToken,
   accountId,
