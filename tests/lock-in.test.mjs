@@ -56,6 +56,7 @@ test('STOP propagates to embedded local chat and requests WebLLM interruption', 
   assert.ok(memoryBridge.includes('globalThis.jxRegisterAbortController?.(controller)'));
   assert.ok(localEngine.includes('engine?.interruptGenerate?.()'));
   assert.ok(localEngine.includes('if (stopRequested) break;'));
+  assert.ok(localEngine.includes('finishStopped'));
   assert.ok(localBundle.includes('interruptGenerate'), 'the deployed WebLLM bundle must include STOP support');
 });
 
