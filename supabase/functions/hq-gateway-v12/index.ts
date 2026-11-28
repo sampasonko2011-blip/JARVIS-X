@@ -307,7 +307,7 @@ function extractResponsesText(data: any) {
   return chunks.join("\n");
 }
 async function invokeAllowlistedProvider(input: unknown, instructions: string, tools: unknown[]) {
-  // No OpenAI or generic-provider fallback: only the closed Gemini/Groq/NVIDIA/OpenRouter-free adapters are reachable.
+  // No OpenAI, Groq, or generic-provider fallback: only the closed Gemini/NVIDIA/OpenRouter-free adapters are reachable.
   const providerEnv = Deno.env.toObject();
   if (providerEnv.JX_ENABLE_PROVIDER_CASCADE !== "true") {
     throw new Error("provider_cascade_disabled");
