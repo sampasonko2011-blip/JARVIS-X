@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { resolveFreeTierPolicy, isFreeTierAllowlistedModel } from "../supabase/functions/hq-gateway-v12/free-tier-policy.mjs";
 
 test("strict zero-cost mode fails closed without an account-level billing-disabled attestation", () => {
@@ -31,4 +32,19 @@ test("strict free tier accepts only fixed free model identities", () => {
   assert.equal(isFreeTierAllowlistedModel("openrouter", "meta-llama/llama-3.3-70b-instruct"), false);
   assert.equal(isFreeTierAllowlistedModel("openai", "gpt-4.1"), false);
   assert.equal(isFreeTierAllowlistedModel("cloudflare", "@cf/black-forest-labs/flux-1-schnell"), true);
+});
+
+
+test("gateway strict mode skips positive USD reservation but still verifies the database kill switch", async () => {
+  const gateway = await readFile(new URL("../supabase/functions/hq-gateway-v12/index.ts", import.meta.url), "utf8");
+  assert.match(gateway, /strict_free_tier_no_positive_reservation/);
+  assert.match(gateway, /readGlobalBudgetStatus\(\)/);
+  assert.match(gateway, /strictBudgetStatus\.killSwitchEnabled/);
+  assert.match(gateway, /reserveGlobalBudget\(user\.id\)/);
+  assert.match(gateway, /requiresBudgetReservation/);
+  const strictBranch = gateway.match(/if \(zeroCostPolicyBeforeRouting\.enabled\) \{([\s\S]*?)\n  \} else \{([\s\S]*?)\n  \}/);
+  assert.ok(strictBranch, "strict mode and standard reservation must be separate branches");
+  assert.match(strictBranch[1], /reservedUsd: 0/);
+  assert.doesNotMatch(strictBranch[1], /reserveGlobalBudget/);
+  assert.match(strictBranch[2], /reserveGlobalBudget\(user\.id\)/);
 });
