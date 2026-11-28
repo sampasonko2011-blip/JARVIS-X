@@ -39,6 +39,13 @@ if (root && status && controls.length) {
   };
   controls.forEach(button => button.addEventListener("click", () => {
     explicitState = button.dataset.jxUserState;
+    const displayMode = explicitState === "focus" ? "focus"
+      : explicitState === "tired" || explicitState === "stressed" ? "sun" : "normal";
+    window.JXSpatial?.setMode(displayMode);
+    document.querySelectorAll("[data-mode]").forEach(modeButton => {
+      modeButton.classList.toggle("active", modeButton.dataset.mode === displayMode);
+      modeButton.setAttribute("aria-pressed", String(modeButton.dataset.mode === displayMode));
+    });
     render();
   }));
   document.addEventListener("keydown", event => {
