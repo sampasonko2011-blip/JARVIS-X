@@ -14,7 +14,7 @@ test('v29 Observatory exposes the module launcher and all requested modules', as
     assert.ok(js.includes(module));
   }
   assert.match(js, /MOVE HUD/);
-  assert.doesNotMatch(html, /id="astrolabe"|v54-observatory\.js/);
+  assert.doesNotMatch(html, /id="astrolabe"|NEURAL CONSTELLATION \/\/ VISUAL CORE/);\n  assert.match(html, /v54-observatory\\.js/);
 });
 
 test('v29 spatial audio persists mode, enablement and volume', async () => {
