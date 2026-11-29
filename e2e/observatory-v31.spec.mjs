@@ -16,23 +16,9 @@ test("v31 dock opens modules and persists touch-friendly move and resize", async
  const before=await panel.boundingBox();
  await move.scrollIntoViewIfNeeded();
  const mb=await move.boundingBox();
- await page.evaluate(()=>{
-  const describe=n=>{if(!(n instanceof Element))return String(n);return {tag:n.tagName,id:n.id,classes:String(n.className||''),type:n.getAttribute('data-type'),role:n.getAttribute('role')}};
-  window.__jx31Events=[];
-  for(const name of ['pointerdown','pointermove','pointerup','pointercancel','mousedown','mousemove','mouseup']){
-   document.addEventListener(name,e=>{
-    if(window.__jx31Events.length<80)window.__jx31Events.push({name,target:describe(e.target),path:e.composedPath().slice(0,7).map(describe),x:e.clientX,y:e.clientY,button:e.button,buttons:e.buttons,pointerId:e.pointerId,pointerType:e.pointerType,gesture:window.JXObservatoryV31?.active,hit:describe(document.elementFromPoint(e.clientX,e.clientY))});
-   },true);
-  }
- });
  await page.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);
  await page.mouse.down(); await page.mouse.move(mb.x+mb.width/2+65,mb.y+mb.height/2+45); await page.mouse.up();
- try {
-  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat?.left)).toBeGreaterThan(before.x);
- } catch(error) {
-  console.log("JX31_DRAG_DIAGNOSTIC",JSON.stringify(await page.evaluate(()=>({events:window.__jx31Events,stored:localStorage.getItem("jarvis_x_v31_panel_geometry"),gesture:window.JXObservatoryV31,panel:(()=>{const p=document.querySelector(".v29-panel[data-type='chat']");return p?{rect:p.getBoundingClientRect().toJSON(),style:p.getAttribute("style"),classes:p.className}:null})(),handle:(()=>{const h=document.querySelector(".v29-panel[data-type='chat'] .v29-handle");if(!h)return null;const r=h.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,e=document.elementFromPoint(x,y);return {rect:r.toJSON(),hit:e?{tag:e.tagName,id:e.id,classes:String(e.className||'')}:null,computed:{pointerEvents:getComputedStyle(h).pointerEvents,zIndex:getComputedStyle(h).zIndex}}})()}))));
-  throw error;
- }
+ await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat?.left)).toBeGreaterThan(before.x);
  const rb=await panel.locator(".jx-v31-resize").boundingBox();
  const sizeBefore=await panel.boundingBox();
  await page.mouse.move(rb.x+rb.width/2,rb.y+rb.height/2); await page.mouse.down();
