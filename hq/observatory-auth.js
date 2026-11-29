@@ -31,7 +31,7 @@
       show("SESSION : CONNECTÉ · "+maskEmail(user.email),"connected","Authenticated by Supabase Auth using the existing HQ session in this browser tab.");
     }catch{show("SESSION : ÉTAT INDISPONIBLE","unknown","Session verification failed; no connected state is claimed.");}
   }
-  badge.addEventListener("click",()=>{location.href="./index.html?jx-auth=1";});
+  badge.addEventListener("click",()=>{location.href="./hq/index.html?jx-auth=1";});
   window.addEventListener("jx:auth-session-state",refresh);
   window.addEventListener("focus",refresh);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
