@@ -39,7 +39,8 @@ test('Spatial Observatory retains its original controls and receives shared HUD 
   assert.ok(observatory.includes('./spatial-liquid-hud.css'));
   assert.ok(observatory.includes('jx-spatial-observatory'));
   assert.ok(observatory.includes('id="jx-neural-pill"'));
-  assert.ok(observatory.includes('id="astrolabe"'));
+  assert.ok(!observatory.includes('id="astrolabe"'));
+  assert.ok(observatory.includes('class="jx-command-bar"'));
   assert.ok(observatory.includes('class="dock"'));
 });
 
