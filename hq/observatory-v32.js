@@ -41,6 +41,6 @@ function pulse40(){
  }catch{}
 }
 document.addEventListener('pointerdown',pulse40,{passive:true});document.addEventListener('keydown',pulse40);
-window.addEventListener('storage',e=>{if(e.key==='jarvis_x_custom_agents')renderAgents()});
+/* Side-panel agent renderer intentionally removed; v29 owns the workspace panels. */
 window.JXObservatoryV32={version:32,panels:'local-only',timer:'25/50-minute'};
 })();
