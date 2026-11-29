@@ -15,7 +15,11 @@ function attach(panel){
  const width=saved.width??Math.min(rect.width||340,innerWidth*.92);
  const height=saved.height??(rect.height||260);
  const left=saved.left??clamp(rect.left,8,Math.max(8,innerWidth-width-8));
- const top=saved.top??clamp(rect.top,72,Math.max(72,innerHeight-height-90));
+ // New panels must start below the command bar. The panel's existing inline top
+ // otherwise overrides the stylesheet offset and places its handle under LOCK IN.
+ const commandBar=document.querySelector('.jx-command-bar');
+ const safeTop=Math.max(72,commandBar?Math.ceil(commandBar.getBoundingClientRect().bottom+16):72);
+ const top=saved.top??clamp(rect.top,safeTop,Math.max(safeTop,innerHeight-height-90));
  const isV32=type.startsWith('v32-');
  const geometry={left,top,width,height};
  const apply=g=>{
