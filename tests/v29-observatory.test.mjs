@@ -8,9 +8,13 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 test('v29 Observatory exposes the module launcher and all requested modules', async () => {
   const html = await read('../hq/observatory.html');
   const js = await read('../hq/observatory-v29.js');
-  for (const id of ['v29-open', 'v29-launcher', 'v29-panels']) assert.match(html, new RegExp(id));
-  for (const module of ['agents','briefs','vault','prompts','image','recovery','telemetry']) assert.ok(js.includes(module));
+  for (const id of ['v29-panels']) assert.match(html, new RegExp(id));
+  for (const module of ['chat','clicky','image','pronote','perception','artifact','memory','governance']) {
+    assert.ok(html.includes('data-v29-add="' + module + '"'));
+    assert.ok(js.includes(module));
+  }
   assert.match(js, /MOVE HUD/);
+  assert.doesNotMatch(html, /id="astrolabe"|v54-observatory\.js/);
 });
 
 test('v29 spatial audio persists mode, enablement and volume', async () => {
