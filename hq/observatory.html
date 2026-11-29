@@ -13,7 +13,10 @@
   <strong>DISPLAY</strong>
   <button type="button" data-mode="normal" class="active" aria-pressed="true">NORMAL</button>
   <button type="button" data-mode="focus" aria-pressed="false">FOCUS · LOW MOTION</button>
-  <button type="button" data-mode="sun" aria-pressed="false">SUNSET</button>
+  <button type="button" data-mode="sun" aria-pressed="false">SUNSET · BREATH</button>
+  <button id="audio-toggle" type="button" aria-pressed="false">ENABLE AUTO-SYNC AUDIO</button>
+  <span id="audio-status" role="status" aria-live="polite">Audio disabled · opt-in</span><span id="audio-state">OFF</span>
+  <label for="jx-volume">VOLUME</label><input id="jx-volume" type="range" min="0" max="0.15" step="0.01" value="0.08" aria-label="Audio volume">
  </div>
  <div class="jx-behavior-choices" role="group" aria-label="BehavioralEngine user state">
   <strong>BEHAVIOR</strong>
@@ -22,6 +25,7 @@
   <button type="button" data-jx-user-state="tired" aria-pressed="false">TIRED</button>
   <button type="button" data-jx-user-state="stressed" aria-pressed="false">STRESSED</button>
  </div>
+ <div class="jx-sunset-recovery" aria-live="polite"><span id="breath-halo" class="breath-halo" aria-hidden="true"></span><span id="breath-cue">SUNSET RECOVERY · 5s INHALE / 5s EXHALE · OPTIONAL VISUAL CUE</span><label for="alarm-time">SHORTCUT TIME</label><input id="alarm-time" type="time" value="07:00"><button id="open-shortcut" type="button">OPEN APPLE SHORTCUT</button></div>
  <div class="jx-behavior-readout">
   <span id="jx-behavior-status" role="status" aria-live="polite">NORMAL · no behavioral signal established</span>
   <small id="jx-refresh-rate-status">Display refresh rate · UNKNOWN (not measured)</small>
@@ -47,7 +51,7 @@
 </section>
 </main>
 
-<section id="v29-panels" class="v29-panels" aria-label="Movable modules"></section><section id="v29-launcher" class="v29-launcher" aria-hidden="true"><div class="v29-launcher-card"><header><b>MODULE FORGE</b><button id="v29-close" type="button">CLOSE</button></header><div class="v29-catalog"><button data-v29-add="chat">NEURAL CHAT HUD</button><button data-v29-add="agents">AGENT FORGE</button><button data-v29-add="briefs">TASK BRIEFS</button><button data-v29-add="vault">MEMORY VAULT</button><button data-v29-add="prompts">PROMPT WORKBENCH</button><button data-v29-add="image">IMAGE STUDIO</button><button data-v29-add="recovery">ATHLETE RECOVERY</button><button data-v29-add="telemetry">SYSTEM TELEMETRY</button><button data-v29-add="pronote">PRONOTE × FOOTBALL</button><button data-v29-add="clicky">CLICKY / PENCIL</button></div></div></section><nav class="dock" aria-label="Spatial workspace dock"><button type="button" data-v29-add="chat">CHAT</button><button type="button" data-v29-add="clicky">CLICKY</button><button type="button" data-v29-add="image">FLUX</button><button type="button" data-v29-add="pronote">PRONOTE</button><button type="button" data-v29-add="perception">PERCEPTION</button><button type="button" data-v29-add="artifact">ARTIFACT</button><button type="button" data-v29-add="memory">MEMORY</button><button type="button" data-v29-add="governance">L3 / SYSTEM</button></nav>
+<section id="v29-panels" class="v29-panels" aria-label="Movable modules"></section><section id="v29-launcher" class="v29-launcher" aria-hidden="true"><div class="v29-launcher-card"><header><b>MODULE FORGE</b><button id="v29-close" type="button">CLOSE</button></header><div class="v29-catalog"><button data-v29-add="chat">NEURAL CHAT HUD</button><button data-v29-add="agents">AGENT FORGE</button><button data-v29-add="briefs">TASK BRIEFS</button><button data-v29-add="vault">MEMORY VAULT</button><button data-v29-add="prompts">PROMPT WORKBENCH</button><button data-v29-add="image">IMAGE STUDIO</button><button data-v29-add="recovery">ATHLETE RECOVERY</button><button data-v29-add="telemetry">SYSTEM TELEMETRY</button><button data-v29-add="pronote">PRONOTE × FOOTBALL</button><button data-v29-add="clicky">CLICKY / PENCIL</button></div></div></section><nav class="dock" aria-label="Spatial workspace dock"><button type="button" data-v29-add="chat" aria-label="Neural Chat">NEURAL CHAT</button><button type="button" data-v29-add="clicky">CLICKY</button><button type="button" data-v29-add="image">FLUX</button><button type="button" data-v29-add="pronote">PRONOTE</button><button type="button" data-v29-add="perception">PERCEPTION</button><button type="button" data-v29-add="artifact">ARTIFACT</button><button type="button" data-v29-add="memory">MEMORY</button><button type="button" data-v29-add="governance">L3 / SYSTEM</button></nav>
 <section class="drawer" id="jx-holo-drawer" aria-hidden="true"><div class="drawer-card"><div class="drawer-head"><span id="drawer-kicker">SUBSYSTEM</span><button id="close-drawer">CLOSE [ESC]</button></div><h2 id="drawer-title">MODULE</h2><div id="drawer-body"></div></div></section>
 <div class="sleep-curtain" id="sleep-curtain" role="dialog" aria-label="Rest state"><div><span>JARVIS-X / LOW POWER</span><h2>REST STATE</h2><p>Tap anywhere to return. iPadOS may suspend background timers.</p></div></div>
 <div class="ignition" id="jx-cinema-boot"><div class="ignition-beam"></div><div class="boot-copy"><p>JARVIS-X // SPATIAL SYSTEM INITIALIZATION</p><h1>JARVIS<em>-X</em></h1><button id="skip-boot">SKIP INTRO</button></div></div>
