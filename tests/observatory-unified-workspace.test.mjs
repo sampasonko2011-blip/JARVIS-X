@@ -15,12 +15,12 @@ test("Spatial Observatory uses a single responsive workspace and preserves the L
   ]);
   assert.match(html, /<title>JARVIS-X \/\/ Spatial Observatory<\/title>/);
   assert.doesNotMatch(html, /id="astrolabe"|NEURAL CONSTELLATION \/\/ VISUAL CORE/);
-  assert.match(html, /v54-observatory\\.js/);
+  assert.match(html, /v54-observatory\.js/);
   assert.match(html, /id="v29-panels" class="v29-panels"/);
   assert.match(panels, /el\('article','v29-panel'\)/);
   assert.match(lockIn, /#v29-panels \.v29-panel/);
   assert.doesNotMatch(v32, /01 \/\/ NEURAL & AGENTS MATRIX|02 \/\/ COMMAND & QUICK CHAT|function makePanel\(/);
-  assert.match(v32, /function pulse40\\(/);
+  assert.match(v32, /function pulse40\(/);
   assert.match(v54, /jx54-diagnostics/);
   assert.match(v54, /jx54-cloud/);
   assert.doesNotMatch(v54, /NEURAL CONSTELLATION \/\/ VISUAL CORE|jx-v54-orb/);
