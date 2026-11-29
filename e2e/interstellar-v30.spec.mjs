@@ -25,7 +25,6 @@ test('Interstellar v30 boots in Observatory and persists panel resize', async ({
   await expect(resize).toBeVisible();
   const handle = await resize.boundingBox();
   if (!handle) throw new Error('Governance resize handle has no layout box');
-  console.log('HIT:', await resize.evaluate(el => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { rect: { x: r.x, y: r.y, width: r.width, height: r.height }, hit: hit?.outerHTML?.slice(0, 120) }; }));
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(handle.x + handle.width / 2 + 45, handle.y + handle.height / 2 + 30);
