@@ -12,13 +12,12 @@ function attach(panel){
  let g={left,top,width:w,height:h};set(g.left,g.top,g.width,g.height);
  const handle=panel.querySelector('.v29-handle');if(handle){handle.textContent='✥ MOVE';handle.setAttribute('aria-label','Move '+type+' panel');}
  const resize=document.createElement('button');resize.type='button';resize.className='jx-v31-resize';resize.textContent='↘';resize.setAttribute('aria-label','Resize '+type+' panel');panel.append(resize);
- let action=null,start=null,initial=null;
- const begin=(kind,e)=>{e.preventDefault();e.stopPropagation();action=kind;start={x:e.clientX,y:e.clientY};initial={...g};(kind==='move'?handle:resize)?.setPointerCapture?.(e.pointerId);panel.classList.add('jx-v31-dragging')};
- handle?.addEventListener('pointerdown',e=>begin('move',e));
- resize.addEventListener('pointerdown',e=>begin('resize',e));
- panel.addEventListener('pointermove',e=>{if(!action)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(action==='move'){g.left=clamp(initial.left+dx,0,innerWidth-90);g.top=clamp(initial.top+dy,0,innerHeight-80)}else{g.width=clamp(initial.width+dx,240,innerWidth-g.left-8);g.height=clamp(initial.height+dy,150,innerHeight-g.top-90)}set(g.left,g.top,g.width,g.height)});
- const end=e=>{if(!action)return;action=null;panel.classList.remove('jx-v31-dragging');const state=read();state[type]={...g};write(state);try{(e.target).releasePointerCapture(e.pointerId)}catch{}};
- panel.addEventListener('pointerup',end);panel.addEventListener('pointercancel',end);
+ let action=null,start=null,initial=null,captureTarget=null;
+ const begin=(kind,e)=>{e.preventDefault();e.stopPropagation();action=kind;start={x:e.clientX,y:e.clientY};initial={...g};captureTarget=kind==='move'?handle:resize;captureTarget?.setPointerCapture?.(e.pointerId);panel.classList.add('jx-v31-dragging')};
+ const move=e=>{if(!action)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(action==='move'){g.left=clamp(initial.left+dx,0,innerWidth-90);g.top=clamp(initial.top+dy,0,innerHeight-80)}else{g.width=clamp(initial.width+dx,240,innerWidth-g.left-8);g.height=clamp(initial.height+dy,150,innerHeight-g.top-90)}set(g.left,g.top,g.width,g.height)};
+ const end=e=>{if(!action)return;action=null;panel.classList.remove('jx-v31-dragging');const state=read();state[type]={...g};write(state);try{captureTarget?.releasePointerCapture(e.pointerId)}catch{}captureTarget=null};
+ handle?.addEventListener('pointerdown',e=>begin('move',e));handle?.addEventListener('pointermove',move);handle?.addEventListener('pointerup',end);handle?.addEventListener('pointercancel',end);
+ resize.addEventListener('pointerdown',e=>begin('resize',e));resize.addEventListener('pointermove',move);resize.addEventListener('pointerup',end);resize.addEventListener('pointercancel',end);
 }
 const host=document.querySelector('#v29-panels');if(!host)return;
 host.querySelectorAll('.v29-panel').forEach(attach);
