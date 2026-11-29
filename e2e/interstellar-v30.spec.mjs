@@ -25,6 +25,40 @@ test('Interstellar v30 boots in Observatory and persists panel resize', async ({
   await expect(resize).toBeVisible();
   const handle = await resize.boundingBox();
   if (!handle) throw new Error('Governance resize handle has no layout box');
+  // TEMPORARY CI DIAGNOSTICS: hit-test, document handler entry (begin/move/end), and storage writes.
+  await page.evaluate(() => {
+    const rect = document.querySelector('.v29-panel[data-type="governance"] .jx-v31-resize').getBoundingClientRect();
+    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    const dock = document.querySelector('.dock')?.getBoundingClientRect();
+    console.log('[JX-DIAG elementFromPoint]', JSON.stringify({
+      viewport: { width: innerWidth, height: innerHeight },
+      handle: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      inViewport: x >= 0 && y >= 0 && x < innerWidth && y < innerHeight,
+      hit: hit?.outerHTML?.slice(0, 500),
+      hitIsHandle: !!hit?.closest('.jx-v31-resize'),
+      dock: dock && { x: dock.x, y: dock.y, width: dock.width, height: dock.height }
+    }));
+    const originalAdd = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function(type, listener, options) {
+      if (this === document && ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].includes(type) && typeof listener === 'function') {
+        const wrapped = function(event) {
+          console.log('[JX-DIAG handler-entry]', type, JSON.stringify({
+            target: event.target?.outerHTML?.slice(0, 220),
+            pathHasResize: event.composedPath?.().some(node => node instanceof Element && node.matches('.jx-v31-resize')) || false
+          }));
+          return listener.call(this, event);
+        };
+        return originalAdd.call(this, type, wrapped, options);
+      }
+      return originalAdd.call(this, type, listener, options);
+    };
+    const originalSet = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === 'jarvis_x_v31_panel_geometry') console.log('[JX-DIAG end/storage-write]', value);
+      return originalSet.call(this, key, value);
+    };
+  });
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(handle.x + handle.width / 2 + 45, handle.y + handle.height / 2 + 30);
