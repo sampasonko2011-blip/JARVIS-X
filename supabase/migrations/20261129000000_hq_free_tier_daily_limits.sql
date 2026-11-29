@@ -13,7 +13,7 @@ grant all on table public.hq_free_tier_usage_daily to service_role;
 
 create or replace function public.consume_hq_free_tier_daily_limit(p_limit_key text)
 returns table(allowed boolean,limit_key text,request_limit integer,remaining integer,reset_at timestamptz)
-language plpgsql security definer set search_path=''
+language plpgsql security invoker set search_path = ''
 as $$
 declare
   v_limit integer;
