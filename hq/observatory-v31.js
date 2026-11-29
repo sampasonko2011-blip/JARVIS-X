@@ -55,7 +55,9 @@ const begin=(source,e)=>{
  const info=targetInfo(e);if(!info)return;
  const rect=info.panel.getBoundingClientRect();
  gesture={...info,source,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
-  initial:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}};
+  initial:{left:rect.left,top:rect.top,width:Math.max(260,rect.width),height:Math.max(150,rect.height)}};
+ // Once a user resizes, detach this panel from the responsive grid track constraints.
+ info.panel.classList.add('jx-v31-manual-geometry');
  // Disable hit-testing on every iframe while dragging, including nested chat frames.
  document.documentElement.classList.add('jx-v31-drag-active');
  e.preventDefault();
