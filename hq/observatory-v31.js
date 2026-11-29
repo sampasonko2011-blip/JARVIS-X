@@ -81,5 +81,5 @@ new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{
 document.querySelectorAll('.dock [data-v29-add]').forEach(b=>{
  b.addEventListener('click',()=>{const modal=document.querySelector('#v29-launcher');if(modal?.classList.contains('open'))return;});
 });
-window.JXObservatoryV31={version:31,storageKey:KEY};
+window.JXObservatoryV31={version:31,active:true,storageKey:KEY};
 })();
