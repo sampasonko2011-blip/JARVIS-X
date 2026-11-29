@@ -14,9 +14,10 @@ test('Interstellar v30 boots in Observatory and persists panel resize', async ({
   ]);
   expect(assets.every(response => response.ok())).toBeTruthy();
 
-  await page.locator('#v29-open').click();
-  await page.locator('.v29-launcher [data-v29-add="agents"]').click();
-  const panel = page.locator('.v29-panel[data-type="agents"]');
+  const dockButton = page.locator('.dock [data-v29-add="governance"]');
+  await expect(dockButton).toBeVisible();
+  await dockButton.click();
+  const panel = page.locator('.v29-panel[data-type="governance"]');
   await expect(panel).toBeVisible();
   const before = await panel.boundingBox();
   if (!before) throw new Error('Agent panel has no layout box');
@@ -29,7 +30,7 @@ test('Interstellar v30 boots in Observatory and persists panel resize', async ({
   await page.mouse.up();
   await expect.poll(async () => page.evaluate(() => {
     const geometry = JSON.parse(localStorage.getItem('jarvis_x_v31_panel_geometry') || '{}');
-    return geometry.agents?.width || 0;
+    return geometry.governance?.width || 0;
   })).toBeGreaterThan(Math.round(before.width));
   expect(failures).toEqual([]);
 });
