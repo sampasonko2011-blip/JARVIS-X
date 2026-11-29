@@ -101,6 +101,8 @@ function showApproval(proposal, artifact, sha256, cases) {
   dialog.append(title, intro, list, checkboxLabel, actions);
   document.body.append(dialog);
   approvalDialog = dialog;
+  window.frameElement?.scrollIntoView?.({ block: "start", inline: "nearest" });
+  approvalDialog.scrollIntoView?.({ block: "center", inline: "nearest" });
   checkbox.focus();
 }
 
