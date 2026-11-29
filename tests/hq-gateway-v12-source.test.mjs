@@ -56,9 +56,10 @@ test("v12 preserves authentication, allowlisting, rate limits, and fail-closed b
   assert.match(gateway, /JX_ALLOWED_EMAILS/);
   assert.match(gateway, /account_not_allowlisted/);
   assert.match(gateway, /consume_hq_rate_limit/);
-  assert.match(gateway, /reserve_hq_global_budget/);
-  assert.match(gateway, /global_budget_guard_unavailable/);
-  assert.match(gateway, /global_kill_switch_enabled/);
+  assert.match(gateway, /readGlobalBudgetStatus\(\)/);
+  assert.match(gateway, /strictBudgetStatus\.killSwitchEnabled/);
+  assert.match(gateway, /zeroCostPolicyBeforeRouting\.allowed/);
+  assert.doesNotMatch(gateway, /reserveGlobalBudget|reserve_hq_global_budget|standard_global_budget/);
 });
 
 

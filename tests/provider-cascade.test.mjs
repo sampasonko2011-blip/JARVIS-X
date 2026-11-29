@@ -233,7 +233,7 @@ test("gateway keeps OpenAI and paid image providers absent while Cloudflare FLUX
   assert.match(source, /strict_free_tier_mode_required/);
   assert.match(source, /imageGenerationEnabled: LIVE_INFERENCE_ENABLED && zeroCostPolicy\.enabled && zeroCostPolicy\.allowed/);
   assert.match(source, /if \(!LIVE_INFERENCE_ENABLED\) return jsonResponse\(\{ error: "live_inference_disabled"/);
-  assert.match(freeTierPolicy, /JX_FREE_TIER_BILLING_DISABLED_CONFIRMED/);
+  assert.match(freeTierPolicy, /provider_billing_zero_cost_unverifiable/);
 });
 
 test("provider response model must exactly match its allowlisted model ID", async () => {
@@ -245,13 +245,14 @@ test("provider response model must exactly match its allowlisted model ID", asyn
 });
 
 
-test("strict zero-cost mode requires disabled provider billing and restricts every route to free model identities", () => {
+test("strict zero-cost mode limits adapter identities but public billing policy remains blocked", async () => {
+  const { resolveFreeTierPolicy } = await import("../supabase/functions/hq-gateway-v12/free-tier-policy.mjs");
   const strict = { ...allEnv, FREE_TIER_ZERO_COST_ONLY: "true" };
-  assert.deepEqual(listProviderConfiguration(strict), []);
-  const confirmed = { ...strict, JX_FREE_TIER_BILLING_DISABLED_CONFIRMED: "true" };
-  assert.deepEqual(listProviderConfiguration(confirmed).map(item => item.id), ["gemini", "openrouter"]);
-  const nvidiaFree = { ...confirmed, JX_NVIDIA_MODEL: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning" };
+  assert.deepEqual(listProviderConfiguration(strict).map(item => item.id), ["gemini", "openrouter"]);
+  assert.equal(resolveFreeTierPolicy(strict).allowed, false);
+  assert.equal(resolveFreeTierPolicy({ ...strict, JX_FREE_TIER_BILLING_DISABLED_CONFIRMED: "true" }).allowed, false);
+  const nvidiaFree = { ...strict, JX_NVIDIA_MODEL: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning" };
   assert.deepEqual(listProviderConfiguration(nvidiaFree).map(item => item.id), ["gemini", "nvidia", "openrouter"]);
-  const paidGemini = { ...confirmed, JX_GEMINI_MODEL: "gemini-2.5-pro" };
+  const paidGemini = { ...strict, JX_GEMINI_MODEL: "gemini-2.5-pro" };
   assert.deepEqual(listProviderConfiguration(paidGemini).map(item => item.id), ["openrouter"]);
 });

@@ -1,50 +1,100 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { resolveFreeTierPolicy, isFreeTierAllowlistedModel } from "../supabase/functions/hq-gateway-v12/free-tier-policy.mjs";
+import {
+  resolveFreeTierPolicy,
+  isFreeTierAllowlistedModel,
+} from "../supabase/functions/hq-gateway-v12/free-tier-policy.mjs";
+import {
+  listProviderConfiguration,
+} from "../supabase/functions/hq-gateway-v12/provider-cascade.mjs";
 
-test("strict zero-cost mode fails closed without an account-level billing-disabled attestation", () => {
-  const result = resolveFreeTierPolicy({ FREE_TIER_ZERO_COST_ONLY: "true" }, { killSwitchEnabled: false });
+const strictEnv = {
+  FREE_TIER_ZERO_COST_ONLY: "true",
+  JX_FREE_TIER_BILLING_DISABLED_CONFIRMED: "true",
+};
+
+test("missing strict-mode configuration blocks by default", () => {
+  const result = resolveFreeTierPolicy({});
   assert.equal(result.enabled, true);
   assert.equal(result.allowed, false);
   assert.equal(result.requiresBudgetReservation, false);
-  assert.equal(result.reason, "provider_billing_not_confirmed_disabled");
+  assert.equal(result.reason, "strict_free_tier_mode_required");
 });
 
-test("strict zero-cost mode skips positive reservation only when billing is confirmed disabled and kill switch is off", () => {
-  const result = resolveFreeTierPolicy({ FREE_TIER_ZERO_COST_ONLY: "true", JX_FREE_TIER_BILLING_DISABLED_CONFIRMED: "true" }, { killSwitchEnabled: false });
-  assert.equal(result.allowed, true);
+test("strict mode without verifiable billing proof blocks", () => {
+  const result = resolveFreeTierPolicy({ FREE_TIER_ZERO_COST_ONLY: "true" });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "provider_billing_zero_cost_unverifiable");
+});
+
+test("strict mode still blocks when provider billing cannot be independently proven zero", () => {
+  const result = resolveFreeTierPolicy(strictEnv);
+  assert.equal(result.allowed, false);
   assert.equal(result.requiresBudgetReservation, false);
-  assert.equal(result.reason, "strict_free_tier_allowlist");
-  const stopped = resolveFreeTierPolicy({ FREE_TIER_ZERO_COST_ONLY: "true", JX_FREE_TIER_BILLING_DISABLED_CONFIRMED: "true" }, { killSwitchEnabled: true });
-  assert.equal(stopped.allowed, false);
-  assert.equal(stopped.reason, "global_kill_switch_enabled");
+  assert.equal(result.reason, "provider_billing_zero_cost_unverifiable");
 });
 
-test("strict free tier accepts only fixed free model identities", () => {
-  assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-2.5-flash"), true);
-  assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-2.5-pro"), false);
-  assert.equal(isFreeTierAllowlistedModel("nvidia", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"), true);
-  assert.equal(isFreeTierAllowlistedModel("nvidia", "nvidia/nemotron-3-ultra-550b-a55b"), false);
+test("global kill switch overrides otherwise valid strict configuration", () => {
+  const result = resolveFreeTierPolicy(strictEnv, { killSwitchEnabled: true });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "global_kill_switch_enabled");
+});
+
+test("model labels are only routing allowlists, never proof of zero billing", () => {
   assert.equal(isFreeTierAllowlistedModel("openrouter", "openrouter/free"), true);
-  assert.equal(isFreeTierAllowlistedModel("openrouter", "anthropic/claude-paid"), false);
-  assert.equal(isFreeTierAllowlistedModel("openrouter", "meta-llama/llama-3.3-70b-instruct:free"), true);
-  assert.equal(isFreeTierAllowlistedModel("openrouter", "meta-llama/llama-3.3-70b-instruct"), false);
-  assert.equal(isFreeTierAllowlistedModel("openai", "gpt-4.1"), false);
+  assert.equal(isFreeTierAllowlistedModel("openrouter", "vendor/model:free"), true);
+  assert.equal(isFreeTierAllowlistedModel("openrouter", "vendor/model"), false);
+  assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-2.5-flash"), true);
+  assert.equal(isFreeTierAllowlistedModel("gemini", "gemini-pro"), false);
+  assert.equal(isFreeTierAllowlistedModel("nvidia", "nvidia/nemotron-3-ultra-550b-a55b"), false);
   assert.equal(isFreeTierAllowlistedModel("cloudflare", "@cf/black-forest-labs/flux-1-schnell"), true);
+  assert.equal(resolveFreeTierPolicy(strictEnv).allowed, false);
 });
 
+test("provider adapter configuration does not constitute authorization to invoke live inference", () => {
+  const env = {
+    JX_ENABLE_PROVIDER_CASCADE: "true",
+    JX_PROVIDER_GEMINI_ENABLED: "true",
+    GEMINI_API_KEY: "test-only-placeholder",
+  };
+  assert.equal(listProviderConfiguration(env).length, 1);
+  assert.equal(resolveFreeTierPolicy(env).allowed, false);
+});
 
-test("gateway strict mode skips positive USD reservation but still verifies the database kill switch", async () => {
+test("adapter may be configured for isolated tests but live policy blocks before invocation", () => {
+  const env = {
+    ...strictEnv,
+    JX_ENABLE_PROVIDER_CASCADE: "true",
+    JX_PROVIDER_GEMINI_ENABLED: "true",
+    GEMINI_API_KEY: "test-only-placeholder",
+  };
+  assert.equal(listProviderConfiguration(env).length, 1);
+  assert.equal(resolveFreeTierPolicy(env).allowed, false);
+});
+
+test("public gateway denies hosted inference before the provider adapter can be invoked", async () => {
   const gateway = await readFile(new URL("../supabase/functions/hq-gateway-v12/index.ts", import.meta.url), "utf8");
-  assert.match(gateway, /strict_free_tier_no_positive_reservation/);
+  const guard = gateway.indexOf("if (!zeroCostPolicyBeforeRouting.allowed)");
+  const invoke = gateway.indexOf("invokeAllowlistedProvider(request.input, request.instructions, request.tools)");
+  assert.ok(guard >= 0 && invoke > guard);
+});
+
+test("gateway has no standard-budget or positive-reservation inference path", async () => {
+  const gateway = await readFile(new URL("../supabase/functions/hq-gateway-v12/index.ts", import.meta.url), "utf8");
+  assert.match(gateway, /free_tier_cost_guard_unavailable/);
   assert.match(gateway, /readGlobalBudgetStatus\(\)/);
   assert.match(gateway, /strictBudgetStatus\.killSwitchEnabled/);
-  assert.match(gateway, /reserveGlobalBudget\(user\.id\)/);
-  assert.match(gateway, /requiresBudgetReservation/);
-  const strictBranch = gateway.match(/if \(zeroCostPolicyBeforeRouting\.enabled\) \{([\s\S]*?)\n  \} else \{([\s\S]*?)\n  \}/);
-  assert.ok(strictBranch, "strict mode and standard reservation must be separate branches");
-  assert.match(strictBranch[1], /reservedUsd: 0/);
-  assert.doesNotMatch(strictBranch[1], /reserveGlobalBudget/);
-  assert.match(strictBranch[2], /reserveGlobalBudget\(user\.id\)/);
+  assert.doesNotMatch(gateway, /reserveGlobalBudget/);
+  assert.doesNotMatch(gateway, /standard_global_budget/);
+  assert.match(gateway, /if \(!zeroCostPolicyBeforeRouting\.allowed\)/);
+  assert.match(gateway, /from "\.\/behavioral-engine\.ts"/);
+  assert.doesNotMatch(gateway, /from "\.\.\/\.\.\/\.\.\/src\/core\/behavioral-engine\.ts"/);
+});
+
+test("strict policy is always active and never requests a positive reservation", async () => {
+  const gateway = await readFile(new URL("../supabase/functions/hq-gateway-v12/free-tier-policy.mjs", import.meta.url), "utf8");
+  assert.match(gateway, /enabled: true/);
+  assert.match(gateway, /requiresBudgetReservation: false/);
+  assert.match(gateway, /provider_billing_zero_cost_unverifiable/);
 });

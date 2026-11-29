@@ -13,7 +13,7 @@ test("v49 health advertises chat only when an explicitly enabled allowlisted pro
   assert.ok(gateway.includes("const executiveRuntimeConfigured = configuredCascadeProviders.length > 0"));
   assert.doesNotMatch(gateway, /OPENAI_API_KEY|OPENAI_MODEL|openAIConfigured/);
   assert.ok(gateway.includes("const chatEnabled = lockReasons.length === 0"));
-  assert.ok(gateway.includes("global_request_reservation_missing"));
+  assert.ok(gateway.includes("resolveFreeTierPolicy"));
   assert.ok(gateway.includes("configuredInferenceProviders"));
   assert.ok(cascade.includes("JX_ENABLE_PROVIDER_CASCADE"));
   assert.doesNotMatch(cascade, /GROQ_API_KEY|JX_PROVIDER_GROQ_ENABLED|llama-3.3-70b-versatile/);
@@ -25,7 +25,8 @@ test("v49 health advertises chat only when an explicitly enabled allowlisted pro
   }
   assert.ok(gateway.includes("authenticatedUser("));
   assert.ok(gateway.includes("JX_ALLOWED_EMAILS"));
-  assert.ok(gateway.includes("reserveGlobalBudget("));
+  assert.ok(gateway.includes("strictBudgetStatus.killSwitchEnabled"));
+  assert.ok(!gateway.includes("reserveGlobalBudget("));
 });
 
 test("v49 frontend removes the misleading V46 title and aligns the Gemma model ID", async () => {

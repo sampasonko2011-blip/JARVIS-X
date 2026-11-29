@@ -16,7 +16,7 @@ import { createXMemoMemoryClient } from "./xmemo-memory.mjs";
 import { createXMemoOAuthRouter } from "./xmemo-oauth-router.mjs";
 import { resolveMemoryReadiness } from "./memory-readiness.mjs";
 import { resolveRucheRoute, type RucheRoute } from "./ruche-router.ts";
-import { resolveBehaviorDomain, reviewResponse } from "../../../src/core/behavioral-engine.ts";
+import { resolveBehaviorDomain, reviewResponse } from "./behavioral-engine.ts";
 const ALLOWED_ORIGINS = new Set([
   "https://sampasonko2011-blip.github.io",
   "http://localhost:3000",
@@ -164,57 +164,6 @@ async function readGlobalBudgetStatus() {
     killSwitchEnabled: row.kill_switch_enabled === true,
     dailyLimitUsd,
     requestReservationConfigured,
-  };
-}
-
-async function reserveGlobalBudget(userId: string) {
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceRoleKey) throw new Error("global_budget_service_credentials_missing");
-  const reservationId = crypto.randomUUID();
-  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_hq_global_budget`, {
-    method: "POST",
-    headers: {
-      apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ p_reservation_id: reservationId, p_user_id: userId }),
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (!response.ok) {
-    await response.text();
-    throw new Error("global_budget_reservation_unavailable");
-  }
-  const data = await response.json().catch(() => null);
-  const row = Array.isArray(data) ? data[0] : null;
-  if (!row || typeof row.allowed !== "boolean" || typeof row.reason !== "string") {
-    throw new Error("global_budget_reservation_invalid");
-  }
-  const parseUsd = (value: unknown) => {
-    if (value === null || value === undefined || (typeof value === "string" && value.trim() === "")) return null;
-    const amount = Number(value);
-    return Number.isFinite(amount) && amount >= 0 ? amount : null;
-  };
-  const reservedUsd = parseUsd(row.reserved_usd);
-  const reservedTodayUsd = parseUsd(row.reserved_today_usd);
-  const dailyLimitUsd = parseUsd(row.daily_limit_usd);
-  // A malformed "allowed" response must never bypass the spend guard.
-  if (row.allowed && (
-    row.reason !== "reserved" ||
-    reservedUsd === null || reservedUsd <= 0 ||
-    reservedTodayUsd === null || reservedTodayUsd < reservedUsd ||
-    dailyLimitUsd === null || dailyLimitUsd <= 0 ||
-    reservedTodayUsd > dailyLimitUsd
-  )) {
-    throw new Error("global_budget_reservation_invalid");
-  }
-  return {
-    ...row,
-    reservationId,
-    reservedUsd,
-    reservedTodayUsd,
-    dailyLimitUsd,
   };
 }
 
@@ -445,15 +394,7 @@ Deno.serve(async (req: Request) => {
     const lockReasons: string[] = [];
     if (!LIVE_INFERENCE_ENABLED) lockReasons.push("live_inference_disabled");
     if (!executiveRuntimeConfigured) lockReasons.push("executive_runtime_not_configured");
-    if (zeroCostPolicy.enabled) {
-      if (!zeroCostPolicy.allowed) lockReasons.push(zeroCostPolicy.reason);
-    } else {
-      if (budgetGuard.killSwitchEnabled) lockReasons.push("global_kill_switch_enabled");
-      if (!budgetGuard.enabled) {
-        if (!budgetGuard.requestReservationConfigured) lockReasons.push("global_request_reservation_missing");
-        lockReasons.push("global_budget_disabled_or_invalid");
-      }
-    }
+    if (!zeroCostPolicy.allowed) lockReasons.push(zeroCostPolicy.reason);
     const chatEnabled = lockReasons.length === 0;
     return jsonResponse({
       ok: true,
@@ -689,7 +630,7 @@ Deno.serve(async (req: Request) => {
     ? listProviderConfiguration(providerEnvironment)
     : [];
   const zeroCostPolicyBeforeRouting = resolveFreeTierPolicy(providerEnvironment);
-  if (zeroCostPolicyBeforeRouting.enabled && !zeroCostPolicyBeforeRouting.allowed) {
+  if (!zeroCostPolicyBeforeRouting.allowed) {
     return jsonResponse({
       error: zeroCostPolicyBeforeRouting.reason,
       message: "Strict free-tier mode is fail-closed until provider-account billing is confirmed disabled. No model call or USD reservation was made.",
@@ -717,55 +658,18 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "executive_runtime_not_configured", executive_identity: requestedIdentity, execution_mode: requestedMode, missing_runtime_config_count: missingProviderConfig.length }, 503, origin);
   }
 
-  let budgetReservation;
-  if (zeroCostPolicyBeforeRouting.enabled) {
-    let strictBudgetStatus: Awaited<ReturnType<typeof readGlobalBudgetStatus>>;
-    try { strictBudgetStatus = await readGlobalBudgetStatus(); }
-    catch {
-      return jsonResponse({ error: "free_tier_cost_guard_unavailable", message: "Strict free-tier inference is blocked because the global kill switch could not be verified." }, 503, origin);
-    }
-    const strictPolicy = resolveFreeTierPolicy(providerEnvironment, {
-      killSwitchEnabled: strictBudgetStatus.killSwitchEnabled,
-    });
-    if (!strictPolicy.allowed || strictPolicy.requiresBudgetReservation) {
-      return jsonResponse({ error: strictPolicy.reason, model_calls: 0 }, 403, origin);
-    }
-    budgetReservation = {
-      allowed: true,
-      reason: "strict_free_tier_no_positive_reservation",
-      reservedUsd: 0,
-      reservedTodayUsd: 0,
-      dailyLimitUsd: null,
-      reservationId: null,
-    };
-  } else {
-    try {
-      budgetReservation = await reserveGlobalBudget(user.id);
-    } catch {
-      return jsonResponse({ error: "global_budget_guard_unavailable", message: "Paid inference is blocked because the global budget guard could not be verified." }, 503, origin);
-    }
+  // Hosted inference is strictly zero-cost-only. Verify the global kill switch,
+  // but never reserve positive USD or fall back to the standard budget route.
+  let strictBudgetStatus: Awaited<ReturnType<typeof readGlobalBudgetStatus>>;
+  try { strictBudgetStatus = await readGlobalBudgetStatus(); }
+  catch {
+    return jsonResponse({ error: "free_tier_cost_guard_unavailable", message: "Inference is blocked because the global kill switch could not be verified." }, 503, origin);
   }
-  if (!budgetReservation.allowed) {
-    try {
-      await writeRun(user.id, {
-        task_type: taskType, status: "blocked", provider: PRIMARY_PROVIDER, model: PRIMARY_MODEL,
-        input_summary: "Prompt omitted; sensitive content not persisted",
-        output_summary: "Global inference budget guard denied the request",
-        error_code: budgetReservation.reason.slice(0, 100),
-        metadata: { input_chars: task.length, latency_ms: Date.now() - started, model_calls: 0, budget_reservation_usd: budgetReservation.reservedUsd, budget_reserved_today_usd: budgetReservation.reservedTodayUsd, budget_daily_limit_usd: budgetReservation.dailyLimitUsd },
-        completed_at: new Date().toISOString(),
-      });
-    } catch {
-      return jsonResponse({ error: "audit_logging_failed" }, 503, origin);
-    }
-    const exhausted = budgetReservation.reason === "global_daily_budget_exhausted" || budgetReservation.reason === "global_kill_switch_enabled";
-    return jsonResponse({
-      error: "global_budget_blocked",
-      reason: budgetReservation.reason,
-      message: "Paid inference is blocked by the global budget guard.",
-      reserved_today_usd: budgetReservation.reservedTodayUsd,
-      daily_limit_usd: budgetReservation.dailyLimitUsd,
-    }, exhausted ? 429 : 503, origin);
+  const strictPolicy = resolveFreeTierPolicy(providerEnvironment, {
+    killSwitchEnabled: strictBudgetStatus.killSwitchEnabled,
+  });
+  if (!strictPolicy.allowed || strictPolicy.requiresBudgetReservation) {
+    return jsonResponse({ error: strictPolicy.reason, model_calls: 0 }, 403, origin);
   }
 
   // Cross-platform memory is opt-in per request. No recall or write unless the user explicitly consents.

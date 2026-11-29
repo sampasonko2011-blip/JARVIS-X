@@ -1,10 +1,9 @@
 /**
  * Strict hosted-provider cost gate.
  *
- * The server cannot inspect a provider account's billing console or guarantee
- * that a quota remains free. Strict mode therefore requires an operator
- * attestation that billing is disabled at the provider account. Missing proof
- * fails closed. This attestation is configuration, not independent verification.
+ * Provider account billing cannot be independently verified by this gateway.
+ * A model name, a provider free-tier label, or an environment attestation is
+ * not proof of zero billing. Hosted inference therefore remains blocked.
  */
 const FREE_MODELS = Object.freeze({
   gemini: Object.freeze(["gemini-2.5-flash"]),
@@ -21,35 +20,15 @@ export function isFreeTierAllowlistedModel(provider, model) {
 }
 
 export function resolveFreeTierPolicy(env = {}, { killSwitchEnabled = false } = {}) {
-  const enabled = env.FREE_TIER_ZERO_COST_ONLY === "true";
-  if (!enabled) {
-    return Object.freeze({
-      enabled: false,
-      allowed: !killSwitchEnabled,
-      requiresBudgetReservation: true,
-      reason: killSwitchEnabled ? "global_kill_switch_enabled" : "standard_global_budget",
-    });
-  }
-  if (killSwitchEnabled) {
-    return Object.freeze({
-      enabled: true,
-      allowed: false,
-      requiresBudgetReservation: false,
-      reason: "global_kill_switch_enabled",
-    });
-  }
-  if (env.JX_FREE_TIER_BILLING_DISABLED_CONFIRMED !== "true") {
-    return Object.freeze({
-      enabled: true,
-      allowed: false,
-      requiresBudgetReservation: false,
-      reason: "provider_billing_not_confirmed_disabled",
-    });
-  }
-  return Object.freeze({
+  const blocked = (reason) => Object.freeze({
     enabled: true,
-    allowed: true,
+    allowed: false,
     requiresBudgetReservation: false,
-    reason: "strict_free_tier_allowlist",
+    reason,
   });
+  if (killSwitchEnabled) return blocked("global_kill_switch_enabled");
+  if (env.FREE_TIER_ZERO_COST_ONLY !== "true") {
+    return blocked("strict_free_tier_mode_required");
+  }
+  return blocked("provider_billing_zero_cost_unverifiable");
 }
