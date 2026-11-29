@@ -37,4 +37,7 @@
 @media(max-width:700px){.topline{align-items:flex-start;gap:10px;flex-wrap:wrap}.topline-actions{width:100%;justify-content:space-between;flex-wrap:wrap}.jx-session-badge{max-width:100%}}
 
 /* Keep the command/state controls above movable module panels. */
-.jx-command-bar{position:relative;z-index:12}
+.jx-spatial-observatory .jx-command-bar{position:relative;z-index:140!important}
+
+/* Module Forge remains modal above the command bar. */
+.v29-launcher{z-index:9998!important}
