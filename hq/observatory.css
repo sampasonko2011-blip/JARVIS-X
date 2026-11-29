@@ -29,3 +29,9 @@
 @media(prefers-reduced-motion:reduce){.v29-chat-frame{scroll-behavior:auto}}
 
 .v29-panel.v29-chat-workspace .v29-items{display:none}
+
+.topline-actions{display:flex;align-items:center;gap:12px;min-width:0}
+.jx-session-badge{border:1px solid #00f5d477;border-radius:999px;background:#07172caa;color:#dffcff;padding:9px 13px;font:9px ui-monospace,monospace;letter-spacing:.08em;white-space:nowrap;cursor:pointer;max-width:min(52vw,360px);overflow:hidden;text-overflow:ellipsis}
+.jx-session-badge[data-session-state="connected"]{border-color:#00f5d4;color:#9fffee}
+.jx-session-badge[data-session-state="unknown"]{border-color:#ffcf70;color:#ffcf70}
+@media(max-width:700px){.topline{align-items:flex-start;gap:10px;flex-wrap:wrap}.topline-actions{width:100%;justify-content:space-between;flex-wrap:wrap}.jx-session-badge{max-width:100%}}
