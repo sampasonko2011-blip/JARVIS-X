@@ -18,6 +18,7 @@ function status(message) {
 }
 function closeDialog() {
   approvalDialog?.remove();
+  document.querySelectorAll(".jx-artifact-approval").forEach(el => el.remove());
   approvalDialog = null;
 }
 function makeElement(tag, className, text) {
@@ -28,6 +29,7 @@ function makeElement(tag, className, text) {
 }
 function showApproval(proposal, artifact, sha256, cases) {
   closeDialog();
+  document.querySelectorAll(".jx-artifact-approval").forEach(el => el.remove());
   const dialog = makeElement("section", "jx-artifact-approval");
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
