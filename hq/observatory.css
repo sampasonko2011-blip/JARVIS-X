@@ -49,3 +49,8 @@
 .astrolabe{pointer-events:none}
 .jx-boot-finished .astrolabe{pointer-events:auto}
 #skip-boot{pointer-events:auto;z-index:2147483647}
+
+/* Preserve the v30 runtime and HUD controllers while suppressing its decorative central canvas. */
+#jx-interstellar-v30{visibility:hidden!important;opacity:0!important;}
+/* The central work surface replaces the old crystal/astrolabe visual. */
+.jx-spatial-observatory .astrolabe,.jx-spatial-observatory .jx-v54-orb{display:none!important;}
