@@ -36,7 +36,7 @@ host.querySelectorAll('.v29-panel').forEach(attach);
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{
  if(n.nodeType===1){if(n.matches?.('.v29-panel'))attach(n);n.querySelectorAll?.('.v29-panel').forEach(attach)}
 }))).observe(host,{childList:true,subtree:true});
-let gesture=null,lastPointerAt=0;
+let gesture=null;
 const targetInfo=event=>{
  const path=typeof event.composedPath==='function'?event.composedPath():[event.target];
  const node=path.find(item=>item instanceof Element&&item.matches('.v29-handle, .jx-v31-resize'));
