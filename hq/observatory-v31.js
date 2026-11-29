@@ -68,6 +68,7 @@ const begin=(source,e)=>{
  info.panel.style.setProperty('top',Math.round(rect.top)+'px','important');
  info.panel.style.setProperty('width',Math.max(260,Math.round(rect.width))+'px','important');
  info.panel.style.setProperty('height',Math.max(150,Math.round(rect.height))+'px','important');
+  info.panel.style.setProperty('max-width','none','important');
  // Disable hit-testing on every iframe while dragging, including nested chat frames.
  document.documentElement.classList.add('jx-v31-drag-active');
  e.preventDefault();
@@ -82,12 +83,14 @@ const move=(source,e)=>{
   next.left=clamp(g.left+dx,0,innerWidth-90);
   next.top=clamp(g.top+dy,0,innerHeight-80);
  }else{
-  next.width=clamp(g.width+dx,240,innerWidth-g.left-8);
-  next.height=clamp(g.height+dy,150,innerHeight-g.top-90);
+  next.width=clamp(g.width+dx,240,Math.max(240,innerWidth-16));
+  // Keep the expanded panel fully inside the viewport; shift left only when needed.
+  next.left=clamp(g.left,8,Math.max(8,innerWidth-next.width-8));
+  next.height=clamp(g.height+dy,150,Math.max(150,innerHeight-g.top-16));
  }
  const p=gesture.panel;
  p.style.setProperty('position','fixed','important');p.style.setProperty('left',next.left+'px','important');p.style.setProperty('top',next.top+'px','important');
- p.style.setProperty('width',next.width+'px','important');p.style.setProperty('height',next.height+'px','important');p.style.transform='none';
+ p.style.setProperty('width',next.width+'px','important');p.style.setProperty('max-width','none','important');p.style.setProperty('height',next.height+'px','important');p.style.setProperty('transform','none','important');
  gesture.current=next;
 };
 const end=()=>{
