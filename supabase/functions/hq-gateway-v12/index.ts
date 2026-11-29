@@ -206,14 +206,14 @@ async function consumeRateLimit(userId: string, key: "minute" | "day") {
   return row as { allowed: boolean; limit_key: string; request_limit: number; remaining: number; reset_at: string };
 }
 
-async function consumeFreeTierDailyLimit(userId: string, kind: "text" | "image") {
+async function consumeFreeTierDailyLimit(kind: "text" | "image") {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceRoleKey) throw new Error("free_tier_rate_limit_credentials_missing");
   const response = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_hq_free_tier_daily_limit`, {
     method: "POST",
     headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_user_id: userId, p_limit_key: kind }),
+    body: JSON.stringify({ p_limit_key: kind }),
     signal: AbortSignal.timeout(8_000),
   });
   if (!response.ok) { await response.text(); throw new Error("free_tier_rate_limit_check_failed"); }
@@ -539,7 +539,7 @@ Deno.serve(async (req: Request) => {
     const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
     if (!apiToken || !accountId) return jsonResponse({ error: "cloudflare_image_credentials_missing", model_calls: 0 }, 503, origin);
     let imageDailyLimit;
-    try { imageDailyLimit = await consumeFreeTierDailyLimit(user.id, "image"); }
+    try { imageDailyLimit = await consumeFreeTierDailyLimit("image"); }
     catch { return jsonResponse({ error: "free_tier_rate_limit_unavailable", model_calls: 0 }, 503, origin); }
     if (!imageDailyLimit.allowed) return jsonResponse({ error: "free_tier_daily_image_limit_reached", limit: 10, remaining: 0, reset_at: imageDailyLimit.reset_at, model_calls: 0 }, 429, origin);
     try {
@@ -701,7 +701,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: strictPolicy.reason, model_calls: 0 }, 403, origin);
   }
   let textDailyLimit;
-  try { textDailyLimit = await consumeFreeTierDailyLimit(user.id, "text"); }
+  try { textDailyLimit = await consumeFreeTierDailyLimit("text"); }
   catch { return jsonResponse({ error: "free_tier_rate_limit_unavailable", model_calls: 0 }, 503, origin); }
   if (!textDailyLimit.allowed) return jsonResponse({ error: "free_tier_daily_text_limit_reached", limit: 30, remaining: 0, reset_at: textDailyLimit.reset_at, model_calls: 0 }, 429, origin);
 
