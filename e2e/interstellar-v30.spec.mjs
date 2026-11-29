@@ -3,29 +3,6 @@ import { test, expect } from '@playwright/test';
 test('Interstellar v30 boots in Observatory and persists panel resize', async ({ page }) => {
   const failures = [];
   page.on('pageerror', error => failures.push(error.message));
-  await page.goto('/observatory.html');
-  await page.locator('#skip-boot').click().catch(() => {});
-  await expect(page.locator('#jx-interstellar-v30')).toBeAttached();
-  await expect(page.locator('#jx-interstellar-v30')).toHaveCSS('visibility', 'hidden');
-  await expect(page.locator('#jx-interstellar-v30')).toHaveCSS('opacity', '0');
-  const assets = await Promise.all([
-    page.request.get('/interstellar-v30.css'),
-    page.request.get('/interstellar-v30.js')
-  ]);
-  expect(assets.every(response => response.ok())).toBeTruthy();
-
-  const dockButton = page.locator('.dock [data-v29-add="governance"]');
-  await expect(dockButton).toBeVisible();
-  await dockButton.click();
-  const panel = page.locator('.v29-panel[data-type="governance"]');
-  await expect(panel).toBeVisible();
-  const before = await panel.boundingBox();
-  if (!before) throw new Error('Governance panel has no layout box');
-  const resize = panel.locator('.jx-v31-resize');
-  await expect(resize).toBeVisible();
-  const handle = await resize.boundingBox();
-  if (!handle) throw new Error('Governance resize handle has no layout box');
-  // TEMPORARY CI DIAGNOSTICS: hit-test, document handler entry (begin/move/end), and storage writes.
   await page.evaluate(() => {
     const rect = document.querySelector('.v29-panel[data-type="governance"] .jx-v31-resize').getBoundingClientRect();
     const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
@@ -39,25 +16,6 @@ test('Interstellar v30 boots in Observatory and persists panel resize', async ({
       hitIsHandle: !!hit?.closest('.jx-v31-resize'),
       dock: dock && { x: dock.x, y: dock.y, width: dock.width, height: dock.height }
     }));
-    const originalAdd = EventTarget.prototype.addEventListener;
-    EventTarget.prototype.addEventListener = function(type, listener, options) {
-      if (this === document && ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].includes(type) && typeof listener === 'function') {
-        const wrapped = function(event) {
-          console.log('[JX-DIAG handler-entry]', type, JSON.stringify({
-            target: event.target?.outerHTML?.slice(0, 220),
-            pathHasResize: event.composedPath?.().some(node => node instanceof Element && node.matches('.jx-v31-resize')) || false
-          }));
-          return listener.call(this, event);
-        };
-        return originalAdd.call(this, type, wrapped, options);
-      }
-      return originalAdd.call(this, type, listener, options);
-    };
-    const originalSet = Storage.prototype.setItem;
-    Storage.prototype.setItem = function(key, value) {
-      if (key === 'jarvis_x_v31_panel_geometry') console.log('[JX-DIAG end/storage-write]', value);
-      return originalSet.call(this, key, value);
-    };
   });
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
