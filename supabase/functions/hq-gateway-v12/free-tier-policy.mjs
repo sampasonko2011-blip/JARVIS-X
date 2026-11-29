@@ -41,6 +41,8 @@ export function resolveFreeTierPolicy(env={}, {provider,model,providers,killSwit
   const candidates=Array.isArray(providers)?providers:[{id:provider,model}];
   if(!candidates.length)return blocked("provider_configuration_missing");
   for(const candidate of candidates){
+    // OpenRouter remains disabled until the user explicitly reauthorizes it.
+    if(candidate?.id==="openrouter")return blocked("provider_not_authorized");
     const gate=PROVIDER_GATES[candidate?.id];
     if(!gate)return blocked("provider_not_allowlisted");
     if(env[gate.enabled]!=="true")return blocked("provider_not_explicitly_enabled");
