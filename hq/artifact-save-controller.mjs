@@ -51,7 +51,7 @@ function showApproval(proposal, artifact, sha256, cases) {
   const cancel = makeElement("button", "btn ghost", "Annuler");
   cancel.type = "button";
   checkbox.addEventListener("change", () => { approve.disabled = !checkbox.checked || pending; });
-  cancel.addEventListener("click", () => { closeDialog(); status("Sauvegarde annulée · aucun artefact enregistré"); });
+  cancel.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); closeDialog(); status("Sauvegarde annulée · aucun artefact enregistré"); });
   approve.addEventListener("click", async () => {
     if (!checkbox.checked || pending) return;
     pending = true;
