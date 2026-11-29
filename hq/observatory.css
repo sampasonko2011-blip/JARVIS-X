@@ -36,7 +36,7 @@
 .jx-session-badge[data-session-state="unknown"]{border-color:#ffcf70;color:#ffcf70}
 @media(max-width:700px){.topline{align-items:flex-start;gap:10px;flex-wrap:wrap}.topline-actions{width:100%;justify-content:space-between;flex-wrap:wrap}.jx-session-badge{max-width:100%}}
 
-/* Keep the command/state controls above movable module panels. */
+/* Keep floating module panels above command controls when their hit areas overlap. */
 .jx-spatial-observatory .jx-command-bar{position:relative;z-index:110!important}
 
 /* Module Forge remains modal above the command bar. */
