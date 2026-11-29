@@ -143,8 +143,8 @@ test("model overrides outside the source-controlled allowlist are never invoked"
     fetchImpl: async (url, init) => {
       calls++;
       assert.ok(url.includes("integrate.api.nvidia.com"));
-      assert.equal(JSON.parse(init.body).model, "nvidia/nemotron-3-ultra-550b-a55b");
-      return ok("nvidia/nemotron-3-ultra-550b-a55b");
+      assert.equal(JSON.parse(init.body).model, "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning");
+      return ok("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning");
     },
   });
   assert.equal(result.provider, "nvidia");
@@ -174,7 +174,7 @@ test("NVIDIA NIM and OpenRouter free-only routes use fixed endpoints and model i
     NVIDIA_API_KEY: "test-nvidia",
   };
   const nvidiaConfig = listProviderConfiguration(nvidiaEnv);
-  assert.deepEqual(nvidiaConfig.map((item) => item.model), ["nvidia/nemotron-3-ultra-550b-a55b"]);
+  assert.deepEqual(nvidiaConfig.map((item) => item.model), ["nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"]);
   let nvidiaRequest;
   const nvidia = await invokeProviderCascade({
     input: "hello",
@@ -182,10 +182,10 @@ test("NVIDIA NIM and OpenRouter free-only routes use fixed endpoints and model i
     fetchImpl: async (url, init) => {
       assert.equal(url, "https://integrate.api.nvidia.com/v1/chat/completions");
       nvidiaRequest = JSON.parse(init.body);
-      return ok("nvidia/nemotron-3-ultra-550b-a55b");
+      return ok("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning");
     },
   });
-  assert.equal(nvidiaRequest.model, "nvidia/nemotron-3-ultra-550b-a55b");
+  assert.equal(nvidiaRequest.model, "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning");
   assert.equal(nvidia.provider, "nvidia");
 
   const openrouterEnv = {
@@ -233,7 +233,7 @@ test("gateway keeps OpenAI and paid image providers absent while Cloudflare FLUX
   assert.match(source, /strict_free_tier_mode_required/);
   assert.match(source, /imageGenerationEnabled: LIVE_INFERENCE_ENABLED && zeroCostPolicy\.enabled && zeroCostPolicy\.allowed/);
   assert.match(source, /if \(!LIVE_INFERENCE_ENABLED\) return jsonResponse\(\{ error: "live_inference_disabled"/);
-  assert.match(freeTierPolicy, /provider_billing_zero_cost_unverifiable/);
+  assert.match(freeTierPolicy, /adult_operator_billing_attestation_required/);
 });
 
 test("provider response model must exactly match its allowlisted model ID", async () => {
@@ -248,11 +248,11 @@ test("provider response model must exactly match its allowlisted model ID", asyn
 test("strict zero-cost mode limits adapter identities but public billing policy remains blocked", async () => {
   const { resolveFreeTierPolicy } = await import("../supabase/functions/hq-gateway-v12/free-tier-policy.mjs");
   const strict = { ...allEnv, FREE_TIER_ZERO_COST_ONLY: "true" };
-  assert.deepEqual(listProviderConfiguration(strict).map(item => item.id), ["gemini", "openrouter"]);
+  assert.deepEqual(listProviderConfiguration(strict).map(item => item.id), ["gemini", "nvidia", "openrouter"]);
   assert.equal(resolveFreeTierPolicy(strict).allowed, false);
   assert.equal(resolveFreeTierPolicy({ ...strict, JX_FREE_TIER_BILLING_DISABLED_CONFIRMED: "true" }).allowed, false);
   const nvidiaFree = { ...strict, JX_NVIDIA_MODEL: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning" };
   assert.deepEqual(listProviderConfiguration(nvidiaFree).map(item => item.id), ["gemini", "nvidia", "openrouter"]);
   const paidGemini = { ...strict, JX_GEMINI_MODEL: "gemini-2.5-pro" };
-  assert.deepEqual(listProviderConfiguration(paidGemini).map(item => item.id), ["openrouter"]);
+  assert.deepEqual(listProviderConfiguration(paidGemini).map(item => item.id), ["nvidia", "openrouter"]);
 });
