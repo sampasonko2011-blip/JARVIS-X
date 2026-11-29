@@ -58,6 +58,11 @@ const begin=(source,e)=>{
   initial:{left:rect.left,top:rect.top,width:Math.max(260,rect.width),height:Math.max(150,rect.height)}};
  // Once a user resizes, detach this panel from the responsive grid track constraints.
  info.panel.classList.add('jx-v31-manual-geometry');
+ info.panel.style.setProperty('position','fixed','important');
+ info.panel.style.setProperty('left',Math.round(rect.left)+'px','important');
+ info.panel.style.setProperty('top',Math.round(rect.top)+'px','important');
+ info.panel.style.setProperty('width',Math.max(260,Math.round(rect.width))+'px','important');
+ info.panel.style.setProperty('height',Math.max(150,Math.round(rect.height))+'px','important');
  // Disable hit-testing on every iframe while dragging, including nested chat frames.
  document.documentElement.classList.add('jx-v31-drag-active');
  e.preventDefault();
@@ -76,8 +81,8 @@ const move=(source,e)=>{
   next.height=clamp(g.height+dy,150,innerHeight-g.top-90);
  }
  const p=gesture.panel;
- p.style.position='fixed';p.style.left=next.left+'px';p.style.top=next.top+'px';
- p.style.width=next.width+'px';p.style.height=next.height+'px';p.style.transform='none';
+ p.style.setProperty('position','fixed','important');p.style.setProperty('left',next.left+'px','important');p.style.setProperty('top',next.top+'px','important');
+ p.style.setProperty('width',next.width+'px','important');p.style.setProperty('height',next.height+'px','important');p.style.transform='none';
  gesture.current=next;
 };
 const end=()=>{
