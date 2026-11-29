@@ -12,7 +12,9 @@ test("v32 keeps the cinematic boot but no longer injects floating side panels", 
   await expect(page.locator("#v29-panels [data-type^='v32-']")).toHaveCount(0);
   await expect(page.locator(".jx-workspace-grid button")).toHaveCount(8);
   await expect(page.locator("#astrolabe")).toHaveCount(0);
-  await expect(page.locator(".jx-v54-shell")).toHaveCount(0);
+  await expect(page.locator(".jx-v54-shell")).toHaveCount(1);
+  await expect(page.locator("#jx54-diagnostics")).toBeAttached();
+  await expect(page.locator("#jx54-cloud")).toBeAttached();
   await expect(page.locator(".dock [data-v29-add]")).toHaveCount(8);
   expect(await page.evaluate(() => window.JXObservatoryV32?.version)).toBe(32);
 });
