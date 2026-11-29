@@ -10,7 +10,8 @@ test("Spatial Observatory uses a single responsive workspace and preserves the L
     read("../hq/observatory-v29.js"),
     read("../hq/lock-in.mjs"),
     read("../hq/observatory-v32.js"),
-    read("../hq/interstellar-v31.css")
+    read("../hq/interstellar-v31.css"),
+    read("../hq/v54-observatory.js")
   ]);
   assert.match(html, /<title>JARVIS-X \/\/ Spatial Observatory<\/title>/);
   assert.doesNotMatch(html, /id="astrolabe"|NEURAL CONSTELLATION \/\/ VISUAL CORE/);\n  assert.match(html, /v54-observatory\\.js/);
