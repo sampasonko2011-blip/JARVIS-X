@@ -62,7 +62,10 @@ test("v46 respects the HQ v12 live-inference release lock without sending a mode
 
 test("v46 Observatory and Chat navigation are reciprocal", async ({ page }) => {
   await page.goto("/observatory.html");
-  await page.getByRole("link", { name: "CHAT IA", exact: true }).click();
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  const chatPanel = page.locator('.v29-panel[data-type="chat"]');
+  await expect(chatPanel).toBeVisible();
+  await chatPanel.locator('a.control-link[href="./local-chat.html"]').click();
   await expect(page).toHaveURL(/local-chat\.html$/);
   await page.getByRole("link", { name: /OBSERVATORY/ }).click();
   await expect(page).toHaveURL(/observatory\.html$/);

@@ -65,3 +65,6 @@
 .mode-sun .jx-sunset-recovery #breath-halo{display:inline-block;animation:breathe 10s ease-in-out infinite}
 .jx-sunset-recovery #breath-cue{color:#ffcfaa}
 .jx-sunset-recovery input{width:92px;padding:7px;background:#120d12;border:1px solid #ffcf7077;color:white}
+
+/* Unified dock remains independently clickable while workspace panels accumulate. */
+.v29-panels{isolation:isolate}.v29-panel{position:relative;z-index:9}.dock{z-index:2147483000!important}.dock button{pointer-events:auto!important}
