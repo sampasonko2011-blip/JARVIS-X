@@ -41,3 +41,6 @@
 
 /* Module Forge remains modal above the command bar. */
 .v29-launcher{z-index:9998!important}
+
+/* Keep the boot escape control stationary and immediately hit-testable. */
+#skip-boot{position:fixed;top:18px;right:18px;z-index:1001;transform:none;transition:none;animation:none;pointer-events:auto}
