@@ -37,15 +37,18 @@ new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{
  if(n.nodeType===1){if(n.matches?.('.v29-panel'))attach(n);n.querySelectorAll?.('.v29-panel').forEach(attach)}
 }))).observe(host,{childList:true,subtree:true});
 let gesture=null,lastPointerAt=0;
-const targetInfo=target=>{
- const node=target instanceof Element?target.closest('.v29-handle, .jx-v31-resize'):null;
+const targetInfo=event=>{
+ const path=typeof event.composedPath==='function'?event.composedPath():[event.target];
+ const node=path.find(item=>item instanceof Element&&item.matches('.v29-handle, .jx-v31-resize'));
  const panel=node?.closest('.v29-panel');
- if(!node||!panel||!panel.dataset.jx31Ready)return null;
+ if(!node||!panel)return null;
+ if(!panel.dataset.jx31Ready)attach(panel);
  return {node,panel,kind:node.classList.contains('jx-v31-resize')?'resize':'move'};
 };
 const begin=(source,e)=>{
  if(e.button!==undefined&&e.button!==0)return;
- const info=targetInfo(e.target);if(!info)return;
+ if(gesture)return;
+ const info=targetInfo(e);if(!info)return;
  const rect=info.panel.getBoundingClientRect();
  gesture={...info,source,startX:e.clientX,startY:e.clientY,
   initial:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}};
@@ -68,20 +71,20 @@ const move=(source,e)=>{
  p.style.width=next.width+'px';p.style.height=next.height+'px';p.style.transform='none';
  gesture.current=next;
 };
-const end=source=>{
- if(!gesture||gesture.source!==source)return;
+const end=()=>{
+ if(!gesture)return;
  const p=gesture.panel,type=p.dataset.type||p.dataset.panelId||'panel';
  const rect=p.getBoundingClientRect();
  const state=read();
- state[type]={left:rect.left,top:rect.top,width:rect.width,height:rect.height};
+ state[type]={left:Math.round(rect.left),top:Math.round(rect.top),width:Math.round(rect.width),height:Math.round(rect.height)};
  write(state);p.classList.remove('jx-v31-dragging');gesture=null;
 };
 document.addEventListener('pointerdown',e=>{lastPointerAt=Date.now();begin('pointer',e)},true);
 document.addEventListener('pointermove',e=>move('pointer',e),true);
-document.addEventListener('pointerup',()=>end('pointer'),true);
-document.addEventListener('pointercancel',()=>end('pointer'),true);
+document.addEventListener('pointerup',end,true);
+document.addEventListener('pointercancel',end,true);
 document.addEventListener('mousedown',e=>{if(Date.now()-lastPointerAt>500)begin('mouse',e)},true);
 document.addEventListener('mousemove',e=>{if(Date.now()-lastPointerAt>500)move('mouse',e)},true);
-document.addEventListener('mouseup',()=>{if(Date.now()-lastPointerAt>500)end('mouse')},true);
+document.addEventListener('mouseup',end,true);
 window.JXObservatoryV31={version:31,active:true,storageKey:KEY};
 })();
