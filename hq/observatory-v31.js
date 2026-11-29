@@ -53,7 +53,7 @@ const begin=(source,e)=>{
  gesture={...info,source,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
   initial:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}};
  e.preventDefault();
- if(source==='pointer'&&Number.isInteger(e.pointerId)){try{info.node.setPointerCapture(e.pointerId)}catch{}}
+ if(source==='pointer'&&Number.isInteger(e.pointerId)){try{document.documentElement.setPointerCapture(e.pointerId)}catch{}}
  info.panel.classList.add('jx-v31-dragging');
 };
 const move=(source,e)=>{
@@ -79,7 +79,7 @@ const end=()=>{
  const state=read();
  state[type]={left:Math.round(rect.left),top:Math.round(rect.top),width:Math.round(rect.width),height:Math.round(rect.height)};
  write(state);p.classList.remove('jx-v31-dragging');
- if(gesture.source==='pointer'){try{gesture.node.releasePointerCapture?.(gesture.pointerId)}catch{}}
+ if(gesture.source==='pointer'){try{document.documentElement.releasePointerCapture?.(gesture.pointerId)}catch{}}
  gesture=null;
 };
 document.addEventListener('pointerdown',e=>{lastPointerAt=Date.now();begin('pointer',e)},true);
