@@ -29,7 +29,7 @@ export function isFreeTierDailyLimitAllowed(result,kind){
 }
 /**
  * @param {Record<string, string | undefined>} env
- * @param {{provider?: string, model?: string, providers?: Array<{id: string, model: string}>, killSwitchEnabled?: boolean}} options
+ * @param {{provider?: string, model?: string, providers?: ReadonlyArray<{id: string, model: string}>, killSwitchEnabled?: boolean}} options
  */
 export function resolveFreeTierPolicy(env={}, {provider,model,providers,killSwitchEnabled=false}={}){
   const blocked=reason=>Object.freeze({enabled:true,allowed:false,requiresBudgetReservation:false,reason});
