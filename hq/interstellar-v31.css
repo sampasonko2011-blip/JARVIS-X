@@ -45,7 +45,7 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
 .jx-workspace-grid strong{font:600 12px ui-monospace,monospace;letter-spacing:.05em}
 .jx-workspace-grid small{font:10px ui-monospace,monospace;color:#9bb7c7;line-height:1.45}
 .jx-spatial-observatory .v29-panels{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px;max-width:1440px;margin:0 auto 120px;padding:0 clamp(12px,3vw,36px)!important;pointer-events:auto!important}
-.jx-spatial-observatory .v29-panel.jx-v31-positioned{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:320px;margin:0!important;transform:none!important}
+.jx-spatial-observatory .v29-panel.jx-v31-positioned{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;width:100%;max-width:100%!important;height:auto;min-height:320px;margin:0!important;transform:none!important}
 .jx-spatial-observatory .v29-panel .v29-chat-frame,.jx-spatial-observatory .v29-panel .v29-native-workspace-frame{display:block;width:100%;height:min(72svh,820px);min-height:560px;border:1px solid #48f5e444;border-radius:10px;background:#050b16}
 .jx-spatial-observatory .v29-panel .v29-panel-body{min-width:0}
 .jx-spatial-observatory .v29-panel .jx-v31-resize,.jx-spatial-observatory .v29-panel .v30-resize{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
