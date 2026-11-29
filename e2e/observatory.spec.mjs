@@ -14,10 +14,11 @@ test("mode and opt-in audio preference persist into Local Chat without a second 
   expect(await page.evaluate(() => localStorage.getItem("jarvis_x_active_mode"))).toBe("focus");
   expect(await page.evaluate(() => localStorage.getItem("jarvis_x_auto_audio"))).toBe("true");
 
-  await page.locator('.dock a[href="./local-chat.html"]').click();
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  const chatFrame = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await expect(chatFrame.locator('#jx-audio-status')).toContainText("AUTO-SYNC");
+  await expect(chatFrame.locator('#jx-audio-toggle')).toHaveCount(0);
   await expect(page.locator("body")).toHaveClass(/mode-focus/);
-  await expect(page.locator("#jx-audio-status")).toContainText("AUTO-SYNC");
-  await expect(page.locator("#jx-audio-toggle")).toHaveCount(0);
 });
 
 test("viewport touch creates a ripple and audio remains opt-in", async ({ page }) => {
@@ -62,13 +63,17 @@ test("Sunset mode exposes a warm breathing cue and explicit Shortcut handoff", a
 });
 
 test("unified HUD modules open from the dock and neither page links to the legacy index", async ({ page }) => {
-  for (const type of ["briefs", "vault", "recovery"]) {
-    await page.locator('.dock [data-v29-add="' + type + '"]').click();
+  for (const type of ["chat", "clicky", "image", "pronote", "perception", "artifact", "memory", "governance"]) {
+    const control = page.locator('.dock [data-v29-add="' + type + '"]');
+    await expect(control).toBeVisible();
+    await control.click();
     await expect(page.locator('.v29-panel[data-type="' + type + '"]')).toBeVisible();
+    await expect(control).toBeVisible();
   }
   const legacyLinks = await page.locator('a[href="../index.html"],a[href="./index.html"]').count();
   expect(legacyLinks).toBe(0);
-  await page.locator('a[href="./local-chat.html"]').click();
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  await expect(page.locator('iframe[title="JARVIS-X Rich Chat Studio"]')).toBeVisible();
   expect(await page.locator('a[href="../index.html"],a[href="./index.html"]').count()).toBe(0);
   await expect(page.locator('a[href="./observatory.html"]')).toBeVisible();
 });

@@ -20,10 +20,11 @@ test('Interstellar v30 boots in Observatory and persists panel resize', async ({
   const panel = page.locator('.v29-panel[data-type="governance"]');
   await expect(panel).toBeVisible();
   const before = await panel.boundingBox();
-  if (!before) throw new Error('Agent panel has no layout box');
+  if (!before) throw new Error('Governance panel has no layout box');
   const resize = panel.locator('.jx-v31-resize');
+  await expect(resize).toBeVisible();
   const handle = await resize.boundingBox();
-  if (!handle) throw new Error('v31 resize handle has no layout box');
+  if (!handle) throw new Error('Governance resize handle has no layout box');
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(handle.x + handle.width / 2 + 45, handle.y + handle.height / 2 + 30);
