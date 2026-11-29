@@ -23,8 +23,12 @@ function attach(panel){
  const isV32=type.startsWith('v32-');
  const geometry={left,top,width,height};
  const apply=g=>{
-  panel.style.position='fixed';panel.style.left=g.left+'px';panel.style.top=g.top+'px';
-  panel.style.width=g.width+'px';panel.style.height=g.height+'px';panel.style.transform='none';
+  panel.style.setProperty('position','fixed','important');
+  panel.style.setProperty('left',g.left+'px','important');
+  panel.style.setProperty('top',g.top+'px','important');
+  panel.style.setProperty('width',g.width+'px','important');
+  panel.style.setProperty('height',g.height+'px','important');
+  panel.style.setProperty('transform','none','important');
  };
  if(!isV32||saved.left!==undefined||saved.top!==undefined||saved.width!==undefined||saved.height!==undefined)apply(geometry);
  const handle=panel.querySelector('.v29-handle');
