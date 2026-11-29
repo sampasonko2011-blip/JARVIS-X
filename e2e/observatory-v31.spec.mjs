@@ -4,6 +4,8 @@ function expectVersionedShellCache(source) {
  expect(cacheName).toMatch(/^jarvis-x-hq-shell-v\d+$/);
 }
 test("v31 dock opens modules and persists touch-friendly move and resize", async ({ page }) => {
+ page.on('console',msg=>{if(msg.text().includes('[JX31-DIAG]'))console.log(msg.text())});
+ page.on('pageerror',err=>console.log('[JX31-PAGEERROR]',err.message));
  await page.setViewportSize({ width: 1280, height: 1000 });
  await page.goto("/observatory.html", { waitUntil: "domcontentloaded", timeout: 5000 });
  await page.evaluate(()=>localStorage.clear());
@@ -16,6 +18,8 @@ test("v31 dock opens modules and persists touch-friendly move and resize", async
  const before=await panel.boundingBox();
  await move.scrollIntoViewIfNeeded();
  const mb=await move.boundingBox();
+ const center={x:mb.x+mb.width/2,y:mb.y+mb.height/2};
+ console.log('[JX31-DIAG] center-hit',await page.evaluate(({x,y})=>{const n=document.elementFromPoint(x,y);return {x,y,tag:n?.tagName,id:n?.id,className:n?.className,html:n?.outerHTML?.slice(0,500),handle:document.querySelector('.v29-panel[data-type="chat"] .v29-handle')?.outerHTML}},center));
  await page.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);
  await page.mouse.down(); await page.mouse.move(mb.x+mb.width/2+65,mb.y+mb.height/2+45); await page.mouse.up();
  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat?.left)).toBeGreaterThan(before.x);
