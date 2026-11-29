@@ -37,21 +37,18 @@ new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{
  if(n.nodeType===1){if(n.matches?.('.v29-panel'))attach(n);n.querySelectorAll?.('.v29-panel').forEach(attach)}
 }))).observe(host,{childList:true,subtree:true});
 let gesture=null;
-const diag=(...args)=>console.log('[JX31-DIAG]',...args);
 const targetInfo=event=>{
  const path=typeof event.composedPath==='function'?event.composedPath():[event.target];
  const node=path.find(item=>item instanceof Element&&item.matches('.v29-handle, .jx-v31-resize'));
  const panel=node?.closest('.v29-panel');
- diag('targetInfo',{event:event.type,target:event.target?.tagName,targetClass:event.target?.className,path:path.slice(0,8).map(x=>({tag:x?.tagName,id:x?.id,className:typeof x?.className==='string'?x.className:''})),node:node?.className,panel:panel?.dataset?.type});
  if(!node||!panel)return null;
  if(!panel.dataset.jx31Ready)attach(panel);
  return {node,panel,kind:node.classList.contains('jx-v31-resize')?'resize':'move'};
 };
 const begin=(source,e)=>{
- diag('begin:enter',{source,type:e.type,button:e.button,buttons:e.buttons,pointerId:e.pointerId,target:e.target?.className,gestureActive:!!gesture});
- if(e.button!==undefined&&e.button!==0){diag('begin:reject-button',e.button);return;}
- if(gesture){diag('begin:reject-active-gesture');return;}
- const info=targetInfo(e);if(!info){diag('begin:reject-no-target');return;}
+ if(e.button!==undefined&&e.button!==0)return;
+ if(gesture)return;
+ const info=targetInfo(e);if(!info)return;
  const rect=info.panel.getBoundingClientRect();
  gesture={...info,source,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
   initial:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}};
@@ -60,12 +57,10 @@ const begin=(source,e)=>{
  e.preventDefault();
  if(source==='pointer'&&Number.isInteger(e.pointerId)){try{document.documentElement.setPointerCapture(e.pointerId)}catch{}}
  info.panel.classList.add('jx-v31-dragging');
- diag('begin:accepted',{source,kind:info.kind,panel:info.panel.dataset.type,startX:e.clientX,startY:e.clientY,initial:gesture.initial});
 };
 const move=(source,e)=>{
- if(!gesture||gesture.source!==source){diag('move:ignored',{source,gestureSource:gesture?.source,active:!!gesture,type:e.type,buttons:e.buttons});return;}
+ if(!gesture||gesture.source!==source)return;
  const dx=e.clientX-gesture.startX,dy=e.clientY-gesture.startY,g=gesture.initial;
- if(!gesture.debugMoved){gesture.debugMoved=true;diag('move:first',{source,type:e.type,buttons:e.buttons,dx,dy,kind:gesture.kind});}
  const next={...g};
  if(gesture.kind==='move'){
   next.left=clamp(g.left+dx,0,innerWidth-90);
@@ -79,19 +74,17 @@ const move=(source,e)=>{
  p.style.width=next.width+'px';p.style.height=next.height+'px';p.style.transform='none';
  gesture.current=next;
 };
-const end=e=>{
- if(!gesture){diag('end:ignored',{type:e?.type});return;}
- diag('end:enter',{type:e?.type,source:gesture.source,panel:gesture.panel.dataset.type,current:gesture.current});
+const end=()=>{
+ if(!gesture)return;
  const p=gesture.panel,type=p.dataset.type||p.dataset.panelId||'panel';
  const rect=p.getBoundingClientRect();
  const state=read();
  state[type]={left:Math.round(rect.left),top:Math.round(rect.top),width:Math.round(rect.width),height:Math.round(rect.height)};
- write(state);diag('end:storage-written',{key:KEY,value:state[type],raw:localStorage.getItem(KEY)});p.classList.remove('jx-v31-dragging');
+ write(state);p.classList.remove('jx-v31-dragging');
  document.documentElement.classList.remove('jx-v31-drag-active');
  if(gesture.source==='pointer'){try{document.documentElement.releasePointerCapture?.(gesture.pointerId)}catch{}}
  gesture=null;
 };
-for(const type of ['pointerdown','mousedown','pointermove','mousemove','pointerup','mouseup','pointercancel'])document.addEventListener(type,e=>{if(type.endsWith('down')||type.endsWith('up')||type==='pointercancel')diag('event',{type,target:e.target?.tagName,targetClass:e.target?.className,buttons:e.buttons,button:e.button,x:e.clientX,y:e.clientY,hit:document.elementFromPoint(e.clientX,e.clientY)?.className,path:(e.composedPath?.()||[]).slice(0,6).map(x=>({tag:x?.tagName,id:x?.id,className:typeof x?.className==='string'?x.className:''}))})},true);
 document.addEventListener('pointerdown',e=>begin('pointer',e),true);
 document.addEventListener('pointermove',e=>move('pointer',e),true);
 document.addEventListener('pointerup',end,true);
