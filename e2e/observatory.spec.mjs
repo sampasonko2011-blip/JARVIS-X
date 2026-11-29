@@ -175,7 +175,10 @@ test("Embedded Rich Chat Studio wires artifact save requests into the L3 approva
   await expect(chat.locator('.jx-artifact-approval')).toBeVisible({ timeout: 10000 });
   await expect(chat.locator('.jx-artifact-approval')).toContainText('Approbation L3');
   const cancel = chat.locator('.jx-artifact-approval button').filter({ hasText: 'Annuler' });
+  console.log('ARTIFACT_CANCEL_HIT:', await cancel.evaluate(el => { const r=el.getBoundingClientRect(); const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},hit:hit?.outerHTML?.slice(0,180),connected:el.isConnected}; }));
+  await cancel.evaluate(el => el.addEventListener('click', () => console.log('ARTIFACT_CANCEL_CLICK_CAPTURED'), {capture:true,once:true}));
   await cancel.click({ force: true });
+  console.log('ARTIFACT_CANCEL_AFTER_CLICK:', await chat.locator('.jx-artifact-approval').count());
   await expect(chat.locator('.jx-artifact-approval')).toHaveCount(0);
 });
 
