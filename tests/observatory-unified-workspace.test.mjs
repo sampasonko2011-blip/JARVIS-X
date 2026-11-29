@@ -38,3 +38,15 @@ test("Eight workspace destinations are explicit and embedded views map to real H
   }
   assert.match(panels, /dedicated executable Artifact Sandbox is not exposed as a standalone HQ view yet/);
 });
+
+test("removed visual controls do not break Observatory boot and signed-out state is explicit", async () => {
+  const [script, auth, html] = await Promise.all([
+    read("../hq/observatory.js"),
+    read("../hq/observatory-auth.js"),
+    read("../hq/observatory.html")
+  ]);
+  assert.doesNotMatch(script, /\$\('astrolabe'\)\.onclick|\$\('astrolabe'\)\.onkeydown/);
+  assert.match(script, /function pulse\([^]*?if\(!s\)return/);
+  assert.match(auth, /STANDBY · SIGN IN REQUIRED/);
+  assert.match(html, /STANDBY · SIGN IN REQUIRED/);
+});
