@@ -37,6 +37,8 @@ test("Eight workspace destinations are explicit and embedded views map to real H
     assert.match(embed, new RegExp(view + ': "' + view + '"|"' + view + '"'));
   }
   assert.match(panels, /dedicated executable Artifact Sandbox is not exposed as a standalone HQ view yet/);
+  assert.match(panels, /\.\/hq\/index\.html\?jx-embed=/);
+  assert.ok(!panels.includes("frame.src='./index.html?jx-embed='"), "embedded modules must use the preserved /hq/ runtime");
 });
 
 test("removed visual controls do not break Observatory boot and signed-out state is explicit", async () => {
