@@ -27,6 +27,10 @@ export function isFreeTierDailyLimitAllowed(result,kind){
   const resetAt=typeof result.reset_at==="string"?Date.parse(result.reset_at):Number.NaN;
   return Number.isFinite(resetAt)&&resetAt>Date.now();
 }
+/**
+ * @param {Record<string, string | undefined>} env
+ * @param {{provider?: string, model?: string, providers?: Array<{id: string, model: string}>, killSwitchEnabled?: boolean}} options
+ */
 export function resolveFreeTierPolicy(env={}, {provider,model,providers,killSwitchEnabled=false}={}){
   const blocked=reason=>Object.freeze({enabled:true,allowed:false,requiresBudgetReservation:false,reason});
   if(killSwitchEnabled)return blocked("global_kill_switch_enabled");
