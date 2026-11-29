@@ -54,3 +54,14 @@
 #jx-interstellar-v30{visibility:hidden!important;opacity:0!important;}
 /* The central work surface replaces the old crystal/astrolabe visual. */
 .jx-spatial-observatory .astrolabe,.jx-spatial-observatory .jx-v54-orb{display:none!important;}
+
+/* Unified command controls: explicit opt-in audio and non-decorative Sunset breathing cue. */
+.jx-command-bar .jx-behavior-choices{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jx-command-bar #audio-toggle,.jx-command-bar #open-shortcut{min-height:38px;padding:9px 12px;border:1px solid #48f5e477;background:#07172c;color:#dffcff;font:10px ui-monospace,monospace;touch-action:manipulation}
+.jx-command-bar #audio-status,.jx-command-bar #audio-state{font:10px ui-monospace,monospace;color:#9bb7c7}
+.jx-command-bar #jx-volume{width:86px;accent-color:#48f5e4}
+.jx-sunset-recovery{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:8px 12px;color:#ffc86b;font:10px ui-monospace,monospace}
+.jx-sunset-recovery #breath-halo{display:none;width:22px;height:22px;border:1px solid #ff9b69;border-radius:50%;opacity:.35}
+.mode-sun .jx-sunset-recovery #breath-halo{display:inline-block;animation:breathe 10s ease-in-out infinite}
+.jx-sunset-recovery #breath-cue{color:#ffcfaa}
+.jx-sunset-recovery input{width:92px;padding:7px;background:#120d12;border:1px solid #ffcf7077;color:white}
