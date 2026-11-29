@@ -12,12 +12,15 @@ if(boot){
  const collapse=document.createElement('i'),burst=document.createElement('i'),lock=document.createElement('i');
  collapse.className='jx-v32-collapse';burst.className='jx-v32-supernova';lock.className='jx-v32-lock';
  [collapse,burst,lock].forEach(n=>{n.setAttribute('aria-hidden','true');boot.prepend(n)});
+ const skipButton=$('#skip-boot');
+ if(skipButton){skipButton.classList.add('jx-v32-skip-portal');document.body.append(skipButton)}
  let skipped=false;
- const skip=()=>{if(skipped)return;skipped=true;try{sessionStorage.setItem('jx_boot_seen','1');sessionStorage.setItem('jx_v54_boot_seen','1')}catch{}boot.classList.add('done');boot.classList.remove('jx-v32-act-1','jx-v32-act-2','jx-v32-act-3');boot.classList.add('boot-dismissed')};
+ const skip=()=>{if(skipped)return;skipped=true;try{sessionStorage.setItem('jx_boot_seen','1');sessionStorage.setItem('jx_v54_boot_seen','1')}catch{}skipButton?.remove();boot.classList.add('done');boot.classList.remove('jx-v32-act-1','jx-v32-act-2','jx-v32-act-3');boot.classList.add('boot-dismissed')};
  boot.addEventListener('pointerdown',e=>{if(e.target.closest('#skip-boot'))return;skip()},{passive:true});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')skip()});
- $('#skip-boot')?.addEventListener('click',skip);
- if(!reduced){boot.classList.add('jx-v32-act-1');window.setTimeout(()=>{if(!skipped){boot.classList.remove('jx-v32-act-1');boot.classList.add('jx-v32-act-2')}},600);window.setTimeout(()=>{if(!skipped){boot.classList.remove('jx-v32-act-2');boot.classList.add('jx-v32-act-3')}},1200);window.setTimeout(skip,2050)}else skip();
+ skipButton?.addEventListener('click',skip);
+ if(boot.classList.contains('done'))skip();
+ else if(!reduced){boot.classList.add('jx-v32-act-1');window.setTimeout(()=>{if(!skipped){boot.classList.remove('jx-v32-act-1');boot.classList.add('jx-v32-act-2')}},600);window.setTimeout(()=>{if(!skipped){boot.classList.remove('jx-v32-act-2');boot.classList.add('jx-v32-act-3')}},1200);window.setTimeout(skip,2050)}else skip();
 }
 /* One canvas prism and one set of three canvas rings: retire the legacy DOM duplicates. */
 $('.astrolabe>.crystal')?.setAttribute('aria-hidden','true');

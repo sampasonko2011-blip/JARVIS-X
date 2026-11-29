@@ -100,7 +100,7 @@ test("only the closed Gemini/NVIDIA/OpenRouter-free registry is available; paid 
   assert.ok(gateway.includes("JX_ENABLE_PROVIDER_CASCADE"));
   assert.ok(provider.includes("gemini-2.5-flash"));
   assert.doesNotMatch(provider, /GROQ_API_KEY|JX_PROVIDER_GROQ_ENABLED|llama-3.3-70b-versatile/);
-  assert.ok(provider.includes("nvidia/nemotron-3-ultra-550b-a55b"));
+  assert.ok(provider.includes("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"));
   assert.ok(provider.includes("openrouter/free"));
   assert.ok(provider.includes(":free"));
   assert.doesNotMatch(gateway, /OPENAI_MODEL|OPENAI_API_KEY|invokeOpenAIResponses/);

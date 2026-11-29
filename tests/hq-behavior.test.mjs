@@ -96,7 +96,7 @@ function createApp({ initialStore = null, failWrites = false, confirms = [] } = 
   const alerts = [];
   const confirmAnswers = [...confirms];
   const context = {
-    document, localStorage,
+    document, localStorage, URLSearchParams,
     navigator: { onLine: true },
     location: { protocol: "file:" },
     window: { addEventListener() {} },

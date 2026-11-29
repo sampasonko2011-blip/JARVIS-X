@@ -206,6 +206,28 @@ async function consumeRateLimit(userId: string, key: "minute" | "day") {
   return row as { allowed: boolean; limit_key: string; request_limit: number; remaining: number; reset_at: string };
 }
 
+async function consumeFreeTierDailyLimit(kind: "text" | "image") {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) throw new Error("free_tier_rate_limit_credentials_missing");
+  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_hq_free_tier_daily_limit`, {
+    method: "POST",
+    headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_limit_key: kind }),
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) { await response.text(); throw new Error("free_tier_rate_limit_check_failed"); }
+  const data = await response.json().catch(() => null);
+  const row = Array.isArray(data) ? data[0] : null;
+  const expectedLimit = kind === "text" ? 30 : 10;
+  const resetAt = typeof row?.reset_at === "string" ? Date.parse(row.reset_at) : Number.NaN;
+  if (!row || typeof row.allowed !== "boolean" || row.limit_key !== kind ||
+      row.request_limit !== expectedLimit || !Number.isInteger(row.remaining) ||
+      row.remaining < 0 || row.remaining >= expectedLimit ||
+      !Number.isFinite(resetAt) || resetAt <= Date.now()) throw new Error("free_tier_rate_limit_response_invalid");
+  return row as { allowed: boolean; limit_key: string; request_limit: number; remaining: number; reset_at: string };
+}
+
 // Prefer authenticated OAuth MCP. Keep the legacy REST adapter only as a
 // transition fallback until this user completes OAuth; never fall back after an
 // OAuth-connected account encounters a refresh, transport, or authorization error.
@@ -506,6 +528,8 @@ Deno.serve(async (req: Request) => {
     try { imageBudgetStatus = await readGlobalBudgetStatus(); }
     catch { return jsonResponse({ error: "free_tier_cost_guard_unavailable", model_calls: 0 }, 503, origin); }
     const imageCostPolicy = resolveFreeTierPolicy(imageProviderEnvironment, {
+      provider: "cloudflare",
+      model: CLOUDFLARE_FLUX_MODEL,
       killSwitchEnabled: imageBudgetStatus.killSwitchEnabled,
     });
     if (!imageCostPolicy.allowed) {
@@ -514,6 +538,10 @@ Deno.serve(async (req: Request) => {
     const apiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
     const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
     if (!apiToken || !accountId) return jsonResponse({ error: "cloudflare_image_credentials_missing", model_calls: 0 }, 503, origin);
+    let imageDailyLimit;
+    try { imageDailyLimit = await consumeFreeTierDailyLimit("image"); }
+    catch { return jsonResponse({ error: "free_tier_rate_limit_unavailable", model_calls: 0 }, 503, origin); }
+    if (!imageDailyLimit.allowed) return jsonResponse({ error: "free_tier_daily_image_limit_reached", limit: 10, remaining: 0, reset_at: imageDailyLimit.reset_at, model_calls: 0 }, 429, origin);
     try {
       const generator = createCloudflareFluxImageGenerator({ apiToken, accountId });
       const generated = await generator.generate({ prompt: body.prompt, userConfirmed: true });
@@ -629,7 +657,7 @@ Deno.serve(async (req: Request) => {
   const configuredCascadeProviders = providerEnvironment.JX_ENABLE_PROVIDER_CASCADE === "true"
     ? listProviderConfiguration(providerEnvironment)
     : [];
-  const zeroCostPolicyBeforeRouting = resolveFreeTierPolicy(providerEnvironment);
+  const zeroCostPolicyBeforeRouting = resolveFreeTierPolicy(providerEnvironment, { providers: configuredCascadeProviders });
   if (!zeroCostPolicyBeforeRouting.allowed) {
     return jsonResponse({
       error: zeroCostPolicyBeforeRouting.reason,
@@ -666,11 +694,16 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "free_tier_cost_guard_unavailable", message: "Inference is blocked because the global kill switch could not be verified." }, 503, origin);
   }
   const strictPolicy = resolveFreeTierPolicy(providerEnvironment, {
+    providers: configuredCascadeProviders,
     killSwitchEnabled: strictBudgetStatus.killSwitchEnabled,
   });
   if (!strictPolicy.allowed || strictPolicy.requiresBudgetReservation) {
     return jsonResponse({ error: strictPolicy.reason, model_calls: 0 }, 403, origin);
   }
+  let textDailyLimit;
+  try { textDailyLimit = await consumeFreeTierDailyLimit("text"); }
+  catch { return jsonResponse({ error: "free_tier_rate_limit_unavailable", model_calls: 0 }, 503, origin); }
+  if (!textDailyLimit.allowed) return jsonResponse({ error: "free_tier_daily_text_limit_reached", limit: 30, remaining: 0, reset_at: textDailyLimit.reset_at, model_calls: 0 }, 429, origin);
 
   // Cross-platform memory is opt-in per request. No recall or write unless the user explicitly consents.
   const memoryConsent = body.memory_consent === true;

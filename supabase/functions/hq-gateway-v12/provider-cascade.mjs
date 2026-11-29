@@ -19,10 +19,9 @@ const PROVIDERS = Object.freeze([
     model: "JX_NVIDIA_MODEL",
     endpoint: "https://integrate.api.nvidia.com/v1/chat/completions",
     allowedModels: Object.freeze([
-      "nvidia/nemotron-3-ultra-550b-a55b",
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     ]),
-    defaultModel: "nvidia/nemotron-3-ultra-550b-a55b",
+    defaultModel: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
   },
   {
     id: "openrouter",

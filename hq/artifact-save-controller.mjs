@@ -18,6 +18,7 @@ function status(message) {
 }
 function closeDialog() {
   approvalDialog?.remove();
+  document.querySelectorAll(".jx-artifact-approval").forEach(el => el.remove());
   approvalDialog = null;
 }
 function makeElement(tag, className, text) {
@@ -28,6 +29,7 @@ function makeElement(tag, className, text) {
 }
 function showApproval(proposal, artifact, sha256, cases) {
   closeDialog();
+  document.querySelectorAll(".jx-artifact-approval").forEach(el => el.remove());
   const dialog = makeElement("section", "jx-artifact-approval");
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
@@ -49,7 +51,7 @@ function showApproval(proposal, artifact, sha256, cases) {
   const cancel = makeElement("button", "btn ghost", "Annuler");
   cancel.type = "button";
   checkbox.addEventListener("change", () => { approve.disabled = !checkbox.checked || pending; });
-  cancel.addEventListener("click", () => { closeDialog(); status("Sauvegarde annulée · aucun artefact enregistré"); });
+  cancel.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); closeDialog(); status("Sauvegarde annulée · aucun artefact enregistré"); });
   approve.addEventListener("click", async () => {
     if (!checkbox.checked || pending) return;
     pending = true;
@@ -99,6 +101,8 @@ function showApproval(proposal, artifact, sha256, cases) {
   dialog.append(title, intro, list, checkboxLabel, actions);
   document.body.append(dialog);
   approvalDialog = dialog;
+  window.frameElement?.scrollIntoView?.({ block: "start", inline: "nearest" });
+  approvalDialog.scrollIntoView?.({ block: "center", inline: "nearest" });
   checkbox.focus();
 }
 
