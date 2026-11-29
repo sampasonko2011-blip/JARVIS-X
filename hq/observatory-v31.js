@@ -53,16 +53,25 @@ function attach(panel){
   if(e?.pointerId!==undefined)try{captureTarget?.releasePointerCapture?.(e.pointerId)}catch{}
   captureTarget=null;
  };
- const bind=(target,kind)=>{
-  target?.addEventListener('pointerdown',e=>{pointerMouseGuardUntil=Date.now()+400;begin(kind,e)});
-  target?.addEventListener('mousedown',e=>{if(Date.now()<pointerMouseGuardUntil)return;begin(kind,e)});
+ const kindForTarget=target=>{
+  const node=target?.closest?.('.v29-handle, .jx-v31-resize');
+  if(!node||!panel.contains(node))return null;
+  return node.classList.contains('jx-v31-resize')?'resize':'move';
  };
- bind(handle,'move');bind(resize,'resize');
- document.addEventListener('pointermove',move);
- document.addEventListener('pointerup',end);
- document.addEventListener('pointercancel',end);
- document.addEventListener('mousemove',e=>{if(Date.now()>=pointerMouseGuardUntil)move(e)});
- document.addEventListener('mouseup',e=>{if(Date.now()>=pointerMouseGuardUntil)end(e)});
+ // Delegate start events from document so late-created/replaced handles remain draggable.
+ document.addEventListener('pointerdown',e=>{
+  const kind=kindForTarget(e.target);if(!kind)return;
+  pointerMouseGuardUntil=Date.now()+400;begin(kind,e);
+ },true);
+ document.addEventListener('mousedown',e=>{
+  if(Date.now()<pointerMouseGuardUntil)return;
+  const kind=kindForTarget(e.target);if(kind)begin(kind,e);
+ },true);
+ document.addEventListener('pointermove',move,true);
+ document.addEventListener('pointerup',end,true);
+ document.addEventListener('pointercancel',end,true);
+ document.addEventListener('mousemove',e=>{if(Date.now()>=pointerMouseGuardUntil)move(e)},true);
+ document.addEventListener('mouseup',e=>{if(Date.now()>=pointerMouseGuardUntil)end(e)},true);
 }
 const host=document.querySelector('#v29-panels');if(!host)return;
 host.querySelectorAll('.v29-panel').forEach(attach);
