@@ -2,7 +2,7 @@
   "use strict";
   const params = new URLSearchParams(location.search);
   const requestedView = params.get("jx-embed");
-  const embeddedViews = Object.freeze({ pronote: "workspace", clicky: "clicky" });
+  const embeddedViews = Object.freeze({ pronote: "workspace", clicky: "clicky", images: "images", perception: "perception", forge: "forge", p5: "p5", sync: "sync", upgrades: "upgrades" });
 
   function initializeEmbeddedView() {
     const view = embeddedViews[requestedView];
