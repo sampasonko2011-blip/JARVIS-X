@@ -25,47 +25,10 @@ test('Interstellar v30 boots in Observatory and persists panel resize', async ({
   await expect(resize).toBeVisible();
   const handle = await resize.boundingBox();
   if (!handle) throw new Error('Governance resize handle has no layout box');
-  // TEMP JX31 diagnostic: capture the actual event path and persisted geometry.
-  await page.evaluate(() => {
-    window.__JX31_RESIZE_TRACE = [];
-    const describe = node => {
-      if (!(node instanceof Element)) return String(node?.nodeName || node);
-      return node.tagName.toLowerCase() +
-        (node.id ? '#' + node.id : '') +
-        (node.classList.length ? '.' + [...node.classList].join('.') : '') +
-        (node.dataset.type ? '[data-type="' + node.dataset.type + '"]' : '');
-    };
-    for (const type of ['pointerdown','pointermove','pointerup','pointercancel','mousedown','mousemove','mouseup']) {
-      document.addEventListener(type, event => {
-        const panel = event.target instanceof Element ? event.target.closest('.v29-panel') : null;
-        const dragging = document.querySelector('.v29-panel.jx-v31-dragging');
-        const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target];
-        const onHandle = path.some(node => node instanceof Element && node.matches('.jx-v31-resize,.v29-handle'));
-        if (!onHandle && !dragging) return;
-        window.__JX31_RESIZE_TRACE.push({
-          type, target: describe(event.target), path: path.slice(0,8).map(describe),
-          panelType: (panel || dragging)?.dataset.type || null,
-          panelClass: (panel || dragging)?.className || null,
-          panelRect: (panel || dragging)?.getBoundingClientRect().toJSON() || null,
-          pointerId: event.pointerId ?? null, button: event.button ?? null,
-          clientX: event.clientX, clientY: event.clientY,
-          geometry: localStorage.getItem('jarvis_x_v31_panel_geometry')
-        });
-      }, true);
-    }
-  });
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(handle.x + handle.width / 2 + 45, handle.y + handle.height / 2 + 30);
   await page.mouse.up();
-  console.log('JX31_RESIZE_DIAGNOSTIC ' + JSON.stringify(await page.evaluate(() => ({
-    trace: window.__JX31_RESIZE_TRACE,
-    stored: localStorage.getItem('jarvis_x_v31_panel_geometry'),
-    panel: (() => { const p=document.querySelector('.v29-panel[data-type="governance"]'); return p ? {
-      className:p.className, style:p.getAttribute('style'), rect:p.getBoundingClientRect().toJSON(),
-      resize:p.querySelector('.jx-v31-resize')?.getBoundingClientRect().toJSON()
-    } : null; })()
-  }))));
   await expect.poll(async () => page.evaluate(() => {
     const geometry = JSON.parse(localStorage.getItem('jarvis_x_v31_panel_geometry') || '{}');
     return geometry.governance?.width || 0;
