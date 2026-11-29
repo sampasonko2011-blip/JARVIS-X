@@ -85,12 +85,15 @@ const end=()=>{
  if(gesture.source==='pointer'){try{document.documentElement.releasePointerCapture?.(gesture.pointerId)}catch{}}
  gesture=null;
 };
-document.addEventListener('pointerdown',e=>{lastPointerAt=Date.now();begin('pointer',e)},true);
+document.addEventListener('pointerdown',e=>begin('pointer',e),true);
 document.addEventListener('pointermove',e=>move('pointer',e),true);
 document.addEventListener('pointerup',end,true);
 document.addEventListener('pointercancel',end,true);
-document.addEventListener('mousedown',e=>{if(Date.now()-lastPointerAt>500)begin('mouse',e)},true);
-document.addEventListener('mousemove',e=>{if(Date.now()-lastPointerAt>500)move('mouse',e)},true);
+// Chromium may emit compatibility mouse events as well as pointer events.
+// Accept mousemove as a fallback for an active pointer gesture; begin() and
+// end() are idempotent because they ignore events when a gesture is active/absent.
+document.addEventListener('mousedown',e=>begin('mouse',e),true);
+document.addEventListener('mousemove',e=>{if(gesture)move(gesture.source,e)},true);
 document.addEventListener('mouseup',end,true);
 window.JXObservatoryV31={version:31,active:true,storageKey:KEY};
 })();
