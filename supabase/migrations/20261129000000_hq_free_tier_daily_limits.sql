@@ -9,7 +9,7 @@ create table if not exists public.hq_free_tier_usage_daily (
 );
 alter table public.hq_free_tier_usage_daily enable row level security;
 revoke all on table public.hq_free_tier_usage_daily from public,anon,authenticated;
-grant all on table public.hq_free_tier_usage_daily to service_role;
+grant select, insert, update on table public.hq_free_tier_usage_daily to service_role;
 
 create or replace function public.consume_hq_free_tier_daily_limit(p_limit_key text)
 returns table(allowed boolean,limit_key text,request_limit integer,remaining integer,reset_at timestamptz)
