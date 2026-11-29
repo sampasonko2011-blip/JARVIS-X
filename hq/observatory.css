@@ -35,3 +35,6 @@
 .jx-session-badge[data-session-state="connected"]{border-color:#00f5d4;color:#9fffee}
 .jx-session-badge[data-session-state="unknown"]{border-color:#ffcf70;color:#ffcf70}
 @media(max-width:700px){.topline{align-items:flex-start;gap:10px;flex-wrap:wrap}.topline-actions{width:100%;justify-content:space-between;flex-wrap:wrap}.jx-session-badge{max-width:100%}}
+
+/* Keep the command/state controls above movable module panels. */
+.jx-command-bar{position:relative;z-index:12}
