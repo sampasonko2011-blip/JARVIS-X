@@ -167,7 +167,38 @@ test("Embedded Rich Chat Studio wires artifact save requests into the L3 approva
   });
   await expect(chat.locator('.jx-artifact-approval')).toBeVisible({ timeout: 10000 });
   await expect(chat.locator('.jx-artifact-approval')).toContainText('Approbation L3');
-  await chat.locator('.jx-artifact-approval button').filter({ hasText: 'Annuler' }).click({ force: true });
+  const cancel = chat.locator('.jx-artifact-approval button').filter({ hasText: 'Annuler' });
+  const iframeHost = page.locator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  const before = await cancel.evaluate(button => {
+    const r = button.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    const approval = document.querySelector('.jx-artifact-approval');
+    const state = { buttonRect: { x:r.x, y:r.y, width:r.width, height:r.height, top:r.top, bottom:r.bottom },
+      viewport: { width:innerWidth, height:innerHeight, scrollY },
+      hit: hit ? { tag:hit.tagName, id:hit.id, className:typeof hit.className === 'string' ? hit.className : '', text:(hit.textContent || '').trim().slice(0,80) } : null,
+      buttonIsHitOrChild: !!hit && (hit === button || button.contains(hit)),
+      approvalRect: approval ? (() => { const a=approval.getBoundingClientRect(); return {x:a.x,y:a.y,width:a.width,height:a.height,top:a.top,bottom:a.bottom}; })() : null };
+    window.__jxL3Diag = { removeCalls:0, clickCapture:0, clickBubble:0, removedMutations:0, addedMutations:0 };
+    const originalRemove = Element.prototype.remove;
+    Element.prototype.remove = function(...args) {
+      if (this.matches?.('.jx-artifact-approval')) window.__jxL3Diag.removeCalls++;
+      return originalRemove.apply(this,args);
+    };
+    document.addEventListener('click', e => { if (e.target === button || button.contains(e.target)) window.__jxL3Diag.clickCapture++; }, true);
+    button.addEventListener('click', () => window.__jxL3Diag.clickBubble++);
+    new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(n => { if (n.matches?.('.jx-artifact-approval')) window.__jxL3Diag.addedMutations++; }))).observe(document.body,{childList:true,subtree:true});
+    new MutationObserver(records => records.forEach(record => record.removedNodes.forEach(n => { if (n.matches?.('.jx-artifact-approval')) window.__jxL3Diag.removedMutations++; }))).observe(document.body,{childList:true,subtree:true});
+    return state;
+  });
+  const hostBox = await iframeHost.boundingBox();
+  console.log('JX_L3_CANCEL_DIAGNOSTIC', JSON.stringify({ before, iframeHostBox:hostBox }));
+  await cancel.click({ force: true });
+  await page.waitForTimeout(250);
+  const after = await chat.locator('body').evaluate(() => ({ ...window.__jxL3Diag,
+    approvalCount:document.querySelectorAll('.jx-artifact-approval').length,
+    approvalRects:[...document.querySelectorAll('.jx-artifact-approval')].map(el=>{const r=el.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,bottom:r.bottom};}) }));
+  console.log('JX_L3_CANCEL_DIAGNOSTIC_AFTER', JSON.stringify(after));
   await expect(chat.locator('.jx-artifact-approval')).toHaveCount(0);
 });
 
