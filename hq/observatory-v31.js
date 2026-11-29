@@ -50,12 +50,10 @@ const begin=(source,e)=>{
  if(gesture)return;
  const info=targetInfo(e);if(!info)return;
  const rect=info.panel.getBoundingClientRect();
- const embeddedFrames=[...info.panel.querySelectorAll('iframe')].map(frame=>({frame,pointerEvents:frame.style.pointerEvents}));
- gesture={...info,source,pointerId:e.pointerId,embeddedFrames,startX:e.clientX,startY:e.clientY,
+ gesture={...info,source,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
   initial:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}};
- // The chat iframe can become the hit-test target mid-drag. Temporarily make
- // embedded frames transparent to pointer hit-testing until the gesture ends.
- embeddedFrames.forEach(({frame})=>{frame.style.pointerEvents='none'});
+ // Disable hit-testing on every iframe while dragging, including nested chat frames.
+ document.documentElement.classList.add('jx-v31-drag-active');
  e.preventDefault();
  if(source==='pointer'&&Number.isInteger(e.pointerId)){try{document.documentElement.setPointerCapture(e.pointerId)}catch{}}
  info.panel.classList.add('jx-v31-dragging');
@@ -83,7 +81,7 @@ const end=()=>{
  const state=read();
  state[type]={left:Math.round(rect.left),top:Math.round(rect.top),width:Math.round(rect.width),height:Math.round(rect.height)};
  write(state);p.classList.remove('jx-v31-dragging');
- gesture.embeddedFrames?.forEach(({frame,pointerEvents})=>{if(frame.isConnected)frame.style.pointerEvents=pointerEvents});
+ document.documentElement.classList.remove('jx-v31-drag-active');
  if(gesture.source==='pointer'){try{document.documentElement.releasePointerCapture?.(gesture.pointerId)}catch{}}
  gesture=null;
 };
