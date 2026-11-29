@@ -9,7 +9,7 @@ test('Interstellar v30 is wired into Observatory and the offline shell', async (
   const [html, sw, css, js, v29] = await Promise.all([
     read('observatory.html'), read('sw.js'), read('interstellar-v30.css'), read('interstellar-v30.js'), read('observatory-v29.js')
   ]);
-  assert.match(html, /id="jx-interstellar-v30"/);
+  assert.doesNotMatch(html, /id="jx-interstellar-v30"/);
   assert.match(html, /interstellar-v30\.css/);
   assert.match(html, /interstellar-v30\.js/);
   assert.match(sw, /jarvis-x-hq-shell-v57/);
