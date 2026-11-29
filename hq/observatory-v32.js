@@ -25,51 +25,7 @@ if(boot){
 /* One canvas prism and one set of three canvas rings: retire the legacy DOM duplicates. */
 $('.astrolabe>.crystal')?.setAttribute('aria-hidden','true');
 $$('.astrolabe>.orbit').forEach(node=>node.setAttribute('aria-hidden','true'));
-/* Two persistent HUD panels are deliberately local profiles, not claims of connected agents. */
-function makePanel(type,side,title,kicker){
- let panel=host.querySelector('[data-type="'+type+'"]');if(panel)return panel;
- panel=document.createElement('article');panel.className='v29-panel jx-v32-side '+side;panel.dataset.type=type;
- const head=document.createElement('header'),grip=document.createElement('button'),name=document.createElement('strong');
- grip.type='button';grip.className='v29-handle';grip.textContent='✥ MOVE';name.textContent=title;
- head.append(grip,name);panel.append(head);
- const label=document.createElement('p');label.className='jx-v32-kicker';label.textContent=kicker;panel.append(label);
- const content=document.createElement('div');content.className='jx-v32-panel-content';panel.append(content);
- host.append(panel);return panel;
-}
-const left=makePanel('v32-neural','jx-v32-left','01 // NEURAL & AGENTS MATRIX','LOCAL REGISTRY · NOT A LIVE AGENT CONNECTION');
-const leftContent=left.querySelector('.jx-v32-panel-content');
-function renderAgents(){
- if(!leftContent)return;leftContent.replaceChildren();
- const agents=safeRead('jarvis_x_custom_agents',[]);
- if(!Array.isArray(agents)||!agents.length){const p=document.createElement('p');p.textContent='No local agent profiles yet. Create a profile from AGENTS IA.';leftContent.append(p);return}
- agents.slice(0,8).forEach((agent,index)=>{const row=document.createElement('div');row.className='jx-v32-agent-row';const name=document.createElement('strong'),meta=document.createElement('small');name.textContent=String(agent?.name||'Agent '+(index+1));meta.textContent=String(agent?.domain||'GENERAL')+' · LOCAL PROFILE';row.append(name,meta);leftContent.append(row)});
-}
-renderAgents();
-const right=makePanel('v32-command','jx-v32-right','02 // COMMAND & QUICK CHAT','LOCAL DRAFT · SEND IN LOCAL CHAT');
-const rightContent=right.querySelector('.jx-v32-panel-content');
-const quick=document.createElement('textarea');quick.rows=3;quick.maxLength=1200;quick.placeholder='Write a quick command or note…';quick.setAttribute('aria-label','Quick chat draft');
-const quickActions=document.createElement('div');quickActions.className='jx-v32-actions';
-const save=document.createElement('button');save.type='button';save.textContent='SAVE LOCAL DRAFT';
-const openChat=document.createElement('a');openChat.href='./local-chat.html';openChat.textContent='OPEN CHAT IA ↗';
-save.addEventListener('click',()=>{const value=quick.value.trim();if(!value)return;const items=safeRead('jarvis_x_v32_quick_drafts',[]);safeWrite('jarvis_x_v32_quick_drafts',[{text:value,at:Date.now()},...(Array.isArray(items)?items:[])].slice(0,20));quick.value='';status.textContent='Draft saved on this device.'});
-const status=document.createElement('p');status.className='jx-v32-status';status.setAttribute('role','status');status.textContent='Ready · no message sent';
-quickActions.append(save,openChat);rightContent.append(quick,quickActions,status);
-/* Focus timer: explicit 25/50 minute session; completion stops at zero. */
-const timer=document.createElement('section');timer.className='jx-v32-timer';
-const timerTitle=document.createElement('strong');timerTitle.textContent='DEEP WORK SESSION';
-const readout=document.createElement('output');readout.className='jx-v32-clock';readout.textContent='25:00';readout.setAttribute('aria-live','off');
-const timerControls=document.createElement('div');timerControls.className='jx-v32-actions';
-const start=document.createElement('button'),short=document.createElement('button'),long=document.createElement('button'),stop=document.createElement('button');
-start.type=short.type=long.type=stop.type='button';start.textContent='START';short.textContent='25 MIN';long.textContent='50 MIN';stop.textContent='STOP';
-timerControls.append(short,long,start,stop);timer.append(timerTitle,readout,timerControls);rightContent.append(timer);
-let remaining=1500,interval=0,deadline=0;
-const display=()=>{readout.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')};
-const halt=message=>{if(interval)window.clearInterval(interval);interval=0;start.disabled=false;if(message)status.textContent=message;display()};
-short.addEventListener('click',()=>{halt('25-minute session selected.');remaining=1500;display()});
-long.addEventListener('click',()=>{halt('50-minute session selected.');remaining=3000;display()});
-start.addEventListener('click',()=>{if(interval||remaining<=0)return;start.disabled=true;deadline=Date.now()+remaining*1000;status.textContent='Focus session running.';interval=window.setInterval(()=>{remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));display();if(remaining===0)halt('Session complete · timer stopped at 00:00.')},1000)});
-stop.addEventListener('click',()=>halt('Session stopped.'));
-display();window.addEventListener('pagehide',()=>halt(''));
+/* The unified workspace owns the center. Keep .v29-panel as the shared module contract for LOCK IN. */
 /* Dock: retain existing forge buttons and add reliable touch targets for all requested destinations. */
 const entries=[
  ['FOOT PRO','foot-pro'],['RESET HUD','reset']
