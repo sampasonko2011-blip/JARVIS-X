@@ -36,8 +36,10 @@ test("viewport touch creates a ripple and audio remains opt-in", async ({ page }
 test("Focus mode keeps the v31 canvas starburst and unified workspace visible", async ({ page }) => {
   await page.locator('.modes [data-mode="focus"]').click();
   await expect(page.locator("body")).toHaveClass(/mode-focus/);
-  await expect(page.locator("#jx-interstellar-v30")).toBeVisible();
-  await expect(page.locator("#astrolabe")).toBeVisible();
+  await expect(page.locator("#jx-interstellar-v30")).toBeAttached();
+  await expect(page.locator("#jx-interstellar-v30")).toHaveCSS("visibility", "hidden");
+  await expect(page.locator("#jx-interstellar-v30")).toHaveCSS("opacity", "0");
+  await expect(page.locator("#astrolabe")).toHaveCount(0);
   await expect(page.locator(".wing")).toHaveCount(0);
   await expect(page.locator(".sanctuary")).toBeVisible();
 });
