@@ -22,7 +22,7 @@
 
 /* v31 unified tactile HUD */
 .v29-panels{position:relative;z-index:120!important;pointer-events:none;min-height:1px}
-.v29-panel.jx-v31-positioned{position:fixed!important;left:4vw;top:180px;width:min(340px,90vw);height:auto;max-width:94vw;z-index:130!important;touch-action:auto;clip-path:none!important}
+.v29-panel.jx-v31-positioned{position:fixed!important;left:4vw;top:auto;width:min(340px,90vw);height:auto;max-width:94vw;z-index:130!important;touch-action:auto;clip-path:none!important}
 .v29-panel .v29-handle{touch-action:none!important;cursor:grab!important}
 .v29-panel .jx-v31-resize{position:absolute;right:4px;bottom:4px;width:40px;height:40px;z-index:12;touch-action:none;background:#041323;color:#48f5e4;border:1px solid #48f5e4}
 .dock{z-index:200!important;pointer-events:auto!important}.dock button,.dock a{z-index:201!important;pointer-events:auto!important;touch-action:manipulation;min-height:42px}
@@ -30,3 +30,25 @@
 /* Prevent embedded chat frames from swallowing document-level drag events. */
 html.jx-v31-drag-active iframe{pointer-events:none!important}
 
+
+
+/* Unified Spatial Observatory workspace: preserve .v29-panel for LOCK IN while retiring floating v32 HUDs. */
+.jx-spatial-observatory .cockpit{display:block!important;max-width:100%!important;margin:0 auto 110px!important;padding:0 clamp(12px,3vw,36px)!important}
+.jx-spatial-observatory .sanctuary{width:min(100%,1440px);margin:0 auto;text-align:left}
+.jx-spatial-observatory .core-label{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.jx-spatial-observatory .hero-title{text-align:center;margin:16px 0 8px}
+.jx-spatial-observatory .hero-copy{text-align:center;max-width:760px;margin:0 auto 24px}
+.jx-workspace-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}
+.jx-workspace-grid button{display:grid;gap:7px;min-width:0;min-height:112px;padding:16px;text-align:left;background:linear-gradient(145deg,#0b1d34ed,#060d1cf5);border:1px solid #48f5e455;border-radius:12px;color:#eaffff;touch-action:manipulation}
+.jx-workspace-grid button:active{border-color:#ffc86b}
+.jx-workspace-grid b{font:10px ui-monospace,monospace;color:#ffc86b}
+.jx-workspace-grid strong{font:600 12px ui-monospace,monospace;letter-spacing:.05em}
+.jx-workspace-grid small{font:10px ui-monospace,monospace;color:#9bb7c7;line-height:1.45}
+.jx-spatial-observatory .v29-panels{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px;max-width:1440px;margin:0 auto 120px;padding:0 clamp(12px,3vw,36px)!important;pointer-events:auto!important}
+.jx-spatial-observatory .v29-panel.jx-v31-positioned{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:320px;margin:0!important;transform:none!important}
+.jx-spatial-observatory .v29-panel .v29-chat-frame,.jx-spatial-observatory .v29-panel .v29-native-workspace-frame{display:block;width:100%;height:min(72svh,820px);min-height:560px;border:1px solid #48f5e444;border-radius:10px;background:#050b16}
+.jx-spatial-observatory .v29-panel .v29-panel-body{min-width:0}
+.jx-spatial-observatory .v29-panel .jx-v31-resize,.jx-spatial-observatory .v29-panel .v30-resize{display:none!important}
+.jx-spatial-observatory .dock{left:10px!important;right:10px!important;bottom:max(8px,env(safe-area-inset-bottom))!important;transform:none!important;max-width:none!important;justify-content:flex-start!important;border-radius:14px!important;overflow-x:auto!important}
+@media(max-width:900px){.jx-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jx-spatial-observatory .v29-panel .v29-chat-frame,.jx-spatial-observatory .v29-panel .v29-native-workspace-frame{height:68svh;min-height:460px}}
+@media(max-width:420px){.jx-workspace-grid{gap:8px}.jx-workspace-grid button{padding:12px;min-height:100px}.jx-workspace-grid strong{font-size:10px}.jx-workspace-grid small{font-size:9px}}
