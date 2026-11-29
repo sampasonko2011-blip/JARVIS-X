@@ -30,7 +30,8 @@ function attach(panel){
   panel.style.setProperty('height',g.height+'px','important');
   panel.style.setProperty('transform','none','important');
  };
- if(!isV32||saved.left!==undefined||saved.top!==undefined||saved.width!==undefined||saved.height!==undefined)apply(geometry);
+ const hasSavedGeometry=saved.left!==undefined||saved.top!==undefined||saved.width!==undefined||saved.height!==undefined;
+ if(hasSavedGeometry){panel.classList.add('jx-v31-manual-geometry');apply(geometry);}
  const handle=panel.querySelector('.v29-handle');
  if(handle){handle.textContent='✥ MOVE';handle.setAttribute('aria-label','Move '+type+' panel');}
  if(!panel.querySelector(':scope > .jx-v31-resize')){
