@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 'feature/**', 'feat/**']
+    branches: [main, 'feature/**', 'feat/**', 'fix/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -59,6 +59,7 @@ jobs:
       - name: Validate Observatory v32 scripts
         run: |
           node --check hq/observatory.js
+          node --check hq/observatory-auth.js
           node --check hq/observatory-v31.js
           node --check hq/observatory-v32.js
           node --check hq/interstellar-v30.js
