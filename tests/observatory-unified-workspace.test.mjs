@@ -14,11 +14,17 @@ test("Spatial Observatory uses a single responsive workspace and preserves the L
     read("../hq/v54-observatory.js")
   ]);
   assert.match(html, /<title>JARVIS-X \/\/ Spatial Observatory<\/title>/);
-  assert.doesNotMatch(html, /id="astrolabe"|NEURAL CONSTELLATION \/\/ VISUAL CORE/);\n  assert.match(html, /v54-observatory\\.js/);
+  assert.doesNotMatch(html, /id="astrolabe"|NEURAL CONSTELLATION \/\/ VISUAL CORE/);
+  assert.match(html, /v54-observatory\\.js/);
   assert.match(html, /id="v29-panels" class="v29-panels"/);
   assert.match(panels, /el\('article','v29-panel'\)/);
   assert.match(lockIn, /#v29-panels \.v29-panel/);
-  assert.doesNotMatch(v32, /01 \/\/ NEURAL & AGENTS MATRIX|02 \/\/ COMMAND & QUICK CHAT|function makePanel\(/);\n  assert.match(v32, /function pulse40\\(/);\n  assert.match(v54, /jx54-diagnostics/);\n  assert.match(v54, /jx54-cloud/);\n  assert.doesNotMatch(v54, /NEURAL CONSTELLATION \/\/ VISUAL CORE|jx-v54-orb/);\n  assert.match(html, /id="jx-interstellar-v30"/);
+  assert.doesNotMatch(v32, /01 \/\/ NEURAL & AGENTS MATRIX|02 \/\/ COMMAND & QUICK CHAT|function makePanel\(/);
+  assert.match(v32, /function pulse40\\(/);
+  assert.match(v54, /jx54-diagnostics/);
+  assert.match(v54, /jx54-cloud/);
+  assert.doesNotMatch(v54, /NEURAL CONSTELLATION \/\/ VISUAL CORE|jx-v54-orb/);
+  assert.match(html, /id="jx-interstellar-v30"/);
   assert.doesNotMatch(css, /\.v29-panel\.jx-v31-positioned\s*\{[^}]*top:\s*180px/s);
   assert.match(css, /\.jx-workspace-grid\s*\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/s);
   assert.match(css, /@media\(max-width:900px\)\{\.jx-workspace-grid\s*\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
