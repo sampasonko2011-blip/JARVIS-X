@@ -189,7 +189,7 @@ test("cached HQ page remains navigable when the browser goes offline", async ({ 
   await context.setOffline(true);
   try {
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.locator("body")).toContainText("JARVIS-X HQ");
+    await expect(page.locator("body")).toContainText("AXION HQ");
     await page.locator('.side .nav [data-view="memory"]').click();
     await expect(page.locator("#view-memory")).toBeVisible();
   } finally {
@@ -408,36 +408,36 @@ test("direct chat stays disabled when the authenticated gateway is unavailable",
   await page.locator('.side .nav [data-view="chat"]').click();
   await expect(page.locator("#view-chat")).toBeVisible();
   await expect(page.locator("#chat-send")).toBeDisabled();
-  await page.locator("#chat-compose").fill("Hello JARVIS-X");
+  await page.locator("#chat-compose").fill("Hello AXION");
   await page.locator("#chat-check-gateway").click();
   await expect(page.locator("#chat-connection-tag")).toHaveText("GATEWAY NOT VERIFIED");
   await expect(page.locator("#chat-gateway-status")).toContainText("Nothing was sent");
   await expect(page.locator("#chat-send")).toBeDisabled();
-  await expect(page.locator("#chat-thread")).not.toContainText("Hello JARVIS-X");
+  await expect(page.locator("#chat-thread")).not.toContainText("Hello AXION");
 });
 
 test("direct chat sends a message and displays a reply only after a verified gateway response", async ({ page }) => {
-  await installGatewayFetchMock(page, { health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "JARVIS-X", executiveModel: "single-executive-core", executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true, dailyLimitUsd: 10 }, chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } }, chat: { status: 200, body: { output: "Verified gateway reply", executiveIdentity: "JARVIS-X", executiveModel: "single-executive-core", executive_identity: "JARVIS-X", executive_runtime: {model:"openai-model"}, model_calls: 1 } } });
+  await installGatewayFetchMock(page, { health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "AXION", executiveModel: "single-executive-core", executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true, dailyLimitUsd: 10 }, chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } }, chat: { status: 200, body: { output: "Verified gateway reply", executiveIdentity: "AXION", executiveModel: "single-executive-core", executive_identity: "AXION", executive_runtime: {model:"openai-model"}, model_calls: 1 } } });
   await page.evaluate(() => sessionStorage.setItem("jx-auth-session", JSON.stringify({ access_token: "fixture-access-token", refresh_token: "fixture-refresh-token", expires_at: Math.floor(Date.now()/1000)+3600 })));
   await page.locator('.side .nav [data-view="chat"]').click();
   await page.locator("#chat-check-gateway").click();
   await expect(page.locator("#chat-send")).toBeEnabled();
   await page.locator("#chat-memory-consent").uncheck();
   await page.locator("#chat-live-consent").check();
-  await page.locator("#chat-compose").fill("Hello JARVIS-X");
+  await page.locator("#chat-compose").fill("Hello AXION");
   await page.locator("#chat-send").click();
-  await expect(page.locator("#chat-thread")).toContainText("Hello JARVIS-X");
+  await expect(page.locator("#chat-thread")).toContainText("Hello AXION");
   await expect(page.locator("#chat-thread")).toContainText("Verified gateway reply");
-  await expect(page.locator("#chat-thread")).toContainText("JARVIS-X");
+  await expect(page.locator("#chat-thread")).toContainText("AXION");
   const request = await page.evaluate(() => window.__jxLastGatewayChatRequest);
-  expect(request.task).toBe("Hello JARVIS-X");
+  expect(request.task).toBe("Hello AXION");
   expect(request.memory_consent).toBe(false);
 });
 
 test("zero-model mock chat works with the live budget disabled and is labelled as non-AI", async ({ page }) => {
   await installGatewayFetchMock(page, {
-    health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "JARVIS-X", executiveModel: "single-executive-core", executiveRuntimeConfigured: false, budgetGuard: { enabled: false, killSwitchEnabled: false, requestReservationConfigured: false, dailyLimitUsd: 10 }, chatEnabled: false, mockModeEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } },
-    chat: { status: 200, body: { ok: true, mock: true, executive_identity: "JARVIS-X", executive_runtime: {model:"mock-fixture"}, execution_mode: "mock-executive-placeholder", mock: true, model_calls: 0, execution_receipt: { mode: "mock-fixture", modelCalls: 0 }, output: "JARVIS-X MOCK MODE — no real AI inference was performed.", memory: { provider: "xmemo", read_status: "not_consented", write_status: "not_consented" } } }
+    health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "AXION", executiveModel: "single-executive-core", executiveRuntimeConfigured: false, budgetGuard: { enabled: false, killSwitchEnabled: false, requestReservationConfigured: false, dailyLimitUsd: 10 }, chatEnabled: false, mockModeEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } },
+    chat: { status: 200, body: { ok: true, mock: true, executive_identity: "AXION", executive_runtime: {model:"mock-fixture"}, execution_mode: "mock-executive-placeholder", mock: true, model_calls: 0, execution_receipt: { mode: "mock-fixture", modelCalls: 0 }, output: "AXION MOCK MODE — no real AI inference was performed.", memory: { provider: "xmemo", read_status: "not_consented", write_status: "not_consented" } } }
   });
   await page.evaluate(() => sessionStorage.setItem("jx-auth-session", JSON.stringify({ access_token: "fixture-access-token", refresh_token: "fixture-refresh-token", expires_at: Math.floor(Date.now()/1000)+3600 })));
   await page.locator('.side .nav [data-view="chat"]').click();
@@ -460,7 +460,7 @@ test("zero-model mock chat works with the live budget disabled and is labelled a
 
 test("cross-platform memory is sent only when explicitly enabled for the message", async ({ page }) => {
   await installGatewayFetchMock(page, {
-    health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "JARVIS-X", executiveModel: "single-executive-core", executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true, dailyLimitUsd: 10 }, chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } },
+    health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "AXION", executiveModel: "single-executive-core", executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true, dailyLimitUsd: 10 }, chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } },
     chat: { status: 200, body: { output: "Consent-enabled reply", provider: "jarvis-x-cognitive-kernel", executive_runtime: {model:"openai-model"}, model_calls: 1 } },
   });
   await page.evaluate(() => sessionStorage.setItem("jx-auth-session", JSON.stringify({ access_token: "fixture-access-token", refresh_token: "fixture-refresh-token", expires_at: Math.floor(Date.now()/1000)+3600 })));
@@ -479,7 +479,7 @@ test("cross-platform memory is sent only when explicitly enabled for the message
 
 test("cross-platform memory preference persists across messages and can be disabled", async ({ page }) => {
   await installGatewayFetchMock(page, {
-    health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "JARVIS-X", executiveModel: "single-executive-core", executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true, dailyLimitUsd: 10 }, chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } },
+    health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "AXION", executiveModel: "single-executive-core", executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true, dailyLimitUsd: 10 }, chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } },
     chat: { status: 200, body: { ok: true, output: "Reply", provider: "jarvis-x-cognitive-kernel", executive_runtime: {model:"openai-model"}, model_calls: 1, memory: { read_status: "recalled", write_status: "stored" } } },
   });
   await page.evaluate(() => sessionStorage.setItem("jx-auth-session", JSON.stringify({ access_token: "fixture-access-token", refresh_token: "fixture-refresh-token", expires_at: Math.floor(Date.now()/1000)+3600 })));
@@ -552,10 +552,10 @@ test("image studio builds a local prompt and never claims an image was generated
   await expect(page.locator("#view-images")).toContainText("FREE-PLAN GATED");
 });
 
-test("HQ presents JARVIS-X as one executive identity, not separate model roles", async ({ page }) => {
+test("HQ presents AXION as one executive identity, not separate model roles", async ({ page }) => {
   await page.locator('.side .nav [data-view="console"]').click();
   await expect(page.locator("#view-console")).toContainText("One assistant identity");
-  await expect(page.locator("#view-console")).toContainText("JARVIS-X is one coherent executive identity");
+  await expect(page.locator("#view-console")).toContainText("AXION is one coherent executive identity");
   await expect(page.locator("#view-console")).toContainText("Planning, challenge, and synthesis are internal passes of that same identity");
   await expect(page.locator("#council-build")).toHaveCount(0);
   await expect(page.locator("#council-lead")).toHaveCount(0);
@@ -753,8 +753,8 @@ test("combined PRONOTE and football imports emit a workload snapshot and adapt c
   await page.locator('[data-jx-user-state="stressed"]').click();
   await expect.poll(() => page.evaluate(() => window.JXRichChatStudio?.getPromptContext?.().mode)).toBe("calm-stepwise");
   await installGatewayFetchMock(page, {
-    health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "JARVIS-X", executiveModel: "single-executive-core", executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true, dailyLimitUsd: 10 }, chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } },
-    chat: { status: 200, body: { output: "Adapted gateway reply", executive_identity: "JARVIS-X", executive_runtime: { model: "fixture-model" }, model_calls: 1 } }
+    health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "AXION", executiveModel: "single-executive-core", executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true, dailyLimitUsd: 10 }, chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } },
+    chat: { status: 200, body: { output: "Adapted gateway reply", executive_identity: "AXION", executive_runtime: { model: "fixture-model" }, model_calls: 1 } }
   });
   await page.evaluate(() => sessionStorage.setItem("jx-auth-session", JSON.stringify({ access_token: "fixture-access-token", refresh_token: "fixture-refresh-token", expires_at: Math.floor(Date.now()/1000)+3600 })));
   await page.locator('.side .nav [data-view="chat"]').click();

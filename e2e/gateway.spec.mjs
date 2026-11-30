@@ -124,7 +124,7 @@ test("direct chat health check times out and remains fail-closed", async ({ page
 test("direct live chat requires explicit per-turn Cloud consent", async ({ page }) => {
   await installGatewayFetchMock(page, { health: { status: 200, body: {
     ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel",
-    executiveIdentity: "JARVIS-X", executiveModel: "fixture-model",
+    executiveIdentity: "AXION", executiveModel: "fixture-model",
     executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true },
     chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed"
   } }, chat: { status: 503, body: { error: "fixture_must_not_be_called" } } });
@@ -143,7 +143,7 @@ test("direct live chat requires explicit per-turn Cloud consent", async ({ page 
 });
 
 test("direct chat send fails safely when provider is unavailable", async ({ page }) => {
-  await installGatewayFetchMock(page, { health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "JARVIS-X", executiveModel: "single-executive-core", executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true, dailyLimitUsd: 10 }, chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } }, chat: { status: 503, body: { error: "executive_runtime_not_configured" } } });
+  await installGatewayFetchMock(page, { health: { status: 200, body: { ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel", executiveIdentity: "AXION", executiveModel: "single-executive-core", executiveRuntimeConfigured: true, budgetGuard: { enabled: true, killSwitchEnabled: false, requestReservationConfigured: true, dailyLimitUsd: 10 }, chatEnabled: true, auth: "verified-supabase-session", rateLimits: "database-backed" } }, chat: { status: 503, body: { error: "executive_runtime_not_configured" } } });
   await page.evaluate(() => sessionStorage.setItem("jx-auth-session", JSON.stringify({ access_token: "fixture-access-token", refresh_token: "fixture-refresh-token", expires_at: Math.floor(Date.now()/1000)+3600 })));
   await page.locator('.side .nav [data-view="chat"]').click();
   await page.locator("#chat-check-gateway").click();
@@ -171,12 +171,12 @@ test("Rich Chat Studio is mounted in HQ and distinguishes the zero-model mock ro
   await installGatewayFetchMock(page, {
     health: { status: 200, body: {
       ok: true, service: "jarvis-x-gateway", mode: "single-core-cognitive-kernel",
-      executiveIdentity: "JARVIS-X", executiveModel: "mock-fixture",
+      executiveIdentity: "AXION", executiveModel: "mock-fixture",
       executiveRuntimeConfigured: false, mockModeEnabled: true,
       budgetGuard: { enabled: false, killSwitchEnabled: true },
       chatEnabled: false, auth: "verified-supabase-session"
     } },
-    chat: { status: 200, body: { mock: true, model_calls: 0, executive_identity: "JARVIS-X", output: "Fixture reply" } }
+    chat: { status: 200, body: { mock: true, model_calls: 0, executive_identity: "AXION", output: "Fixture reply" } }
   });
   await page.evaluate(() => sessionStorage.setItem("jx-auth-session", JSON.stringify({
     access_token: "fixture-access-token", refresh_token: "fixture-refresh-token",
