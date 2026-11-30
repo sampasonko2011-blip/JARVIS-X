@@ -143,6 +143,18 @@ window.addEventListener("jx:artifact-save-request", async event => {
     status("Sauvegarde bloquée · " + String(error?.message || error));
   }
 });
+// Capture cancellation at the window boundary before nested shell handlers.
+window.addEventListener("click", event => {
+  const path = event.composedPath();
+  const dialog = path.find(node => node instanceof Element && node.matches(".jx-artifact-approval"));
+  const button = path.find(node => node instanceof HTMLButtonElement);
+  if (!dialog || !button || !/^(annuler|cancel)$/i.test(button.textContent.trim())) return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeDialog();
+  status("Sauvegarde annulée · aucun artefact enregistré");
+}, true);
+
 window.addEventListener("keydown", event => {
   if (event.key === "Escape" && approvalDialog && !pending) closeDialog();
 });
