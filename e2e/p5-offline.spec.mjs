@@ -170,3 +170,44 @@ test("P5 refuses to regenerate a missing encryption key while preserving ciphert
   expect(preserved[0]).toHaveProperty("payloadCiphertext");
   expect(preserved[0]).not.toHaveProperty("payload");
 });
+
+
+test("AXION root identity is read back from encrypted local P5 without an XMemo write", async ({ page }) => {
+  const remoteWrites = [];
+  page.on("request", request => {
+    if (request.url().includes("/memory/xmemo/remember")) remoteWrites.push(request.url());
+  });
+  await page.goto("/index.html");
+  await page.getByRole("button", { name: /Offline & evolution/i }).click();
+  await expect(page.locator("#p5-axion-identity-verify")).toBeVisible();
+  await page.locator("#p5-axion-identity-verify").click();
+  await expect(page.locator("#p5-axion-identity-status")).toContainText("VALIDATED");
+  await expect(page.locator("#p5-message")).toContainText("XMemo remote sync was NOT performed");
+  const record = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("jarvis-x-p5", 3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction(["outbox", "crypto_keys"], "readonly");
+    const rowsRequest = tx.objectStore("outbox").getAll();
+    const keyRequest = tx.objectStore("crypto_keys").get("payload-aes-gcm-v1");
+    const [rows, keyRow] = await Promise.all([
+      new Promise((resolve, reject) => { rowsRequest.onsuccess = () => resolve(rowsRequest.result); rowsRequest.onerror = () => reject(rowsRequest.error); }),
+      new Promise((resolve, reject) => { keyRequest.onsuccess = () => resolve(keyRequest.result); keyRequest.onerror = () => reject(keyRequest.error); })
+    ]);
+    const row = rows.find(item => item.type === "system.identity" && item.idempotencyKey === "jx-local:axion.root.v1");
+    if (!row || !keyRow?.key) throw new Error("AXION_P5_RECORD_OR_KEY_MISSING");
+    const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(row.payloadIv) }, keyRow.key, row.payloadCiphertext);
+    const payload = JSON.parse(new TextDecoder().decode(plaintext));
+    db.close();
+    return { status: row.status, encrypted: Boolean(row.payloadCiphertext && row.payloadIv) && !Object.hasOwn(row, "payload"), payload };
+  });
+  expect(record.status).toBe("local_only");
+  expect(record.encrypted).toBe(true);
+  expect(record.payload).toEqual({
+    key: "axion.root.v1",
+    value: { schema: "axion.identity.v1", name: "AXION", role: "unified cognitive system and personal cockpit", immutable: true }
+  });
+  expect(remoteWrites).toEqual([]);
+});
