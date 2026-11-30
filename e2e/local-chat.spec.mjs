@@ -148,8 +148,9 @@ test("v42 keeps strict CSP and has no inline style or event-handler attributes",
 });
 
 
-test("v42 preserves quick prompts and voice controls in the bottom dock", async ({ page }) => {
+test("v42 preserves quick prompts and voice controls across the dock and Réglages IA", async ({ page }) => {
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(page.locator("#voice-dictation")).toBeVisible();
   await expect(page.locator("#send-message")).toBeVisible();
   await page.getByRole("button", { name: /PLAN-FOOT/ }).click();
@@ -382,6 +383,8 @@ test("v50 inline email login authenticates a mocked session, checks HQ health, a
   await page.locator("#send-message").click();
   await expect(page.locator("#transcript")).toContainText("Mocked HQ v12 cloud reply");
   expect(cloudMessageSent).toBe(true);
+  await expect(page.locator("#jx46-cloud-consent")).not.toBeChecked();
+  await expect(page.locator("#send-message")).toBeDisabled();
   await expect(page.locator("#runtime-status")).toHaveText("NOT LOADED");
 });
 
@@ -580,6 +583,7 @@ test("Tap & Ask prepares a prompt from selected transcript text without auto-sen
 
 test("Rich Chat Studio renders generated HTML only inside an opaque-origin no-network sandbox", async ({ page }) => {
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("jx:artifact-render", { detail: {
     title: "Mini-app de démonstration",
     html: "<main id='demo'>Sandbox prêt</main><script>document.querySelector('#demo').textContent='JavaScript isolé actif';</script>"

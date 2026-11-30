@@ -229,11 +229,10 @@ test("service worker precaches native Observatory modules and STOP controllers",
   await installPromise;
   const cached = lifecycleCalls.filter(call => call[0] === "add").map(call => call[1]);
   for (const asset of [
-    "./lock-in.mjs",
-    "./pronote-ipad-bridge.js",
-    "./clicky-panel.mjs",
-    "./workspace-calendar.js",
-    "./observatory-embed.js",
-    "./observatory-embed.css"
+    "./lock-in.mjs", "./pronote-ipad-bridge.js", "./clicky-panel.mjs", "./workspace-calendar.js",
+    "./observatory-embed.js", "./observatory-embed.css", "./observatory.html", "./observatory-auth.js",
+    "./observatory-v29.js", "./local-chat.html", "./local-chat-v42.js", "./local-chat-engine.js",
+    "./rich-chat-studio.mjs", "./rich-chat-studio.css", "./v46-apex.js?v=53", "./v46-apex.css?v=54"
   ]) assert.ok(cached.includes(asset), asset + " must be precached");
+  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v67/);
 });

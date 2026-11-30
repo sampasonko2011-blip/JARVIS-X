@@ -22,6 +22,7 @@ test("v46 cloud-first send works without loading a local WebLLM model", async ({
     }) });
   });
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(page.locator("#runtime-status")).toHaveText("NOT LOADED");
   await page.locator("#jx46-cloud-consent").check();
   await page.locator("#message").fill("Calcule 12 * 17 et explique la vérification.");
@@ -30,6 +31,8 @@ test("v46 cloud-first send works without loading a local WebLLM model", async ({
   expect(payload.task).toContain("Tu es JARVIS-X");
   expect(payload.task).toContain("CURRENT USER REQUEST");
   expect(payload.mode).toBe("live");
+  expect(payload.liveConsent).toBe(true);
+  await expect(page.locator("#jx46-cloud-consent")).not.toBeChecked();
   expect(payload.executive_identity).toBe("jarvis-x");
   expect(payload.orchestration_mode).toBe("support");
   expect(payload.memory_consent).toBe(false);
@@ -54,6 +57,7 @@ test("v46 respects the HQ v12 live-inference release lock without sending a mode
     await route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "live_inference_disabled", model_calls: 0 }) });
   });
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await page.locator("#jx46-cloud-consent").check();
   await expect(page.locator("#jx46-provider")).toContainText("LIVE LOCKED");
   await expect(page.locator("#send-message")).toBeDisabled();
@@ -77,6 +81,7 @@ test("v46 exposes explicit AUDIO and LIVE controls with opt-in microphone start"
     };
   });
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   const audio = page.getByRole("button", { name: /AUDIO OFF/ });
   const live = page.locator("#jx46-live");
   await expect(audio).toBeVisible();
@@ -124,6 +129,7 @@ test("v46 AUDIO uses browser speech only and makes no server TTS request", async
     await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "unexpected_server_tts" }) });
   });
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   const clientSource = await (await page.request.get("/v46-apex.js")).text();
   expect(clientSource).not.toMatch(/HF_API_KEY|TOGETHER_API_KEY|ELEVENLABS_API_KEY/);
   await page.locator("#jx46-audio").click();
@@ -141,6 +147,7 @@ test("v46 AUDIO uses browser speech only and makes no server TTS request", async
 
 test("v49 identifies the APEX panel as JARVIS-X rather than V46", async ({ page }) => {
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(page.locator(".jx46-head strong")).toHaveText("JARVIS-X APEX ROUTING");
   const source = await (await page.request.get("/v46-apex.js")).text();
   expect(source).not.toContain("V46 APEX ROUTING");
@@ -151,6 +158,7 @@ test("v52 inline login fields remain visible in compact iPad and phone viewports
   for (const viewport of [{ width: 820, height: 1180 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
     const login = page.locator("#jx46-login");
     await expect(login).toBeVisible();
     await expect(page.locator("#jx46-email")).toBeVisible();
