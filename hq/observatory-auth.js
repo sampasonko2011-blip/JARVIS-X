@@ -20,18 +20,18 @@
   }
   async function refresh(){
     const session=readSession();
-    if(!session){show("SE CONNECTER","signed-out","Open the existing HQ sign-in drawer.");return;}
+    if(!session){show("STANDBY · SIGN IN REQUIRED","signed-out","Open the existing HQ sign-in drawer.");return;}
     show("SESSION : VÉRIFICATION…","checking","Verifying the existing HQ tab session.");
     try{
       const response=await fetch(AUTH_URL+"/auth/v1/user",{method:"GET",cache:"no-store",
         headers:{apikey:PUBLISHABLE_KEY,Authorization:"Bearer "+session.access_token},signal:AbortSignal.timeout(5000)});
-      if(!response.ok){show("SE CONNECTER","signed-out","The saved HQ session is not accepted. Open HQ to refresh or sign in.");return;}
+      if(!response.ok){show("STANDBY · SIGN IN REQUIRED","signed-out","The saved HQ session is not accepted. Open HQ to refresh or sign in.");return;}
       const user=await response.json();
-      if(!user||typeof user.id!=="string"||user.is_anonymous===true){show("SE CONNECTER","signed-out","Supabase Auth did not return a verified user.");return;}
+      if(!user||typeof user.id!=="string"||user.is_anonymous===true){show("STANDBY · SIGN IN REQUIRED","signed-out","Supabase Auth did not return a verified user.");return;}
       show("SESSION : CONNECTÉ · "+maskEmail(user.email),"connected","Authenticated by Supabase Auth using the existing HQ session in this browser tab.");
     }catch{show("SESSION : ÉTAT INDISPONIBLE","unknown","Session verification failed; no connected state is claimed.");}
   }
-  badge.addEventListener("click",()=>{location.href="./index.html?jx-auth=1";});
+  badge.addEventListener("click",()=>{location.href="./hq/index.html?jx-auth=1";});
   window.addEventListener("jx:auth-session-state",refresh);
   window.addEventListener("focus",refresh);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});

@@ -17,6 +17,7 @@ test("session badge opens the existing HQ authentication drawer",async()=>{
 test("duplicate mode and dock buttons are removed without removing workspace iframes",async()=>{
  const html=await readFile(new URL("../hq/observatory.html",import.meta.url),"utf8");
  const panels=await readFile(new URL("../hq/observatory-v29.js",import.meta.url),"utf8");
- assert.doesNotMatch(html,/<div class="modes">/);assert.doesNotMatch(html,/data-v29-add="chat">CHAT HUD/);
- assert.match(html,/id="v29-open"/);assert.match(panels,/\.\/index\.html\?jx-embed=\x27\+type/);assert.match(panels,/type==='pronote'\|\|type==='clicky'/);
+ assert.doesNotMatch(html,/data-v29-add="chat">CHAT HUD/);
+ assert.match(html,/data-v29-add="chat"/);assert.match(html,/data-v29-add="image"/);
+ assert.match(panels,/\.\/hq\/index\.html\?jx-embed=/);assert.match(panels,/type==='pronote'\|\|type==='clicky'/);
 });

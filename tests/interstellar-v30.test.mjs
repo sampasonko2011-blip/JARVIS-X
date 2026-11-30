@@ -10,7 +10,7 @@ test('Interstellar v30 is wired into Observatory and the offline shell', async (
     read('observatory.html'), read('sw.js'), read('interstellar-v30.css'), read('interstellar-v30.js'), read('observatory-v29.js')
   ]);
   assert.match(html, /id="jx-interstellar-v30"/);
-  assert.match(html, /interstellar-v30\.css/);
+  assert.ok((await read('observatory.css')).includes('#jx-interstellar-v30{visibility:hidden!important;opacity:0!important;}'));
   assert.match(html, /interstellar-v30\.js/);
   assert.match(sw, /jarvis-x-hq-shell-v57/);
   assert.match(sw, /\.\/interstellar-v30\.css/);

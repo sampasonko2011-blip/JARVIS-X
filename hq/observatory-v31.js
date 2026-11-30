@@ -3,6 +3,8 @@ const KEY='jarvis_x_v31_panel_geometry';
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}};
 const write=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const topInset=()=>{const bar=document.querySelector('.jx-command-bar'),pill=document.querySelector('#jx-neural-pill');return Math.max(68,bar?Math.ceil(bar.getBoundingClientRect().bottom+16):68,pill?Math.ceil(pill.getBoundingClientRect().bottom+12):68)};
+const bottomInset=()=>Math.max(92,(document.querySelector('.dock')?.getBoundingClientRect().height||0)+24);
 const attached=new WeakSet();
 function attach(panel){
  if(attached.has(panel))return;
@@ -12,21 +14,23 @@ function attach(panel){
  const type=panel.dataset.type||panel.dataset.panelId||'panel';
  const saved=read()[type]||{};
  const rect=panel.getBoundingClientRect();
- const width=saved.width??Math.min(rect.width||340,innerWidth*.92);
- const height=saved.height??(rect.height||260);
- const left=saved.left??clamp(rect.left,8,Math.max(8,innerWidth-width-8));
- // New panels must start below the command bar. The panel's existing inline top
- // otherwise overrides the stylesheet offset and places its handle under LOCK IN.
- const commandBar=document.querySelector('.jx-command-bar');
- const safeTop=Math.max(72,commandBar?Math.ceil(commandBar.getBoundingClientRect().bottom+16):72);
- const top=saved.top??clamp(rect.top,safeTop,Math.max(safeTop,innerHeight-height-90));
- const isV32=type.startsWith('v32-');
+ const minTop=topInset(),minBottom=bottomInset();
+ const width=clamp(saved.width??Math.min(rect.width||340,innerWidth*.92),260,Math.max(260,innerWidth-16));
+ const left=clamp(saved.left??rect.left,8,Math.max(8,innerWidth-width-8));
+ const top=clamp(saved.top??rect.top,minTop,Math.max(minTop,innerHeight-minBottom-150));
+ const height=clamp(saved.height??(rect.height||260),150,Math.max(150,innerHeight-top-minBottom));
  const geometry={left,top,width,height};
  const apply=g=>{
-  panel.style.position='fixed';panel.style.left=g.left+'px';panel.style.top=g.top+'px';
-  panel.style.width=g.width+'px';panel.style.height=g.height+'px';panel.style.transform='none';
+  panel.style.setProperty('position','fixed','important');
+  panel.style.setProperty('left',g.left+'px','important');
+  panel.style.setProperty('top',g.top+'px','important');
+  panel.style.setProperty('width',g.width+'px','important');
+  panel.style.setProperty('height',g.height+'px','important');
+  panel.style.setProperty('max-height',Math.max(150,innerHeight-g.top-bottomInset())+'px','important');
+  panel.style.setProperty('transform','none','important');
  };
- if(!isV32||saved.left!==undefined||saved.top!==undefined||saved.width!==undefined||saved.height!==undefined)apply(geometry);
+ const hasSavedGeometry=saved.left!==undefined||saved.top!==undefined||saved.width!==undefined||saved.height!==undefined;
+ if(hasSavedGeometry){panel.classList.add('jx-v31-manual-geometry');apply(geometry);}
  const handle=panel.querySelector('.v29-handle');
  if(handle){handle.textContent='✥ MOVE';handle.setAttribute('aria-label','Move '+type+' panel');}
  if(!panel.querySelector(':scope > .jx-v31-resize')){
@@ -54,8 +58,21 @@ const begin=(source,e)=>{
  if(gesture)return;
  const info=targetInfo(e);if(!info)return;
  const rect=info.panel.getBoundingClientRect();
+ const minTop=topInset(),minBottom=bottomInset();
+ const top=clamp(rect.top,minTop,Math.max(minTop,innerHeight-minBottom-150));
+ const height=clamp(rect.height,150,Math.max(150,innerHeight-top-minBottom));
+ const width=clamp(rect.width,260,Math.max(260,innerWidth-16));
  gesture={...info,source,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
-  initial:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}};
+  initial:{left:clamp(rect.left,8,Math.max(8,innerWidth-width-8)),top,width,height}};
+ // Once a user resizes, detach this panel from the responsive grid track constraints.
+ info.panel.classList.add('jx-v31-manual-geometry');
+ info.panel.style.setProperty('position','fixed','important');
+ info.panel.style.setProperty('left',gesture.initial.left+'px','important');
+ info.panel.style.setProperty('top',gesture.initial.top+'px','important');
+ info.panel.style.setProperty('width',gesture.initial.width+'px','important');
+ info.panel.style.setProperty('height',gesture.initial.height+'px','important');
+ info.panel.style.setProperty('max-height',Math.max(150,innerHeight-top-bottomInset())+'px','important');
+ info.panel.style.setProperty('max-width','none','important');
  // Disable hit-testing on every iframe while dragging, including nested chat frames.
  document.documentElement.classList.add('jx-v31-drag-active');
  e.preventDefault();
@@ -68,14 +85,16 @@ const move=(source,e)=>{
  const next={...g};
  if(gesture.kind==='move'){
   next.left=clamp(g.left+dx,0,innerWidth-90);
-  next.top=clamp(g.top+dy,0,innerHeight-80);
+  next.top=clamp(g.top+dy,topInset(),Math.max(topInset(),innerHeight-bottomInset()-g.height));
  }else{
-  next.width=clamp(g.width+dx,240,innerWidth-g.left-8);
-  next.height=clamp(g.height+dy,150,innerHeight-g.top-90);
+  next.width=clamp(g.width+dx,240,Math.max(240,innerWidth-16));
+  // Keep the expanded panel fully inside the viewport; shift left only when needed.
+  next.left=clamp(g.left,8,Math.max(8,innerWidth-next.width-8));
+  next.height=clamp(g.height+dy,150,Math.max(150,innerHeight-g.top-bottomInset()));
  }
  const p=gesture.panel;
- p.style.position='fixed';p.style.left=next.left+'px';p.style.top=next.top+'px';
- p.style.width=next.width+'px';p.style.height=next.height+'px';p.style.transform='none';
+ p.style.setProperty('position','fixed','important');p.style.setProperty('left',next.left+'px','important');p.style.setProperty('top',next.top+'px','important');
+ p.style.setProperty('width',next.width+'px','important');p.style.setProperty('max-width','none','important');p.style.setProperty('height',next.height+'px','important');p.style.setProperty('max-height',Math.max(150,innerHeight-next.top-bottomInset())+'px','important');p.style.setProperty('transform','none','important');
  gesture.current=next;
 };
 const end=()=>{
@@ -90,14 +109,14 @@ const end=()=>{
  gesture=null;
 };
 document.addEventListener('pointerdown',e=>begin('pointer',e),true);
-document.addEventListener('pointermove',e=>move('pointer',e),true);
-document.addEventListener('pointerup',end,true);
-document.addEventListener('pointercancel',end,true);
+// Observe completion at Window capture so pointer capture and compatibility
+// mouse events cannot strand an active gesture.
+window.addEventListener('pointermove',e=>move('pointer',e),true);
+window.addEventListener('pointerup',end,true);
+window.addEventListener('pointercancel',end,true);
 // Chromium may emit compatibility mouse events as well as pointer events.
-// Accept mousemove as a fallback for an active pointer gesture; begin() and
-// end() are idempotent because they ignore events when a gesture is active/absent.
 document.addEventListener('mousedown',e=>begin('mouse',e),true);
-document.addEventListener('mousemove',e=>{if(gesture)move(gesture.source,e)},true);
-document.addEventListener('mouseup',end,true);
+window.addEventListener('mousemove',e=>{if(gesture)move(gesture.source,e)},true);
+window.addEventListener('mouseup',end,true);
 window.JXObservatoryV31={version:31,active:true,storageKey:KEY};
 })();

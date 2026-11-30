@@ -12,8 +12,7 @@
       <p class="jx-v54-title">XMEMO</p><div class="jx-v54-value" id="jx54-xmemo">UNKNOWN</div>
       <p class="jx-v54-title">SNAPSHOT</p><div class="jx-v54-value" id="jx54-updated">NO VERIFIED UPDATE</div>
     </section>
-    <section class="jx-v54-panel amber"><div class="jx-v54-title">NEURAL CONSTELLATION // VISUAL CORE</div>
-      <div class="jx-v54-orb" aria-hidden="true"><div class="jx-v54-orb-core"></div></div>
+    <section class="jx-v54-panel">
       <div class="jx-v54-title">MONTE CARLO // SIMULATION ONLY</div>
       <button type="button" id="jx54-simulate">RUN 10,000 ITERATIONS</button>
       <p class="jx-v54-value" id="jx54-sim-result" aria-live="polite">NOT RUN · NOT LIVE SYSTEM PROBABILITY</p>
