@@ -310,7 +310,7 @@ test("HQ Capability Forge is reachable and exposes honest single-identity capabi
   assert.ok(html.includes('data-view="forge"'));
   assert.ok(html.includes('id="view-forge"'));
   assert.ok(html.includes('id="capability-registry"'));
-  assert.ok(html.includes("JARVIS-X Capability Forge"));
+  assert.ok(html.includes("AXION Capability Forge"));
   assert.ok(html.includes('type="module" src="./forge.js"'));
   assert.ok(sw.includes("'./forge.js'"));
   assert.ok(!html.includes("open-weight model candidates"));

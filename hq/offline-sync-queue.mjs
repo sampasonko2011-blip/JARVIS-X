@@ -163,7 +163,7 @@ export class OfflineSyncQueue {
     return { ...record, payload: await this.#openPayload(record), encrypted: true };
   }
 
-  async enqueue({ type, payload, idempotencyKey = makeId(), metadata = {} }) {
+  async enqueue({ type, payload, idempotencyKey = makeId(), metadata = {}, localOnly = false }) {
     if (!/^[a-z][a-z0-9._-]{1,63}$/i.test(String(type ?? ""))) throw new TypeError("INVALID_MUTATION_TYPE");
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new TypeError("PAYLOAD_MUST_BE_OBJECT");
     const serialized = JSON.stringify(payload);
@@ -179,11 +179,31 @@ export class OfflineSyncQueue {
     const record = {
       id: makeId(), idempotencyKey, type: String(type), ...sealed,
       metadata: metadata && typeof metadata === "object" && !Array.isArray(metadata) ? metadata : {},
-      status: "pending", attempts: 0, createdAt: this.clock(), updatedAt: this.clock(), lastError: null,
+      status: localOnly ? "local_only" : "pending", attempts: 0, createdAt: this.clock(), updatedAt: this.clock(), lastError: null,
     };
     store.add(record);
     await done;
     return { ...(await this.#present(record)), duplicate: false };
+  }
+
+  async putLocalRecord({ key, value } = {}) {
+    if (typeof key !== "string" || !/^[a-z0-9._-]{3,96}$/i.test(key)) throw new TypeError("INVALID_LOCAL_RECORD_KEY");
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("LOCAL_RECORD_VALUE_MUST_BE_OBJECT");
+    return await this.enqueue({
+      type: "system.identity",
+      payload: { key, value },
+      idempotencyKey: "jx-local:" + key,
+      metadata: { scope: "local-only", purpose: "system-identity" },
+      localOnly: true,
+    });
+  }
+
+  async getLocalRecord(key) {
+    if (typeof key !== "string" || !/^[a-z0-9._-]{3,96}$/i.test(key)) throw new TypeError("INVALID_LOCAL_RECORD_KEY");
+    const records = await this.list();
+    const record = records.find((item) => item.type === "system.identity" &&
+      item.status === "local_only" && item.metadata?.scope === "local-only" && item.payload?.key === key);
+    return record?.payload?.value ?? null;
   }
 
   async list() {
@@ -266,6 +286,7 @@ export const OFFLINE_QUEUE_CONTRACT = Object.freeze({
   key: "non-extractable CryptoKey persisted in same origin IndexedDB",
   threatBoundary: "protects database exports at rest; not same-origin script compromise",
   automaticRemoteSync: false,
+  localIdentityStorage: "AES-GCM encrypted P5 record with local_only status; excluded from manual XMemo flush",
   transport: "injected explicitly by caller",
   idempotency: "stable local idempotencyKey passed to transport; remote dedupe is not guaranteed",
   remoteDeliverySemantics: "manual at-least-once; ambiguous deliveries are quarantined as delivery_unknown",

@@ -53,9 +53,9 @@ jobs:
           cp apex-career-os/README.md _site/career/README.md
           if [ -d apex-career-os/performance-archive ]; then cp -R apex-career-os/performance-archive _site/career/performance-archive; fi
           # Fail the build if the root entry point regresses to the legacy HQ.
-          grep -q '<title>JARVIS-X // Spatial Observatory</title>' _site/index.html
+          grep -q '<title>AXION · Spatial Observatory</title>' _site/index.html
           test -f _site/hq/index.html
-          grep -q '<title>JARVIS-X HQ</title>' _site/hq/index.html
+          grep -q '<title>AXION HQ</title>' _site/hq/index.html
       - name: Assert exactly one Pages artifact producer
         run: |
           count=$(grep -c '^[[:space:]]*uses: actions/upload-pages-artifact@' .github/workflows/deploy-hq-pages.yml)

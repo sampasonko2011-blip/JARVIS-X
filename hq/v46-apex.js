@@ -12,7 +12,7 @@
   const panel = document.createElement("section");
   panel.id = "jx46-control";
   panel.className = "jx46-control";
-  panel.innerHTML = '<div class="jx46-head"><strong>JARVIS-X APEX ROUTING</strong><span id="jx46-provider" role="status" aria-live="polite">LOCAL / CLOUD NOT SELECTED</span></div><section id="jx46-login" class="jx46-login" aria-label="Email sign in"><strong>EMAIL SIGN-IN · HQ V12</strong><label for="jx46-email">Email address</label><input id="jx46-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"><div class="jx46-login-actions"><button id="jx46-send-otp" type="button" class="btn ghost">SEND MAGIC LINK / CODE</button></div><label for="jx46-otp">Email code</label><input id="jx46-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Enter email code"><div class="jx46-login-actions"><button id="jx46-verify-otp" type="button" class="btn ghost">VERIFY EMAIL CODE</button></div><label for="jx46-password">Password (optional)</label><input id="jx46-password" type="password" autocomplete="current-password" placeholder="Account password"><div class="jx46-login-actions"><button id="jx46-password-signin" type="button" class="btn primary">SIGN IN WITH PASSWORD</button></div><p id="jx46-login-status" role="status" aria-live="polite">Sign in here; you will stay on this page. A valid session is required before the HQ gateway can unlock.</p></section><label class="jx46-switch"><input id="jx46-cloud-consent" type="checkbox"><span>Authorize HQ Cloud for this message <small>One message only. The authenticated HQ v12 preflight runs independently; live inference still requires this explicit consent and server-side budget and kill-switch checks.</small></span></label><label class="jx46-switch"><input id="jx46-local-mode" type="checkbox" checked><span>Local M1 mode <small>Runs only after a local model is loaded. Offline requests stay local.</small></span></label><div class="jx46-actions"><button id="jx46-audio" type="button" class="btn ghost" aria-pressed="false">🔊 AUDIO OFF</button><button id="jx46-live" type="button" class="btn ghost" aria-pressed="false">🎙️ LIVE OFF</button><button id="jx46-image" type="button" class="btn ghost" disabled aria-disabled="true" title="Requires authenticated HQ v12 and the server image-generation flag">🎨 IMAGE · LOCKED</button></div><p id="jx46-status" role="status" aria-live="polite">Cloud calls are disabled until explicitly enabled above. Local mode remains available.</p>';
+  panel.innerHTML = '<div class="jx46-head"><strong>AXION APEX ROUTING</strong><span id="jx46-provider" role="status" aria-live="polite">LOCAL / CLOUD NOT SELECTED</span></div><section id="jx46-login" class="jx46-login" aria-label="Email sign in"><strong>EMAIL SIGN-IN · HQ V12</strong><label for="jx46-email">Email address</label><input id="jx46-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"><div class="jx46-login-actions"><button id="jx46-send-otp" type="button" class="btn ghost">SEND MAGIC LINK / CODE</button></div><label for="jx46-otp">Email code</label><input id="jx46-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Enter email code"><div class="jx46-login-actions"><button id="jx46-verify-otp" type="button" class="btn ghost">VERIFY EMAIL CODE</button></div><label for="jx46-password">Password (optional)</label><input id="jx46-password" type="password" autocomplete="current-password" placeholder="Account password"><div class="jx46-login-actions"><button id="jx46-password-signin" type="button" class="btn primary">SIGN IN WITH PASSWORD</button></div><p id="jx46-login-status" role="status" aria-live="polite">Sign in here; you will stay on this page. A valid session is required before the HQ gateway can unlock.</p></section><label class="jx46-switch"><input id="jx46-cloud-consent" type="checkbox"><span>Authorize HQ Cloud for this message <small>One message only. The authenticated HQ v12 preflight runs independently; live inference still requires this explicit consent and server-side budget and kill-switch checks.</small></span></label><label class="jx46-switch"><input id="jx46-local-mode" type="checkbox" checked><span>Local M1 mode <small>Runs only after a local model is loaded. Offline requests stay local.</small></span></label><div class="jx46-actions"><button id="jx46-audio" type="button" class="btn ghost" aria-pressed="false">🔊 AUDIO OFF</button><button id="jx46-live" type="button" class="btn ghost" aria-pressed="false">🎙️ LIVE OFF</button><button id="jx46-image" type="button" class="btn ghost" disabled aria-disabled="true" title="Requires authenticated HQ v12 and the server image-generation flag">🎨 IMAGE · LOCKED</button></div><p id="jx46-status" role="status" aria-live="polite">Cloud calls are disabled until explicitly enabled above. Local mode remains available.</p>';
   const stage = document.querySelector(".jx-chat-stage");
   const header = document.querySelector("main.local-chat-shell .brand");
   const cloudBadge = document.createElement("span");
@@ -96,7 +96,7 @@
   }
   function addMessage(role, content, delivery) {
     const item = document.createElement("div"); item.className = "log";
-    const title = document.createElement("strong"); title.textContent = role === "user" ? "YOU" : "JARVIS-X";
+    const title = document.createElement("strong"); title.textContent = role === "user" ? "YOU" : "AXION";
     const body = document.createElement("small"); body.textContent = content;
     item.append(title, body);
     if (delivery) { const meta = document.createElement("small"); meta.textContent = delivery; item.append(meta); }
@@ -201,8 +201,8 @@
     return s.access_token;
   }
   function buildSystem(userText = input.value) {
-    const route = window.JARVIS_BRAIN_V36?.analyzeCognitiveRoute(userText) || { intent: "general", temperature: .5, mode: "normal", selectedAgent: "JARVIS-X CORE" };
-    return window.JARVIS_BRAIN_V36?.buildSystemPrompt(route) || "Tu es JARVIS-X. Réponds avec exactitude, signale les incertitudes et n'invente aucune action.";
+    const route = window.JARVIS_BRAIN_V36?.analyzeCognitiveRoute(userText) || { intent: "general", temperature: .5, mode: "normal", selectedAgent: "AXION CORE" };
+    return window.JARVIS_BRAIN_V36?.buildSystemPrompt(route) || "Tu es AXION. Réponds avec exactitude, signale les incertitudes et n'invente aucune action.";
   }
   function updateControls() {
     const ready = /^READY(?:\s|$)/.test($("runtime-status")?.textContent || "");
@@ -384,7 +384,7 @@
   async function sendImage(promptText) {
     const prompt = String(promptText || "").trim();
     if (!prompt || prompt.length > 4000 || state.busy || !state.imageAvailable || !state.cloudConsent || !state.sessionVerified || state.localMode || !navigator.onLine) return;
-    const approved = window.confirm("Générer cette image avec Nano Banana / Gemini ? Cette action utilise le budget image séparé du gateway JARVIS-X et sera enregistrée dans son audit.");
+    const approved = window.confirm("Générer cette image avec Nano Banana / Gemini ? Cette action utilise le budget image séparé du gateway AXION et sera enregistrée dans son audit.");
     if (!approved) return;
     state.busy = true; updateControls();
     addMessage("user", "/imagine " + prompt);
@@ -401,7 +401,7 @@
       output.textContent = "Image créée par " + String(result.provider || "Nano Banana") + " · " + String(result.model || "Gemini") + ". Budget réservé : $" + String(result.budget?.reserved_usd ?? "inconnu");
       const figure = document.createElement("figure");
       const image = document.createElement("img");
-      image.className = "jx46-generated-image"; image.alt = "Image générée par JARVIS-X"; image.src = result.image.data_url;
+      image.className = "jx46-generated-image"; image.alt = "Image générée par AXION"; image.src = result.image.data_url;
       const download = document.createElement("a");
       download.className = "btn ghost"; download.textContent = "Télécharger l’image";
       download.href = result.image.data_url; download.download = "jarvis-x-image.png";
@@ -442,7 +442,7 @@
       output.textContent = result.output;
       state.history.push({ role: "user", content: text }, { role: "assistant", content: result.output });
       state.history = state.history.slice(-12);
-      setProvider("CLOUD · JARVIS-X · EXECUTED");
+      setProvider("CLOUD · AXION · EXECUTED");
       status.textContent = "Réponse HQ v12 reçue. Appels modèle : " + String(result.model_calls ?? "unknown") + ". Mémoire : " + String(result.memory?.read_status || "unknown") + ".";
       
     } catch (error) {

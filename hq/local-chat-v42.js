@@ -17,7 +17,7 @@ const memoryModal=modal("jx42-memory-modal","XMEMO · MEMORY VAULT");
 const upgradeModal=modal("jx42-upgrade-modal","UPGRADE APPROVAL");
 const agentModal=modal("jx42-agent-modal","CREATE CUSTOM AGENT");
 const hud=make("div","jx42-hud-actions");
-const enginePill=button("jx42-pill primary","Réglages IA",()=>openModal(engineModal,enginePill));enginePill.setAttribute("aria-label","JARVIS-X M1 / CLOUD · Réglages IA");
+const enginePill=button("jx42-pill primary","Réglages IA",()=>openModal(engineModal,enginePill));enginePill.setAttribute("aria-label","AXION M1 / CLOUD · Réglages IA");
 const memoryPill=button("jx42-pill","🧠 XMEMO",()=>openModal(memoryModal,memoryPill));
 const upgradePill=button("jx42-pill","🧬 UPGRADES",()=>openModal(upgradeModal,upgradePill));
 const count=make("span","jx42-count","0");count.setAttribute("aria-label","propositions en attente");upgradePill.append(count);hud.append(memoryPill,upgradePill);header.insertBefore(enginePill,header.children[2]||null);header.append(hud);
