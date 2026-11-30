@@ -9,17 +9,17 @@ test("Mission Control uses a same-origin external script and restrictive script 
   assert.doesNotMatch(html, /<script>\s*const \$=/);
 });
 
-test("Mission Control presents one JARVIS-X identity and never exposes API key inputs", async () => {
+test("Mission Control presents one AXION identity and never exposes API key inputs", async () => {
   const html = await readFile(new URL("../hq/mission-control.html", import.meta.url), "utf8");
   const js = await readFile(new URL("../hq/mission-control.js", import.meta.url), "utf8");
-  assert.match(html, /JARVIS-X gateway: not verified/);
+  assert.match(html, /AXION gateway: not verified/);
   assert.match(html, /Remote sync: not connected/);
   assert.match(html, /Defence API/);
   assert.match(html, /Single-identity contract/);
   assert.match(html, /Cognitive Workflow \/ Task Orchestrator/);
   assert.doesNotMatch(html, /AI Council|multi-model task packet/i);
   assert.match(js, /internal_passes/);
-  assert.match(js, /identity:"JARVIS-X"/);
+  assert.match(js, /identity:"AXION"/);
   assert.match(js, /not an independent model/);
   assert.doesNotMatch(html, /providers-select|Provider roster|href="https:\/\/(?:chatgpt\.com|claude\.ai|gemini\.google\.com)\//i);
   assert.doesNotMatch(html, /type=["']password["'][^>]*(?:api|secret)|(?:api|secret)[^>]*type=["']password["']/i);
@@ -45,7 +45,7 @@ test("sensitive task packets are blocked from external handoff and workflow queu
   assert.match(js, /Local browser checks completed\. No malware scan or remote threat detection was performed/);
 });
 
-test("HQ chat health check matches the deployed JARVIS-X gateway contract", async () => {
+test("HQ chat health check matches the deployed AXION gateway contract", async () => {
   const app = await readFile(new URL("../hq/app.js", import.meta.url), "utf8");
   assert.match(app, /health\.mode!=='single-primary-multipass'/);
   assert.match(app, /health\.auth!=='verified-supabase-session'/);
