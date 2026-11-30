@@ -45,7 +45,13 @@ if (localHeader) {
   if (!localStage) throw new Error("RichChatStudio could not find the local conversation stage.");
   const settingsBody = document.querySelector("#jx42-engine-dialog .jx42-modal-body");
   if (settingsBody) settingsBody.append(root);
-  else localStage.insertBefore(root, transcript);
+  else {
+    localStage.insertBefore(root, transcript);
+    document.addEventListener("DOMContentLoaded", () => {
+      const readySettingsBody = document.querySelector("#jx42-engine-dialog .jx42-modal-body");
+      if (readySettingsBody) readySettingsBody.append(root);
+    }, { once: true });
+  }
 } else {
   chatMain.insertBefore(root, transcript);
 }
