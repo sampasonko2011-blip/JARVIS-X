@@ -55,11 +55,25 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
 @media(max-width:420px){.jx-workspace-grid{gap:8px}.jx-workspace-grid button{padding:12px;min-height:100px}.jx-workspace-grid strong{font-size:10px}.jx-workspace-grid small{font-size:9px}}
 
 
-/* Post-merge iPad visual cleanup: retire legacy presentation without unmounting runtime contracts. */
+/* Post-merge iPad visual cleanup: remove the telemetry column, preserve working v54 utilities. */
 .jx-spatial-observatory .jx-v54-shell{
-  display:none!important;
-  visibility:hidden!important;
-  pointer-events:none!important;
+  display:flex!important;grid-template-columns:none!important;align-items:center;justify-content:flex-end;
+  flex-wrap:wrap;gap:8px;width:100%;max-width:1440px;margin:0 auto;
+  padding:4px clamp(12px,3vw,36px) 100px;background:transparent;box-shadow:none;
+}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:first-child{display:none!important;}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(2),
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(3){
+  display:flex;align-items:center;width:auto;min-width:0;margin:0;padding:4px 8px;
+  border:0;border-radius:8px;background:transparent;box-shadow:none;backdrop-filter:none;
+}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(2)>.jx-v54-title,
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(2)>#jx54-sim-result,
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(3)>.jx-v54-title,
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(3)>#jx54-diagnostic-result,
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(3)>.jx-v54-value{display:none!important;}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel button{
+  min-height:30px;padding:6px 9px;font-size:9px;letter-spacing:.04em;opacity:.72;
 }
 
 /* Retire legacy v32 side cards; keep the v29 host and command-bar focus timer intact. */
@@ -113,4 +127,10 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
   display:none!important;
   visibility:hidden!important;
   pointer-events:none!important;
+}
+
+/* iPad grid contract: exactly 2 columns in portrait and 4 in landscape. */
+.jx-spatial-observatory .jx-workspace-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;}
+@media(max-width:900px){
+  .jx-spatial-observatory .jx-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
 }
