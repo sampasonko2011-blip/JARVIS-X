@@ -25,6 +25,8 @@ test("v46 cloud-first send works without loading a local WebLLM model", async ({
   await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(page.locator("#runtime-status")).toHaveText("NOT LOADED");
   await page.locator("#jx46-cloud-consent").check();
+  await page.locator("#jx42-engine-dialog .jx42-modal-close").click();
+  await expect(page.locator("#jx42-engine-dialog")).toBeHidden();
   await page.locator("#message").fill("Calcule 12 * 17 et explique la vérification.");
   await page.locator("#send-message").click();
   await expect(page.locator("#transcript")).toContainText("Réponse simulée par le gateway.");

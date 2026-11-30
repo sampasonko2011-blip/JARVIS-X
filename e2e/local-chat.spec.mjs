@@ -310,7 +310,7 @@ test("v47 removes the arbitrary input cap and exposes a native iPad file picker"
   const engineSource = await page.evaluate(async () => (await fetch("./local-chat-engine.js")).text());
   expect(engineSource).not.toContain("MAX_INPUT_CHARS");
   const apexSource = await page.evaluate(async () => (await fetch("./v46-apex.js")).text());
-  expect(apexSource).toContain("liveConsent: true");
+  expect(apexSource).toMatch(/liveConsent:\s*state\.cloudConsent\s*===\s*true/);
   expect(apexSource).not.toContain("slice(0, 4000)");
 });
 
@@ -471,7 +471,11 @@ test("v52 login remains visible until Supabase validates the current-tab session
   expect(stored.session.access_token).toBe("v52-access");
   await expect(page.locator("#send-message")).toBeDisabled();
   await page.locator("#jx46-cloud-consent").check();
-  await expect.poll(() => healthChecks).toBe(2);
+  await page.locator("#jx42-engine-dialog .jx42-modal-close").click();
+  await expect(page.locator("#jx42-engine-dialog")).toBeHidden();
+  // A validated session already passed /health during sign-in; granting
+  // per-message consent must not issue a redundant health request.
+  expect(healthChecks).toBe(1);
   await expect(page.locator("#jx46-provider")).toHaveText("CLOUD · HQ V12 · READY");
 });
 

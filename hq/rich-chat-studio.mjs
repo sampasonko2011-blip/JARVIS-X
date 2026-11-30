@@ -43,15 +43,10 @@ root.innerHTML = `
 if (localHeader) {
   const localStage = document.querySelector(".jx-chat-stage");
   if (!localStage) throw new Error("RichChatStudio could not find the local conversation stage.");
-  const settingsBody = document.querySelector("#jx42-engine-dialog .jx42-modal-body");
-  if (settingsBody) settingsBody.append(root);
-  else {
-    localStage.insertBefore(root, transcript);
-    document.addEventListener("DOMContentLoaded", () => {
-      const readySettingsBody = document.querySelector("#jx42-engine-dialog .jx42-modal-body");
-      if (readySettingsBody) readySettingsBody.append(root);
-    }, { once: true });
-  }
+  // Rich Chat Studio is a conversation tool, not a settings control.
+  // Keep selection actions visible in the chat surface while engine controls
+  // remain inside the dedicated Réglages IA modal.
+  localStage.insertBefore(root, transcript);
 } else {
   chatMain.insertBefore(root, transcript);
 }

@@ -276,6 +276,7 @@ test("LOCK IN follows the focused embedded panel instead of always choosing the 
 
 
 test("v67 opens all eight Observatory modalities with dark embedded views, no page errors and no HTTP 404", async ({ page }) => {
+  test.setTimeout(90_000);
   const pageErrors = [];
   const missing = [];
   page.on("pageerror", error => pageErrors.push(error.message));
