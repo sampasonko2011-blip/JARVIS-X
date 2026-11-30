@@ -15,7 +15,7 @@
   const report = (status, extra = {}) => parent.postMessage({ type: "jx-artifact-sandbox-status", status, ...extra }, "*");
   let scriptError = false;
   // Opaque-origin previews cannot use browser storage. Provide an isolated,
-  // memory-only Web Storage fallback without granting allow-same-origin.
+  // memory-only Web Storage fallback while preserving iframe isolation.
   const memoryStores = new Map();
   const nativeStorageGetters = {
     localStorage: Object.getOwnPropertyDescriptor(Window.prototype, "localStorage")?.get,
