@@ -41,10 +41,6 @@
       return memoryStores.get(name);
     }
   }
-  for (const name of ["localStorage", "sessionStorage"]) {
-    try { Object.defineProperty(window, name, { configurable: true, get: () => safeStorage(name) }); }
-    catch { /* Keep the opaque-origin boundary intact. */ }
-  }
   window.addEventListener("error", () => { scriptError = true; report("SCRIPT_ERROR"); });
   window.addEventListener("unhandledrejection", () => { scriptError = true; report("SCRIPT_ERROR"); });
   function safeAttribute(element, name, value) {
@@ -73,7 +69,19 @@
     }
     document.body.replaceChildren(...[...parsed.body.childNodes].map(node => document.importNode(node, true)));
     let executed = 0;
-    for (const original of scripts) { const script = document.createElement("script"); script.textContent = original.textContent; document.body.append(script); executed++; }
+    for (const original of scripts) {
+      const script = document.createElement("script");
+      // Storage accessors are unforgeable on Window in opaque-origin frames.
+      // Rewrite only storage references in untrusted inline scripts to the
+      // memory-only fallback; never relax the iframe sandbox.
+      script.textContent = original.textContent
+        .replace(/\b(?:window|globalThis)\.localStorage\b/g, 'safeStorage("localStorage")')
+        .replace(/\b(?:window|globalThis)\.sessionStorage\b/g, 'safeStorage("sessionStorage")')
+        .replace(/(?<![.\\w$])localStorage\b/g, 'safeStorage("localStorage")')
+        .replace(/(?<![.\\w$])sessionStorage\b/g, 'safeStorage("sessionStorage")');
+      document.body.append(script);
+      executed++;
+    }
     report(scriptError ? "SCRIPT_ERROR" : "SCRIPT_EXECUTED", { scriptCount: executed });
   });
   report("READY");

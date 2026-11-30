@@ -592,7 +592,7 @@ test("Rich Chat Studio renders generated HTML only inside an opaque-origin no-ne
   await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("jx:artifact-render", { detail: {
     title: "Mini-app de démonstration",
-    html: "<main id='demo'>Sandbox prêt</main><script>document.querySelector('#demo').textContent='JavaScript isolé actif';</script>"
+    html: "<main id='demo'>Sandbox prêt</main><script>localStorage.setItem('demo-key','ok'); sessionStorage.setItem('session-key','ok'); document.querySelector('#demo').textContent='JavaScript isolé actif';</script>"
   }})));
   await expect(page.locator("#rcs-artifact")).toBeVisible();
   const frame = page.locator("#rcs-artifact-frame");
@@ -608,6 +608,8 @@ test("Rich Chat Studio renders generated HTML only inside an opaque-origin no-ne
   });
   expect(isolated).toBeTruthy();
   await expect(page.locator("#rcs-artifact-status")).toContainText("JavaScript isolé actif");
+  await page.locator("#jx42-engine-dialog .jx42-modal-close").click();
+  await expect(page.locator("#jx42-engine-modal")).toBeHidden();
   await page.locator("#rcs-artifact-save").click();
   await expect(page.locator("#rcs-artifact-status")).toContainText("approbation humaine L3 requise avant toute persistance");
 });
@@ -618,7 +620,8 @@ test("v67 keeps the conversation clean and groups technical controls under Régl
   await expect(page.locator("#message")).toBeVisible();
   await expect(page.locator("#send-message")).toBeVisible();
   await expect(page.locator("#jx46-control")).toBeHidden();
-  await expect(page.locator("#rich-chat-studio")).toBeHidden();
+  await expect(page.locator("#rich-chat-studio")).toBeVisible();
+  await expect(page.locator("#jx42-engine-modal #rich-chat-studio")).toHaveCount(0);
   await expect(page.locator(".jx42-dock .jx-slash-bar")).toHaveCount(0);
   await expect(page.locator(".jx42-dock .jx42-agent-strip")).toHaveCount(0);
   await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
