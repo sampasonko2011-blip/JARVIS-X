@@ -53,3 +53,47 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
 .jx-spatial-observatory .dock{left:10px!important;right:10px!important;bottom:max(8px,env(safe-area-inset-bottom))!important;transform:none!important;max-width:none!important;justify-content:flex-start!important;border-radius:14px!important;overflow-x:auto!important}
 @media(max-width:900px){.jx-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jx-spatial-observatory .v29-panel .v29-chat-frame,.jx-spatial-observatory .v29-panel .v29-native-workspace-frame{height:68svh;min-height:460px}}
 @media(max-width:420px){.jx-workspace-grid{gap:8px}.jx-workspace-grid button{padding:12px;min-height:100px}.jx-workspace-grid strong{font-size:10px}.jx-workspace-grid small{font-size:9px}}
+
+
+/* Post-merge iPad visual cleanup: retire legacy presentation without unmounting runtime contracts. */
+.jx-spatial-observatory .jx-v54-shell{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
+/* Retire legacy v32 side cards; keep the v29 host and command-bar focus timer intact. */
+.jx-spatial-observatory .v29-panel.jx-v32-side,
+.jx-spatial-observatory .jx-v32-side{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
+/* Keep the unified workspace's eight entries legible and naturally responsive. */
+.jx-spatial-observatory .jx-workspace-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));
+  gap:10px;
+}
+.jx-spatial-observatory .jx-workspace-grid button{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:4px;
+  min-width:0;
+  padding:10px 14px;
+  text-align:left;
+}
+.jx-spatial-observatory .jx-workspace-grid button>b,
+.jx-spatial-observatory .jx-workspace-grid button>strong,
+.jx-spatial-observatory .jx-workspace-grid button>small{
+  display:block;
+  min-width:0;
+  line-height:1.45;
+}
+.jx-spatial-observatory .jx-workspace-grid button>strong{
+  letter-spacing:.06em;
+}
+.jx-spatial-observatory .jx-workspace-grid button>small{
+  overflow-wrap:anywhere;
+}
