@@ -97,3 +97,20 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
 .jx-spatial-observatory .jx-workspace-grid button>small{
   overflow-wrap:anywhere;
 }
+
+
+/* Compatibility selectors for legacy nodes that may survive in an older iPad document cache.
+   Current source emits .jx-v54-shell; the current v32 timer is deliberately not matched. */
+.jx-spatial-observatory .jx-v54-stage,
+.jx-spatial-observatory #jx-v54-core,
+.jx-spatial-observatory #jx-astrolabe-stage,
+.jx-spatial-observatory .jx-v54-orb-wrap,
+.jx-spatial-observatory #jx-v54-telemetry,
+.jx-spatial-observatory .jx-v54-telemetry,
+.jx-spatial-observatory .jx-v54-rail,
+.jx-spatial-observatory .jx-v32-panel,
+.jx-spatial-observatory .jx-v32-card{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
