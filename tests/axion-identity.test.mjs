@@ -5,12 +5,14 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("AXION identity is consistent across Cloud, local inference, and cognitive routing", async () => {
-  const [gateway, engine, brain, apex, shell] = await Promise.all([
+  const [gateway, engine, brain, apex, shell, hqClient, legacyApp] = await Promise.all([
     read("../supabase/functions/hq-gateway-v12/index.ts"),
     read("../hq/local-chat-engine.js"),
     read("../hq/jarvis-brain-v36.js"),
     read("../hq/v46-apex.js"),
-    read("../hq/local-chat-v42.js")
+    read("../hq/local-chat-v42.js"),
+    read("../hq/hq.js"),
+    read("../hq/app.js")
   ]);
   assert.match(gateway, /You are AXION, Samy\x27s unified cognitive system and personal cockpit/);
   assert.match(gateway, /executive_identity: "AXION"/);
@@ -24,6 +26,9 @@ test("AXION identity is consistent across Cloud, local inference, and cognitive 
   assert.match(brain, /jarvis_x_custom_agents/);
   assert.match(apex, /identity=jarvis-x/);
   assert.match(apex, /executive_identity: "jarvis-x"/);
+  assert.match(hqClient, /health\.executiveIdentity!==\x27AXION\x27/);
+  assert.match(hqClient, /executive_identity:\x27jarvis-x\x27/);
+  assert.match(legacyApp, /AXION/);
 });
 
 test("AXION visual identity is branded without changing technical storage and route contracts", async () => {
