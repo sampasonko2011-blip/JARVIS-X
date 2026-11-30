@@ -113,7 +113,7 @@ test("HQ includes keyboard focus indicators and accessible live status", async (
 
 test("HQ service worker restricts caching and only replaces shell navigation offline", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v65'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v66'"));
   assert.ok(sw.includes("'./mission-control.js'"));
   assert.ok(sw.includes("'./p4-perception.bundle.mjs'"), "offline shell must cache the bundled PDF.js perception engine");
   assert.ok(sw.includes("'./pdf.worker.bundle.mjs'"), "offline shell must cache the local PDF.js worker");
@@ -399,4 +399,21 @@ test("HQ v25 includes explicit Sun Mode handoff and an active-screen-only rest c
   assert.match(css, /jx-v25-origami-wings/);
   assert.match(css, /jx-v25-idle-curtain/);
   assert.match(sw, /jarvis-x-hq-shell-v25/);
+});
+
+
+test("Spatial Observatory v66 final stylesheet keeps v54 actions visible and retires legacy chrome", async () => {
+  const html = await read("hq/observatory.html");
+  const css = await read("hq/spatial-liquid-hud.css");
+  const sw = await read("hq/sw.js");
+  assert.ok(html.indexOf('href="./spatial-liquid-hud.css"') > html.indexOf('href="./interstellar-v32.css"'), "final overrides must load after legacy Observatory styles");
+  assert.ok(css.includes(".jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:first-child"));
+  assert.ok(css.includes("#jx54-simulate"));
+  assert.ok(css.includes("#jx54-diagnostics"));
+  assert.ok(css.includes(".jx-v54-panel:nth-child(2)>:not(#jx54-simulate)"));
+  assert.ok(css.includes(".jx-v54-panel:nth-child(3)>:not(#jx54-diagnostics)"));
+  assert.ok(css.includes(".jx-v32-side"));
+  assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
+  assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v66'"));
 });
