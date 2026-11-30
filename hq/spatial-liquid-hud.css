@@ -139,3 +139,49 @@ body.jx-spatial-observatory .sanctuary{background:linear-gradient(145deg,rgba(20
 .jx-spatial-observatory #v29-panels .v29-panel{max-height:calc(100svh - 164px)!important;scroll-margin-top:68px;scroll-margin-bottom:92px}
 .jx-spatial-observatory #v29-panels .v29-panel .v29-panel-body{max-height:calc(100svh - 240px)!important;overflow:auto!important;overscroll-behavior:contain}
 .jx-spatial-observatory #v29-panels .v29-panel .v29-chat-frame,.jx-spatial-observatory #v29-panels .v29-panel .v29-native-workspace-frame{height:min(68svh,820px)!important;max-height:calc(100svh - 300px)!important;min-height:0!important;scroll-margin-top:68px;scroll-margin-bottom:92px}
+
+
+/* v66 iPad release hardening: final stylesheet in observatory.html. */
+.jx-spatial-observatory .astrolabe,
+.jx-spatial-observatory .jx-v54-orb,
+.jx-spatial-observatory .jx-v54-stage,
+.jx-spatial-observatory #jx-v54-core,
+.jx-spatial-observatory #jx-astrolabe-stage{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+.jx-spatial-observatory .jx-v54-shell{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:wrap!important;
+  gap:6px!important;width:100%!important;margin:0 auto!important;padding:4px 12px 88px!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:first-child{display:none!important;}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(2),
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(3){
+  display:flex!important;align-items:center!important;gap:6px!important;width:auto!important;min-width:0!important;
+  margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(2)>:not(#jx54-simulate),
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(3)>:not(#jx54-diagnostics){display:none!important;}
+.jx-spatial-observatory .jx-v54-shell #jx54-simulate,
+.jx-spatial-observatory .jx-v54-shell #jx54-diagnostics{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:34px!important;
+  padding:7px 10px!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+}
+/* Retire legacy v32 side cards without hiding the v29 module host. */
+.jx-spatial-observatory #v29-panels>.v29-panel.jx-v32-side,
+.jx-spatial-observatory #v29-panels>.v29-panel.jx-v32-left,
+.jx-spatial-observatory #v29-panels>.v29-panel.jx-v32-right{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+/* Two-column portrait / four-column landscape workspace grid. */
+.jx-spatial-observatory .jx-workspace-grid{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;
+}
+.jx-spatial-observatory .jx-workspace-grid>button{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;
+  min-width:0!important;padding:12px 14px!important;
+}
+.jx-spatial-observatory .jx-workspace-grid>button>b,
+.jx-spatial-observatory .jx-workspace-grid>button>strong,
+.jx-spatial-observatory .jx-workspace-grid>button>small{display:block!important;min-width:0!important;line-height:1.45!important;}
+@media(max-width:900px){.jx-spatial-observatory .jx-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
