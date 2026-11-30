@@ -15,7 +15,9 @@ test("AXION identity is consistent across Cloud, local inference, and cognitive 
   assert.match(gateway, /You are AXION, the unified cognitive system and personal cockpit/);
   assert.match(gateway, /executive_identity: "AXION"/);
   assert.match(engine, /IDENTITÉ EXÉCUTIVE — AXION/);
-  assert.match(brain, /Tu es AXION, l'intelligence du QG/);
+  assert.match(engine, /cockpit personnel de Samy/);
+  assert.doesNotMatch(engine, /cohérente, cohérente/);
+  assert.match(brain, /cockpit personnel de Samy/);
   assert.match(apex, /Tu es AXION\./);
   assert.match(shell, /AXION M1 \/ CLOUD/);
   assert.match(brain, /jarvis_x_local_vault/);
