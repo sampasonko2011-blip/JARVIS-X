@@ -3,7 +3,7 @@ function expectVersionedShellCache(source) {
  const cacheName = source.match(/const CACHE = ['"]([^'"]+)['"]/)?.[1];
  expect(cacheName).toMatch(/^jarvis-x-hq-shell-v\d+$/);
 }
-test("v31 keeps the .v29-panel contract for LOCK IN in the central workspace", async ({ page }) => {
+test("v31 moves, resizes and persists the unified panel while preserving LOCK IN", async ({ page }) => {
  await page.setViewportSize({ width: 1280, height: 1000 });
  await page.goto("/observatory.html", { waitUntil: "domcontentloaded", timeout: 5000 });
  await page.evaluate(()=>localStorage.clear());
@@ -13,7 +13,34 @@ test("v31 keeps the .v29-panel contract for LOCK IN in the central workspace", a
  const panel=page.locator(".v29-panel[data-type='chat']");
  await expect(panel).toBeVisible();
  await expect(panel).toHaveCSS("position","relative");
- await expect(panel).toHaveCSS("width", /px/);
+ const before=await panel.boundingBox();
+ if(!before) throw new Error("Chat panel has no layout box");
+ const move=panel.locator(".v29-handle");
+ const mb=await move.boundingBox();
+ if(!mb) throw new Error("v31 move handle has no layout box");
+ await page.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);
+ await page.mouse.down();
+ await page.mouse.move(mb.x+mb.width/2+65,mb.y+mb.height/2+45);
+ await page.mouse.up();
+ await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat?.left)).toBeGreaterThan(Math.round(before.x));
+ const sizeBefore=await panel.boundingBox();
+ const rb=await panel.locator(".jx-v31-resize").boundingBox();
+ if(!sizeBefore||!rb) throw new Error("v31 resize handle or panel has no layout box");
+ await page.mouse.move(rb.x+rb.width/2,rb.y+rb.height/2);
+ await page.mouse.down();
+ await page.mouse.move(rb.x+rb.width/2+55,rb.y+rb.height/2+40);
+ await page.mouse.up();
+ await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat?.width)).toBeGreaterThan(Math.round(sizeBefore.width));
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat);
+ expect(saved.left).toBeGreaterThan(Math.round(before.x));
+ expect(saved.width).toBeGreaterThan(Math.round(sizeBefore.width));
+ await page.reload();
+ const skipBootAgain=page.locator("#skip-boot");if(await skipBootAgain.isVisible().catch(()=>false))await skipBootAgain.click({timeout:1500});
+ await expect(panel).toBeVisible();
+ const restored=await panel.boundingBox();
+ expect(restored).not.toBeNull();
+ expect(Math.round(restored.width)).toBe(saved.width);
+ expect(Math.round(restored.x)).toBe(saved.left);
  await page.locator("#jx-lock-in").click();
  await expect(panel).toHaveAttribute("data-jx-focused","true");
  await expect(page.locator("#jx-lock-status")).toContainText("LOCKED");

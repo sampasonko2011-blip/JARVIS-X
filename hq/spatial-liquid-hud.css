@@ -134,3 +134,8 @@ body.jx-spatial-observatory .sanctuary{background:linear-gradient(145deg,rgba(20
 
 .jx-behavior-choices [data-mode].active{border-color:#55dff0;color:#9ff6ff;box-shadow:0 0 14px #55dff033}
 .jx-behavior-choices [data-mode]:focus-visible,.jx-behavior-choices [data-jx-user-state]:focus-visible{outline:2px solid #55dff0;outline-offset:3px}
+
+/* Spatial Observatory safe viewport: sticky pill above, fixed dock below. */
+.jx-spatial-observatory #v29-panels .v29-panel{max-height:calc(100svh - 164px)!important;scroll-margin-top:68px;scroll-margin-bottom:92px}
+.jx-spatial-observatory #v29-panels .v29-panel .v29-panel-body{max-height:calc(100svh - 240px)!important;overflow:auto!important;overscroll-behavior:contain}
+.jx-spatial-observatory #v29-panels .v29-panel .v29-chat-frame,.jx-spatial-observatory #v29-panels .v29-panel .v29-native-workspace-frame{height:min(68svh,820px)!important;max-height:calc(100svh - 300px)!important;min-height:0!important;scroll-margin-top:68px;scroll-margin-bottom:92px}

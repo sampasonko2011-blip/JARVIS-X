@@ -174,41 +174,15 @@ test("Embedded Rich Chat Studio wires artifact save requests into the L3 approva
   });
   await expect(chat.locator('.jx-artifact-approval')).toBeVisible({ timeout: 10000 });
   const cancel = chat.locator('.jx-artifact-approval button').filter({ hasText: 'Annuler' });
-  const frameElement = page.locator('iframe[title="JARVIS-X Rich Chat Studio"]');
-  const frameBox = await frameElement.boundingBox();
   const cancelBox = await cancel.boundingBox();
-  const l3Pre = await chat.locator('body').evaluate(body => {
-    const dialog=document.querySelector('.jx-artifact-approval');
-    const button=[...document.querySelectorAll('.jx-artifact-approval button')].find(x=>x.textContent.trim()==='Annuler');
-    const d=dialog?.getBoundingClientRect(), b=button?.getBoundingClientRect();
-    const hit=b&&document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
-    window.__jxCancelTrace=[];
-    window.addEventListener('click',e=>window.__jxCancelTrace.push({
-      where:'window-capture',target:e.target?.outerHTML?.slice(0,140),
-      path:e.composedPath().slice(0,6).map(n=>n?.className?.baseVal||n?.className||n?.tagName||'window'),
-      dialogPresent:!!document.querySelector('.jx-artifact-approval')
-    }),true);
-    document.addEventListener('click',e=>window.__jxCancelTrace.push({where:'document-capture',target:e.target?.outerHTML?.slice(0,140)}),true);
-    document.addEventListener('click',e=>window.__jxCancelTrace.push({where:'document-bubble',target:e.target?.outerHTML?.slice(0,140)}));
-    return {
-      viewport:{width:innerWidth,height:innerHeight,scrollX,scrollY},
-      dialog:d&&{x:d.x,y:d.y,width:d.width,height:d.height},
-      button:b&&{x:b.x,y:b.y,width:b.width,height:b.height},
-      hit:hit?.outerHTML?.slice(0,180)||null,
-      frameElement:window.frameElement&&{src:window.frameElement.src,rect:(()=>{const r=window.frameElement.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height}})()}
-    };
-  });
-  const parentHit = frameBox && cancelBox ? await page.evaluate(({fx,fy,cx,cy}) => {
-    const hit=document.elementFromPoint(fx+cx,fy+cy);
-    return hit?.outerHTML?.slice(0,180)||null;
-  },{fx:frameBox.x,fy:frameBox.y,cx:cancelBox.x,cy:cancelBox.y}) : null;
-  console.log('L3_CANCEL_PRE',JSON.stringify({frameBox,cancelBox,parentHit,l3Pre}));
-  await cancel.click({ force: true });
-  console.log('L3_CANCEL_POST',JSON.stringify(await chat.locator('body').evaluate(()=>({
-    trace:window.__jxCancelTrace,
-    dialogCount:document.querySelectorAll('.jx-artifact-approval').length,
-    bodyText:document.body.innerText.slice(-600)
-  }))));
+  if (!cancelBox) throw new Error('L3 cancel button has no layout box');
+  // Playwright boundingBox coordinates are relative to the main frame, including child-frame locators.
+  const parentHit = await page.evaluate(({ x, y }) => {
+    const hit = document.elementFromPoint(x, y);
+    return { tagName: hit?.tagName || null, title: hit?.getAttribute('title') || null };
+  }, cancelBox);
+  expect(parentHit.tagName).toBe('IFRAME');
+  await cancel.click();
   await expect(chat.locator('.jx-artifact-approval')).toHaveCount(0);
 });
 

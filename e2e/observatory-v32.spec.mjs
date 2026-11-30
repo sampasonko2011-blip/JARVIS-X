@@ -19,6 +19,22 @@ test("v32 keeps the cinematic boot but no longer injects floating side panels", 
   expect(await page.evaluate(() => window.JXObservatoryV32?.version)).toBe(32);
 });
 
+test("v32 focus timer supports 25/50-minute sessions and stops at zero", async ({ page }) => {
+  await expect(page.locator(".dock")).toHaveCSS("position", "fixed");
+  await expect(page.locator(".dock")).toHaveCSS("bottom", "14px");
+  const clock = page.locator(".jx-v32-clock");
+  await expect(clock).toHaveText("25:00");
+  await page.locator(".jx-v32-timer .jx-v32-actions button", { hasText: "50 MIN" }).click();
+  await expect(clock).toHaveText("50:00");
+  await page.locator(".jx-v32-timer .jx-v32-actions button", { hasText: "25 MIN" }).click();
+  await expect(clock).toHaveText("25:00");
+  await page.locator(".jx-v32-timer .jx-v32-actions button", { hasText: "START" }).click();
+  await page.clock.fastForward(25 * 60 * 1000);
+  await expect(clock).toHaveText("00:00");
+  await expect(page.locator(".jx-v32-timer .jx-v32-status")).toContainText("Session complete");
+  await expect(page.locator(".jx-v32-timer .jx-v32-actions button", { hasText: "START" })).toBeEnabled();
+});
+
 test("iPad portrait and landscape keep the unified grid and dock within the viewport", async ({ page }) => {
   for (const viewport of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
     await page.setViewportSize(viewport);
