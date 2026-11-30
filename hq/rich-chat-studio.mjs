@@ -208,7 +208,7 @@ window.addEventListener("jx:gateway-state", (event) => {
     : "CLOUD GATEWAY · " + (detail.reason || "NOT VERIFIED");
   if (detail.ready && detail.mode === "mock") setEngine({ backend: "CLOUD_GATEWAY", status: "MOCK FIXTURE · NOT AI", modelId: "0 MODEL CALLS" });
   else if (detail.ready && detail.mode === "live") setEngine({ backend: "CLOUD_GATEWAY", status: "CLOUD GATEWAY · AUTHENTICATED · LIVE ROUTE READY", modelId: detail.model || "MODEL NOT REPORTED" });
-  if (!detail.ready) setEngine({ backend: "CLOUD_GATEWAY", status: "CLOUD GATEWAY · NOT VERIFIED", modelId: "UNKNOWN" });
+  if (!detail.ready && detail.mode !== "signed-out") setEngine({ backend: "CLOUD_GATEWAY", status: "CLOUD GATEWAY · NOT VERIFIED", modelId: "UNKNOWN" });
 });
 if (window.JXGatewayState) window.dispatchEvent(new CustomEvent("jx:gateway-state", { detail: window.JXGatewayState }));
 window.addEventListener("jx:assistant-request-start", (event) => {
