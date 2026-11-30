@@ -445,7 +445,8 @@ test("v67 Local Chat keeps authenticated Cloud preflight visible and technical c
   assert.ok(apex.includes('window.addEventListener("message"'));
   assert.ok(apex.includes("publishGatewayState(state.cloudAvailable"));
   assert.ok(rich.includes("CLOUD GATEWAY · SIGN-IN REQUIRED"));
-  assert.ok(rich.includes("settingsBody.append(root)"));
+  assert.ok(rich.includes("localStage.insertBefore(root, transcript)"), "Local Chat tools must remain in the conversation surface");
+  assert.ok(rich.includes("chatMain.insertBefore(root, transcript)"), "Cloud chat tools must remain in the conversation surface");
   assert.ok(engine.includes(".slice(0, 6)"));
   assert.ok(engine.includes("Qwen 2.5 3B · Raisonnement"));
 });
