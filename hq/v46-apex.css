@@ -15,3 +15,25 @@
 .jx46-login-actions{display:flex;gap:7px;flex-wrap:wrap}
 .jx46-login-actions .btn{min-height:30px;padding:6px 9px;font-size:.68rem}
 .jx46-login p{font-size:.7rem;line-height:1.35;overflow-wrap:anywhere}
+
+
+/* v67: compact status and readable flex labels on iPad Safari. */
+.jx46-cloud-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;min-width:0;max-width:42%;margin-left:8px;padding:6px 9px;border:1px solid rgba(100,190,255,.28);border-radius:999px;color:#aee7ff;background:rgba(7,24,42,.72);font:600 9px/1.25 ui-monospace,monospace;letter-spacing:.035em;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.jx46-head{min-width:0;flex-wrap:wrap}
+.jx46-head>strong{min-width:0;flex:1 1 auto}
+.jx46-head>span{display:block;flex:0 1 auto;min-width:0;max-width:58%;white-space:normal;word-break:normal;overflow-wrap:anywhere;text-align:right}
+.jx46-switch{min-width:0;align-items:flex-start}
+.jx46-switch>span{display:block;flex:1 1 0%;width:auto;min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word;line-height:1.45}
+.jx46-switch>span>small{display:block;white-space:normal;word-break:normal;overflow-wrap:break-word}
+.jx42-memory-consent{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.jx42-memory-consent>input{flex:0 0 auto}
+.jx42-memory-consent>span{display:block;flex:1 1 0%;width:auto;min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word;line-height:1.45}
+.jx42-memory-consent>span small{display:block;white-space:normal;word-break:normal;overflow-wrap:break-word}
+.rcs-topline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.rcs-topline>span{display:block;flex:1 1 180px;min-width:0;white-space:normal;word-break:normal;overflow-wrap:anywhere}
+.jx42-modal-body .jx-slash-bar{display:flex;flex-wrap:wrap;gap:7px;min-width:0;max-width:100%;overflow:visible}
+.jx42-modal-body .jx42-agent-strip{display:flex;flex-wrap:wrap;gap:7px;min-width:0;max-width:100%;overflow:visible}
+.jx42-dock{grid-template-rows:auto!important;gap:6px!important}
+.jx42-dock>#voice-dictation-status{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.jx42-modal-body .rcs-controls,.jx42-modal-body .rcs-selection{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+@media(max-width:700px){.jx46-cloud-badge{max-width:38%;font-size:8px;padding:5px 7px}.jx46-head>span{max-width:100%;text-align:left}}
