@@ -37,3 +37,11 @@
 .jx42-dock>#voice-dictation-status{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .jx42-modal-body .rcs-controls,.jx42-modal-body .rcs-selection{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 @media(max-width:700px){.jx46-cloud-badge{max-width:38%;font-size:8px;padding:5px 7px}.jx46-head>span{max-width:100%;text-align:left}}
+
+@media(max-width:900px){
+  .local-chat-shell>.brand{flex-wrap:wrap!important}
+  .local-chat-shell>.brand #jx-mode-status{display:none!important}
+  .local-chat-shell>.brand>div:nth-child(2) small{display:none!important}
+  .jx42-hud-actions{flex-wrap:wrap;gap:5px}
+  .jx46-cloud-badge{max-width:38%}
+}
