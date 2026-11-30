@@ -193,7 +193,7 @@ test("local model selector prefers Qwen and resolves only model IDs in the insta
 test("v39 local chat injects a compact live JARVIS-X system prompt before every completion", () => {
   const brain = read("../hq/jarvis-brain-v36.js");
   const engine = read("../hq/local-chat-engine.js");
-  for (const marker of ["Tu es JARVIS-X", "COCKPIT LIVE", "Mode=", "Agent=", "Route=", "Température=", "Heure locale=", "MÉMOIRE LOCALE"]) assert.ok(brain.includes(marker), marker);
+  for (const marker of ["Tu es AXION", "COCKPIT LIVE", "Mode=", "Agent=", "Route=", "Température=", "Heure locale=", "MÉMOIRE LOCALE"]) assert.ok(brain.includes(marker), marker);
   assert.match(brain, /buildSystemPrompt/);
   assert.match(engine, /messages\[0\]\.content = systemPrompt/);
   assert.match(engine, /temperature: cognitiveRoute \? cognitiveRoute\.temperature : sampling\.temperature/);
@@ -216,8 +216,8 @@ test("v40 adds explicit-only memory capture, generic disclaimer cleanup, and a t
 
 test("v41 role lock and XMemo status are present", () => {
  const brain=read("../hq/jarvis-brain-v36.js"); const engine=read("../hq/local-chat-engine.js"); const page=read("../hq/local-chat.html");
- assert.match(brain,/IDENTITÉ VERROUILLÉE/); assert.match(brain,/ne l'appelle jamais JARVIS-X/);
- assert.match(brain,/bonjour|bonsoir|salut|hello/); assert.match(engine,/IDENTITÉ EXÉCUTIVE — JARVIS-X/);
+ assert.match(brain,/IDENTITÉ VERROUILLÉE/); assert.match(brain,/ne l'appelle jamais AXION/);
+ assert.match(brain,/bonjour|bonsoir|salut|hello/); assert.match(engine,/IDENTITÉ EXÉCUTIVE — AXION/);
  assert.match(page,/id="jx-xmemo-sync-status"/); assert.match(engine,/CLOUD REQUIRES CONSENT/); assert.match(engine,/XMEMO CLOUD SYNCED/);
  assert.match(page,/945 MB GPU memory/); assert.match(page,/1\.63 GB GPU memory/); assert.doesNotMatch(page,/\\sstyle=/i);
 });

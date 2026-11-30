@@ -198,6 +198,8 @@
  <div class="card span12 jx-p5-panel">
   <div class="cardhead"><h2>P5 · Offline-first & controlled evolution</h2><span class="tag">LOCAL ONLY · NO REMOTE SYNC</span></div>
   <p>Mutations added here are stored in this browser's IndexedDB. They are encrypted at rest with AES-GCM using a non-extractable origin key. They are not sent anywhere unless a separately reviewed authenticated transport is explicitly configured. A remote transport must be separately reviewed and explicitly injected; none is configured.</p>
+  <div class="p4-actions"><button id="p5-axion-identity-verify" type="button">Verify AXION identity in encrypted P5</button></div>
+  <p id="p5-axion-identity-status" class="footnote" role="status" aria-live="polite">UNVERIFIED · local read-after-write has not been run · XMemo remains separately consent-gated</p>
   <div class="p5-status-grid"><div><small>IndexedDB</small><strong id="p5-db-status">CHECKING</strong></div><div><small>Network</small><strong id="p5-network-status">UNKNOWN</strong></div><div><small>Pending</small><strong id="p5-pending-count">0</strong></div><div><small>Synced</small><strong id="p5-synced-count">0</strong></div></div>
   <div class="p5-compose"><label class="fieldlabel" for="p5-mutation-type">Mutation type</label><select id="p5-mutation-type"><option value="memory.note">Local memory note</option><option value="pronote.snapshot">PRONOTE snapshot</option><option value="action.pending">Pending action</option></select>
    <label class="fieldlabel" for="p5-payload">JSON payload (do not include secrets or credentials)</label><textarea id="p5-payload" maxlength="262144" placeholder='{"title":"Offline test note","body":"Non-sensitive test data"}'></textarea>
