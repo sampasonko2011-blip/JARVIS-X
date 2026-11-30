@@ -53,3 +53,84 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
 .jx-spatial-observatory .dock{left:10px!important;right:10px!important;bottom:max(8px,env(safe-area-inset-bottom))!important;transform:none!important;max-width:none!important;justify-content:flex-start!important;border-radius:14px!important;overflow-x:auto!important}
 @media(max-width:900px){.jx-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jx-spatial-observatory .v29-panel .v29-chat-frame,.jx-spatial-observatory .v29-panel .v29-native-workspace-frame{height:68svh;min-height:460px}}
 @media(max-width:420px){.jx-workspace-grid{gap:8px}.jx-workspace-grid button{padding:12px;min-height:100px}.jx-workspace-grid strong{font-size:10px}.jx-workspace-grid small{font-size:9px}}
+
+
+/* Post-merge iPad visual cleanup: remove the telemetry column, preserve working v54 utilities. */
+.jx-spatial-observatory .jx-v54-shell{
+  display:flex!important;grid-template-columns:none!important;align-items:center;justify-content:flex-end;
+  flex-wrap:wrap;gap:8px;width:100%;max-width:1440px;margin:0 auto;
+  padding:4px clamp(12px,3vw,36px) 100px;background:transparent;box-shadow:none;
+}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:first-child{display:none!important;}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(2),
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(3){
+  display:flex;align-items:center;width:auto;min-width:0;margin:0;padding:4px 8px;
+  border:0;border-radius:8px;background:transparent;box-shadow:none;backdrop-filter:none;
+}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(2)>.jx-v54-title,
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(2)>#jx54-sim-result,
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(3)>.jx-v54-title,
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(3)>#jx54-diagnostic-result,
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel:nth-child(3)>.jx-v54-value{display:none!important;}
+.jx-spatial-observatory .jx-v54-shell>.jx-v54-panel button{
+  min-height:30px;padding:6px 9px;font-size:9px;letter-spacing:.04em;opacity:.72;
+}
+
+/* Retire legacy v32 side cards; keep the v29 host and command-bar focus timer intact. */
+.jx-spatial-observatory .v29-panel.jx-v32-side,
+.jx-spatial-observatory .jx-v32-side{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
+/* Keep the unified workspace's eight entries legible and naturally responsive. */
+.jx-spatial-observatory .jx-workspace-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));
+  gap:10px;
+}
+.jx-spatial-observatory .jx-workspace-grid button{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:4px;
+  min-width:0;
+  padding:10px 14px;
+  text-align:left;
+}
+.jx-spatial-observatory .jx-workspace-grid button>b,
+.jx-spatial-observatory .jx-workspace-grid button>strong,
+.jx-spatial-observatory .jx-workspace-grid button>small{
+  display:block;
+  min-width:0;
+  line-height:1.45;
+}
+.jx-spatial-observatory .jx-workspace-grid button>strong{
+  letter-spacing:.06em;
+}
+.jx-spatial-observatory .jx-workspace-grid button>small{
+  overflow-wrap:anywhere;
+}
+
+
+/* Compatibility selectors for legacy nodes that may survive in an older iPad document cache.
+   Current source emits .jx-v54-shell; the current v32 timer is deliberately not matched. */
+.jx-spatial-observatory .jx-v54-stage,
+.jx-spatial-observatory #jx-v54-core,
+.jx-spatial-observatory #jx-astrolabe-stage,
+.jx-spatial-observatory .jx-v54-orb-wrap,
+.jx-spatial-observatory #jx-v54-telemetry,
+.jx-spatial-observatory .jx-v54-telemetry,
+.jx-spatial-observatory .jx-v54-rail,
+.jx-spatial-observatory .jx-v32-panel,
+.jx-spatial-observatory .jx-v32-card{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
+/* iPad grid contract: exactly 2 columns in portrait and 4 in landscape. */
+.jx-spatial-observatory .jx-workspace-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;}
+@media(max-width:900px){
+  .jx-spatial-observatory .jx-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+}
