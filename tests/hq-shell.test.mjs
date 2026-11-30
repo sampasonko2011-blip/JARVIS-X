@@ -113,7 +113,7 @@ test("HQ includes keyboard focus indicators and accessible live status", async (
 
 test("HQ service worker restricts caching and only replaces shell navigation offline", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v66'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v67'"));
   assert.ok(sw.includes("'./mission-control.js'"));
   assert.ok(sw.includes("'./p4-perception.bundle.mjs'"), "offline shell must cache the bundled PDF.js perception engine");
   assert.ok(sw.includes("'./pdf.worker.bundle.mjs'"), "offline shell must cache the local PDF.js worker");
@@ -402,7 +402,7 @@ test("HQ v25 includes explicit Sun Mode handoff and an active-screen-only rest c
 });
 
 
-test("Spatial Observatory v66 final stylesheet keeps v54 actions visible and retires legacy chrome", async () => {
+test("Spatial Observatory v67 final stylesheet keeps v54 actions visible and retires legacy chrome", async () => {
   const html = await read("hq/observatory.html");
   const css = await read("hq/spatial-liquid-hud.css");
   const sw = await read("hq/sw.js");
@@ -415,5 +415,37 @@ test("Spatial Observatory v66 final stylesheet keeps v54 actions visible and ret
   assert.ok(css.includes(".jx-v32-side"));
   assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
   assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v66'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v67'"));
+  assert.ok(css.includes("scroll-padding-top:calc(env(safe-area-inset-top,0px) + 18px)"));
+});
+
+
+test("v67 Observatory embeds every workspace from the same HQ directory without doubled hq paths", async () => {
+  const routes = await read("hq/observatory-v29.js");
+  const embed = await read("hq/observatory-embed.js");
+  const hq = await read("hq/index.html");
+  assert.ok(routes.includes("new URL('./index.html',location.href).href"));
+  assert.ok(routes.includes("link.href=embeddedIndex+'?jx-embed=sync'"));
+  assert.ok(!routes.includes("./hq/index.html?jx-embed=sync"));
+  for (const view of ["workspace","clicky","images","perception","forge","p5","upgrades","sync"]) {
+    assert.ok(embed.includes(view), "embedded route map should include " + view);
+    assert.ok(hq.includes('id="view-' + view + '"'), "HQ must expose view-" + view);
+  }
+});
+
+test("v67 Local Chat keeps authenticated Cloud preflight visible and technical controls inside AI settings", async () => {
+  const v42 = await read("hq/local-chat-v42.js");
+  const apex = await read("hq/v46-apex.js");
+  const rich = await read("hq/rich-chat-studio.mjs");
+  const engine = await read("hq/local-chat-engine.js");
+  assert.ok(v42.includes('button("jx42-pill primary","Réglages IA"'));
+  assert.ok(v42.includes("engineModal.body.append(slash)"));
+  assert.ok(v42.includes("engineModal.body.append(agentStrip)"));
+  assert.ok(apex.includes('"/functions/v1/hq-gateway-v12"'));
+  assert.ok(apex.includes('window.addEventListener("message"'));
+  assert.ok(apex.includes("publishGatewayState(state.cloudAvailable"));
+  assert.ok(rich.includes("CLOUD GATEWAY · SIGN-IN REQUIRED"));
+  assert.ok(rich.includes("settingsBody.append(root)"));
+  assert.ok(engine.includes(".slice(0, 6)"));
+  assert.ok(engine.includes("Qwen 2.5 3B · Raisonnement"));
 });
