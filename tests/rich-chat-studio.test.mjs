@@ -45,7 +45,9 @@ test("selection actions prepare prompts and storyboard cards without executing a
 });
 
 test("cloud status is explicitly unavailable rather than inferred from memory connectivity", () => {
-  assert.ok(module.includes("CLOUD INFERENCE · NOT CONFIGURED"));
+  assert.ok(module.includes("CLOUD GATEWAY · SIGN-IN REQUIRED"));
+  assert.ok(module.includes('addEventListener("jx:gateway-state"'));
+  assert.ok(module.includes("window.JXGatewayState"));
   assert.ok(module.includes("Le Gateway mémoire n’est pas un moteur de réponse Cloud"));
 });
 
