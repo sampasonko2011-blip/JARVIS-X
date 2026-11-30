@@ -13,6 +13,11 @@
       return s;
     }catch{return null;}
   }
+  function notifyChatFrames(){
+    document.querySelectorAll("#v29-panels iframe.v29-chat-frame").forEach(frame=>{
+      try{frame.contentWindow?.postMessage({type:"jx:auth-session-state"},location.origin)}catch{}
+    });
+  }
   function maskEmail(email){
     if(typeof email!=="string"||!email.includes("@"))return "COMPTE VÉRIFIÉ";
     const [local,domain]=email.split("@");
@@ -29,6 +34,7 @@
       const user=await response.json();
       if(!user||typeof user.id!=="string"||user.is_anonymous===true){show("STANDBY · SIGN IN REQUIRED","signed-out","Supabase Auth did not return a verified user.");return;}
       show("SESSION : CONNECTÉ · "+maskEmail(user.email),"connected","Authenticated by Supabase Auth using the existing HQ session in this browser tab.");
+      notifyChatFrames();
     }catch{show("SESSION : ÉTAT INDISPONIBLE","unknown","Session verification failed; no connected state is claimed.");}
   }
   badge.addEventListener("click",()=>{location.href="./hq/index.html?jx-auth=1";});

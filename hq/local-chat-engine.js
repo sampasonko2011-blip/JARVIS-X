@@ -19,25 +19,22 @@ function filterModelOptionsToInstalledPackage() {
       .map((item) => [item.model_id, item])
   );
   const catalogIds = [...catalogEntries.keys()];
-  const orderedIds = [
-    ...MODEL_PREFERENCE_ORDER.filter((id) => catalogEntries.has(id)),
-    ...catalogIds.filter((id) => !MODEL_PREFERENCE_ORDER.includes(id))
-  ];
+  const orderedIds = MODEL_PREFERENCE_ORDER.filter((id) => catalogEntries.has(id)).slice(0, 6);
   if (!modelSelect) return;
   const labels = {
-    "Qwen2.5-3B-Instruct-q4f16_1-MLC": "Qwen2.5 3B · highest memory demand",
-    "Phi-3.5-mini-instruct-q4f16_1-MLC": "Phi 3.5 Mini · advanced",
-    "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC": "Qwen2.5 Coder 1.5B · code-focused",
-    "gemma-2-2b-it-q4f16_1-MLC": "Gemma 2 2B · general",
-    "Qwen2.5-1.5B-Instruct-q4f16_1-MLC": "Qwen2.5 1.5B · advanced",
-    "Qwen2.5-0.5B-Instruct-q4f16_1-MLC": "Qwen2.5 0.5B · lower memory"
+    "Qwen2.5-3B-Instruct-q4f16_1-MLC": "Qwen 2.5 3B · Raisonnement",
+    "Phi-3.5-mini-instruct-q4f16_1-MLC": "Phi 3.5 Mini · Polyvalent",
+    "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC": "Qwen Coder 1.5B · Code",
+    "gemma-2-2b-it-q4f16_1-MLC": "Gemma 2 2B · Général",
+    "Qwen2.5-1.5B-Instruct-q4f16_1-MLC": "Qwen 2.5 1.5B · Équilibré",
+    "Qwen2.5-0.5B-Instruct-q4f16_1-MLC": "Qwen 2.5 0.5B · Rapide"
   };
   modelSelect.replaceChildren();
   for (const id of orderedIds) {
     const item = catalogEntries.get(id);
     const option = document.createElement("option");
     option.value = id;
-    option.textContent = labels[id] || item?.model || id;
+    option.textContent = labels[id] || id;
     modelSelect.append(option);
   }
   // Expose the exact runtime catalog used to build the selector for diagnostics and E2E verification.

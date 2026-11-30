@@ -14,6 +14,39 @@
   const MAX_BYTES = 150000;
   const report = (status, extra = {}) => parent.postMessage({ type: "jx-artifact-sandbox-status", status, ...extra }, "*");
   let scriptError = false;
+  // Opaque-origin previews cannot use browser storage. Provide an isolated,
+  // memory-only Web Storage fallback while preserving iframe isolation.
+  const memoryStores = new Map();
+  const nativeStorageGetters = {
+    localStorage: Object.getOwnPropertyDescriptor(Window.prototype, "localStorage")?.get,
+    sessionStorage: Object.getOwnPropertyDescriptor(Window.prototype, "sessionStorage")?.get
+  };
+  function safeStorage(name) {
+    try {
+      const getter = nativeStorageGetters[name];
+      if (typeof getter !== "function") throw new Error("Native storage getter unavailable");
+      return getter.call(window);
+    } catch {
+      if (!memoryStores.has(name)) {
+        const values = new Map();
+        memoryStores.set(name, {
+          get length() { return values.size; },
+          key(index) { return [...values.keys()][index] ?? null; },
+          getItem(key) { return values.has(String(key)) ? values.get(String(key)) : null; },
+          setItem(key, value) { values.set(String(key), String(value)); },
+          removeItem(key) { values.delete(String(key)); },
+          clear() { values.clear(); }
+        });
+      }
+      return memoryStores.get(name);
+    }
+  }
+  Object.defineProperty(window, "__jxSafeStorage", {
+    configurable: false,
+    enumerable: false,
+    writable: false,
+    value: safeStorage
+  });
   window.addEventListener("error", () => { scriptError = true; report("SCRIPT_ERROR"); });
   window.addEventListener("unhandledrejection", () => { scriptError = true; report("SCRIPT_ERROR"); });
   function safeAttribute(element, name, value) {
@@ -42,7 +75,19 @@
     }
     document.body.replaceChildren(...[...parsed.body.childNodes].map(node => document.importNode(node, true)));
     let executed = 0;
-    for (const original of scripts) { const script = document.createElement("script"); script.textContent = original.textContent; document.body.append(script); executed++; }
+    for (const original of scripts) {
+      const script = document.createElement("script");
+      // Storage accessors are unforgeable on Window in opaque-origin frames.
+      // Rewrite only storage references in untrusted inline scripts to the
+      // memory-only fallback; never relax the iframe sandbox.
+      script.textContent = original.textContent
+        .replace(/\b(?:window|globalThis)\.localStorage\b/g, 'window.__jxSafeStorage("localStorage")')
+        .replace(/\b(?:window|globalThis)\.sessionStorage\b/g, 'window.__jxSafeStorage("sessionStorage")')
+        .replace(/(?<![.\\w$])localStorage\b/g, 'window.__jxSafeStorage("localStorage")')
+        .replace(/(?<![.\\w$])sessionStorage\b/g, 'window.__jxSafeStorage("sessionStorage")');
+      document.body.append(script);
+      executed++;
+    }
     report(scriptError ? "SCRIPT_ERROR" : "SCRIPT_EXECUTED", { scriptCount: executed });
   });
   report("READY");

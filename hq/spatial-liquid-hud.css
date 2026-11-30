@@ -185,3 +185,11 @@ body.jx-spatial-observatory .sanctuary{background:linear-gradient(145deg,rgba(20
 .jx-spatial-observatory .jx-workspace-grid>button>strong,
 .jx-spatial-observatory .jx-workspace-grid>button>small{display:block!important;min-width:0!important;line-height:1.45!important;}
 @media(max-width:900px){.jx-spatial-observatory .jx-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
+
+
+/* v67 iPad Safari safe-area and anchor positioning. */
+html,body{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
+html body.jx-spatial-observatory .topline{padding-top:calc(22px + env(safe-area-inset-top,0px))}
+html body.jx-spatial-observatory .cockpit{padding-top:calc(env(safe-area-inset-top,0px) + 12px);scroll-margin-top:calc(env(safe-area-inset-top,0px) + 18px)}
+html body.jx-spatial-observatory .sanctuary{padding-top:6px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 18px)}
+html body.jx-spatial-observatory #v29-panels .v29-panel{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 76px)}

@@ -17,7 +17,7 @@ root.setAttribute("aria-label", "Rich Chat Studio");
 root.innerHTML = `
   <div class="rcs-topline">
     <span class="rcs-engine" id="rcs-engine" role="status" aria-live="polite">${localHeader ? "LOCAL WEBLLM · NOT LOADED" : "CLOUD GATEWAY · NOT VERIFIED"}</span>
-    <span class="rcs-cloud" id="rcs-cloud">${localHeader ? "CLOUD INFERENCE · NOT CONFIGURED IN LOCAL CHAT" : "CLOUD GATEWAY · SIGN-IN REQUIRED"}</span>
+    <span class="rcs-cloud" id="rcs-cloud">CLOUD GATEWAY · SIGN-IN REQUIRED</span>
     <span class="rcs-stage" id="rcs-stage">IDLE</span>
   </div>
   <div class="rcs-controls">
@@ -43,6 +43,9 @@ root.innerHTML = `
 if (localHeader) {
   const localStage = document.querySelector(".jx-chat-stage");
   if (!localStage) throw new Error("RichChatStudio could not find the local conversation stage.");
+  // Rich Chat Studio is a conversation tool, not a settings control.
+  // Keep selection actions visible in the chat surface while engine controls
+  // remain inside the dedicated Réglages IA modal.
   localStage.insertBefore(root, transcript);
 } else {
   chatMain.insertBefore(root, transcript);
@@ -206,8 +209,9 @@ window.addEventListener("jx:gateway-state", (event) => {
     : "CLOUD GATEWAY · " + (detail.reason || "NOT VERIFIED");
   if (detail.ready && detail.mode === "mock") setEngine({ backend: "CLOUD_GATEWAY", status: "MOCK FIXTURE · NOT AI", modelId: "0 MODEL CALLS" });
   else if (detail.ready && detail.mode === "live") setEngine({ backend: "CLOUD_GATEWAY", status: "CLOUD GATEWAY · AUTHENTICATED · LIVE ROUTE READY", modelId: detail.model || "MODEL NOT REPORTED" });
-  if (!detail.ready) setEngine({ backend: "CLOUD_GATEWAY", status: "CLOUD GATEWAY · NOT VERIFIED", modelId: "UNKNOWN" });
+  if (!detail.ready && detail.mode !== "signed-out") setEngine({ backend: "CLOUD_GATEWAY", status: "CLOUD GATEWAY · NOT VERIFIED", modelId: "UNKNOWN" });
 });
+if (window.JXGatewayState) window.dispatchEvent(new CustomEvent("jx:gateway-state", { detail: window.JXGatewayState }));
 window.addEventListener("jx:assistant-request-start", (event) => {
   const mode = event.detail?.mode;
   if (mode === "mock") {

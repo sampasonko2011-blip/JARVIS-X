@@ -39,8 +39,8 @@ test("v42 Engine & Model modal exposes all local model choices without loading o
   await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   const dialog = page.getByRole("dialog", { name: "ENGINE & MODEL" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("Local model")).toBeVisible();
-  const selector = dialog.getByLabel("Local model");
+  await expect(dialog.getByLabel("Local model selector")).toBeVisible();
+  const selector = dialog.getByLabel("Local model selector");
   const modelOptions = await selector.locator("option").evaluateAll(nodes => nodes.map(node => node.value));
   const runtimeCatalog = await selector.evaluate(node => JSON.parse(node.dataset.runtimeCatalog || "[]"));
   const priorityModels = [
@@ -52,7 +52,10 @@ test("v42 Engine & Model modal exposes all local model choices without loading o
     "Qwen2.5-0.5B-Instruct-q4f16_1-MLC"
   ];
   expect(runtimeCatalog.length).toBeGreaterThan(0);
+  expect(runtimeCatalog.length).toBeLessThanOrEqual(6);
   expect(modelOptions).toEqual(runtimeCatalog);
+  const modelLabels = await selector.locator("option").evaluateAll(nodes => nodes.map(node => node.textContent));
+  expect(modelLabels.some(label => label.includes("huggingface.co"))).toBe(false);
   for (const id of priorityModels) expect(runtimeCatalog).toContain(id);
   const strongestAvailable = priorityModels.find(id => runtimeCatalog.includes(id));
   expect(await selector.inputValue()).toBe(strongestAvailable);
@@ -96,8 +99,9 @@ test("v42 upgrade modal shows approval controls and a live pending counter", asy
   await expect(dialog.locator(".jx-upgrade-card")).toContainText("ROLLED_BACK");
 });
 
-test("v42 one-tap Agent dock creates and selects a local custom agent", async ({ page }) => {
+test("v42 Agent settings create and select a local custom agent", async ({ page }) => {
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(page.locator(".jx42-agent")).toHaveCount(2);
   await page.getByRole("button", { name: /Créer Agent/ }).click();
   const dialog = page.getByRole("dialog", { name: "CREATE CUSTOM AGENT" });
@@ -106,6 +110,7 @@ test("v42 one-tap Agent dock creates and selects a local custom agent", async ({
   await dialog.locator("#jx-agent-description").fill("Revision and learning");
   await dialog.locator("#jx-agent-instructions").fill("Create challenging practice questions and explain mistakes clearly.");
   await dialog.getByRole("button", { name: /CRÉER UN AGENT LOCAL/ }).click();
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(page.locator(".jx42-agent", { hasText: "Study Coach" })).toBeVisible();
   await page.locator(".jx42-agent", { hasText: "Study Coach" }).click();
   await expect(page.locator(".jx42-agent", { hasText: "Study Coach" })).toHaveAttribute("aria-pressed", "true");
@@ -143,8 +148,9 @@ test("v42 keeps strict CSP and has no inline style or event-handler attributes",
 });
 
 
-test("v42 preserves quick prompts and voice controls in the bottom dock", async ({ page }) => {
+test("v42 preserves quick prompts and voice controls across the dock and Réglages IA", async ({ page }) => {
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(page.locator("#voice-dictation")).toBeVisible();
   await expect(page.locator("#send-message")).toBeVisible();
   await page.getByRole("button", { name: /PLAN-FOOT/ }).click();
@@ -256,7 +262,7 @@ test("v44 attachment control and Engine & Model modal remain reachable on iPad a
     expect(loadBox.height).toBeGreaterThan(0);
     expect(loadBox.x).toBeGreaterThanOrEqual(0);
     expect((loadBox.x + loadBox.width)).toBeLessThanOrEqual(viewport.width + 1);
-    const selector = dialog.getByLabel("Local model");
+    const selector = dialog.getByLabel("Local model selector");
     const runtimeCatalog = await selector.evaluate(node => JSON.parse(node.dataset.runtimeCatalog || "[]"));
     await expect(selector.locator("option")).toHaveCount(runtimeCatalog.length);
     expect(await selector.inputValue()).toBe(runtimeCatalog.find(id => [
@@ -304,7 +310,7 @@ test("v47 removes the arbitrary input cap and exposes a native iPad file picker"
   const engineSource = await page.evaluate(async () => (await fetch("./local-chat-engine.js")).text());
   expect(engineSource).not.toContain("MAX_INPUT_CHARS");
   const apexSource = await page.evaluate(async () => (await fetch("./v46-apex.js")).text());
-  expect(apexSource).toContain("liveConsent: true");
+  expect(apexSource).toMatch(/liveConsent:\s*state\.cloudConsent\s*===\s*true/);
   expect(apexSource).not.toContain("slice(0, 4000)");
 });
 
@@ -359,6 +365,7 @@ test("v50 inline email login authenticates a mocked session, checks HQ health, a
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, output: "Mocked HQ v12 cloud reply", model_calls: 1, memory: { read_status: "off" } }) });
   });
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   const login = page.locator("#jx46-login");
   await expect(login).toBeVisible();
   await page.locator("#jx46-cloud-consent").check();
@@ -372,10 +379,14 @@ test("v50 inline email login authenticates a mocked session, checks HQ health, a
   expect(stored.local.access_token).toBe("mock-access-token");
   expect(stored.session.access_token).toBe("mock-access-token");
   await expect(page.locator("#runtime-status")).toHaveText("NOT LOADED");
+  await page.locator("#jx42-engine-dialog .jx42-modal-close").click();
+  await expect(page.locator("#jx42-engine-dialog")).toBeHidden();
   await page.locator("#message").fill("Test cloud route without a local model");
   await page.locator("#send-message").click();
   await expect(page.locator("#transcript")).toContainText("Mocked HQ v12 cloud reply");
   expect(cloudMessageSent).toBe(true);
+  await expect(page.locator("#jx46-cloud-consent")).not.toBeChecked();
+  await expect(page.locator("#send-message")).toBeDisabled();
   await expect(page.locator("#runtime-status")).toHaveText("NOT LOADED");
 });
 
@@ -396,8 +407,12 @@ test("v50 imports an existing Supabase sb-*-auth-token from localStorage and che
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, auth: "verified-supabase-session", chatEnabled: true, imageGenerationEnabled: false }) });
   });
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(page.locator("#jx46-login")).toBeHidden();
   await expect.poll(() => healthChecked).toBe(true);
+  await expect(page.locator("#jx46-provider")).toHaveText("CLOUD IA PRÊT · CONSENTEMENT REQUIS");
+  await expect(page.locator("#jx46-cloud-badge")).toHaveText("CLOUD IA PRÊT");
+  await expect(page.locator("#jx46-cloud-consent")).not.toBeChecked();
   const mirrored = await page.evaluate(() => ({
     local: JSON.parse(localStorage.getItem("jx-auth-session") || "null"),
     session: JSON.parse(sessionStorage.getItem("jx-auth-session") || "null")
@@ -439,6 +454,7 @@ test("v52 login remains visible until Supabase validates the current-tab session
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, auth: "verified-supabase-session", chatEnabled: true, imageGenerationEnabled: false }) });
   });
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   const login = page.locator("#jx46-login");
   await expect(login).toBeVisible();
   await expect(page.locator("#jx46-email")).toBeVisible();
@@ -455,7 +471,11 @@ test("v52 login remains visible until Supabase validates the current-tab session
   expect(stored.session.access_token).toBe("v52-access");
   await expect(page.locator("#send-message")).toBeDisabled();
   await page.locator("#jx46-cloud-consent").check();
-  await expect.poll(() => healthChecks).toBe(2);
+  await page.locator("#jx42-engine-dialog .jx42-modal-close").click();
+  await expect(page.locator("#jx42-engine-dialog")).toBeHidden();
+  // A validated session already passed /health during sign-in; granting
+  // per-message consent must not issue a redundant health request.
+  expect(healthChecks).toBe(1);
   await expect(page.locator("#jx46-provider")).toHaveText("CLOUD · HQ V12 · READY");
 });
 
@@ -465,6 +485,7 @@ test("v52 rejects a stale stored session and keeps inline login visible", async 
   await page.route(url => url.href.includes("/auth/v1/user"), route => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "invalid token" }) }));
   await page.route(url => url.href.includes("/functions/v1/hq-gateway-v12/health"), route => { healthChecks++; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, auth: "verified-supabase-session", chatEnabled: true }) }); });
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(page.locator("#jx46-login")).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("jx-auth-session"))).toBeNull();
   expect(healthChecks).toBe(0);
@@ -513,6 +534,7 @@ test("v53 shows the exact safe gateway lock reason in French and offers sign-out
     body: JSON.stringify({ ok: true, auth: "verified-supabase-session", chatEnabled: false, imageGenerationEnabled: false, lockReason: "live_inference_disabled; global_request_reservation_missing" })
   }));
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(page.locator("#jx46-login")).toBeHidden();
   await page.locator("#jx46-cloud-consent").check();
   await expect(page.locator("#jx46-status")).toContainText("Cloud verrouillé");
@@ -534,10 +556,11 @@ test("v53 service worker uses the v53 shell cache namespace", async ({ page }) =
 
 test("Rich Chat Studio reports actual local engine state and supports style/persona controls", async ({ page }) => {
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   const studio = page.locator("#rich-chat-studio");
   await expect(studio).toBeVisible();
   await expect(page.locator("#rcs-engine")).toContainText("NOT LOADED");
-  await expect(page.locator("#rcs-cloud")).toContainText("NOT CONFIGURED");
+  await expect(page.locator("#rcs-cloud")).toContainText("SIGN-IN REQUIRED");
   await page.locator("#rcs-style").selectOption("hud-mono");
   await expect(studio).toHaveClass(/hud-mono/);
   await page.locator("#rcs-persona").selectOption("audit");
@@ -566,9 +589,10 @@ test("Tap & Ask prepares a prompt from selected transcript text without auto-sen
 
 test("Rich Chat Studio renders generated HTML only inside an opaque-origin no-network sandbox", async ({ page }) => {
   await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("jx:artifact-render", { detail: {
     title: "Mini-app de démonstration",
-    html: "<main id='demo'>Sandbox prêt</main><script>document.querySelector('#demo').textContent='JavaScript isolé actif';</script>"
+    html: "<main id='demo'>Sandbox prêt</main><script>localStorage.setItem('demo-key','ok'); sessionStorage.setItem('session-key','ok'); document.querySelector('#demo').textContent='JavaScript isolé actif';</script>"
   }})));
   await expect(page.locator("#rcs-artifact")).toBeVisible();
   const frame = page.locator("#rcs-artifact-frame");
@@ -584,6 +608,25 @@ test("Rich Chat Studio renders generated HTML only inside an opaque-origin no-ne
   });
   expect(isolated).toBeTruthy();
   await expect(page.locator("#rcs-artifact-status")).toContainText("JavaScript isolé actif");
+  await page.locator("#jx42-engine-dialog .jx42-modal-close").click();
+  await expect(page.locator("#jx42-engine-modal")).toBeHidden();
   await page.locator("#rcs-artifact-save").click();
   await expect(page.locator("#rcs-artifact-status")).toContainText("approbation humaine L3 requise avant toute persistance");
+});
+
+
+test("v67 keeps the conversation clean and groups technical controls under Réglages IA", async ({ page }) => {
+  await page.goto("/local-chat.html");
+  await expect(page.locator("#message")).toBeVisible();
+  await expect(page.locator("#send-message")).toBeVisible();
+  await expect(page.locator("#jx46-control")).toBeHidden();
+  await expect(page.locator("#rich-chat-studio")).toBeVisible();
+  await expect(page.locator("#jx42-engine-modal #rich-chat-studio")).toHaveCount(0);
+  await expect(page.locator(".jx42-dock .jx-slash-bar")).toHaveCount(0);
+  await expect(page.locator(".jx42-dock .jx42-agent-strip")).toHaveCount(0);
+  await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
+  await expect(page.locator("#jx46-control")).toBeVisible();
+  await expect(page.locator("#rich-chat-studio")).toBeVisible();
+  await expect(page.locator(".jx42-modal-body .jx-slash-bar")).toBeVisible();
+  await expect(page.locator(".jx42-modal-body .jx42-agent-strip")).toBeVisible();
 });

@@ -155,6 +155,7 @@ test("Neural Chat HUD mounts the real Local Chat / Rich Chat Studio surface", as
   await expect(frame).toHaveAttribute('src', /local-chat\.html\?embedded=observatory/);
   await expect(frame).toBeVisible();
   const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await chat.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(chat.locator('#rich-chat-studio')).toBeVisible({ timeout: 10000 });
   await expect(chat.locator('#transcript, #chat-thread').first()).toBeVisible();
 });
@@ -168,6 +169,7 @@ test("Observatory labels UI readiness separately from backend connectivity", asy
 test("Embedded Rich Chat Studio wires artifact save requests into the L3 approval and encrypted local queue gate", async ({ page }) => {
   await page.locator('.dock [data-v29-add="chat"]').click();
   const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  await chat.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   await expect(chat.locator('#rich-chat-studio')).toBeVisible({ timeout: 10000 });
   await chat.locator('body').evaluate(() => {
     window.dispatchEvent(new CustomEvent('jx:artifact-save-request', { detail: { title: 'Structural test', html: '<main>safe artifact</main>', requiresL3: true } }));
@@ -270,4 +272,59 @@ test("LOCK IN follows the focused embedded panel instead of always choosing the 
   await page.locator('#jx-lock-in').click();
   await expect(chatPanel).toBeVisible();
   await expect(pronotePanel).toBeHidden();
+});
+
+
+test("v67 opens all eight Observatory modalities with dark embedded views, no page errors and no HTTP 404", async ({ page }) => {
+  test.setTimeout(90_000);
+  const pageErrors = [];
+  const missing = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("response", response => {
+    if (response.status() === 404 && new URL(response.url()).origin === new URL(page.url()).origin) missing.push(response.url());
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const skipBoot = page.locator("#skip-boot");
+  if (await skipBoot.isVisible().catch(() => false)) await skipBoot.click({ timeout: 1500 });
+  const modalities = [
+    ["chat", "JARVIS-X Rich Chat Studio", null],
+    ["clicky", "JARVIS-X Clicky Apple Pencil workspace", "clicky"],
+    ["image", null, "images"],
+    ["pronote", "JARVIS-X PRONOTE × Football workspace", "workspace"],
+    ["perception", null, "perception"],
+    ["artifact", null, "forge"],
+    ["memory", null, "p5"],
+    ["governance", null, "upgrades"]
+  ];
+  for (const [type, title, view] of modalities) {
+    await page.locator('.dock [data-v29-add="' + type + '"]').click();
+    const panel = page.locator('.v29-panel[data-type="' + type + '"]');
+    await expect(panel).toBeVisible();
+    const frame = panel.locator("iframe").first();
+    await expect(frame).toBeVisible();
+    await expect.poll(() => frame.evaluate(node => node.contentDocument?.readyState === "complete")).toBe(true);
+    if (title) await expect(panel.locator('iframe[title="' + title + '"]')).toBeVisible();
+    if (view) await expect.poll(() => frame.evaluate(node => node.contentDocument?.body?.dataset.jxEmbedStatus || "")).toBe("READY");
+    else {
+      await frame.contentFrame().getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
+      await expect(frame.contentFrame().locator("#rich-chat-studio")).toBeVisible();
+      await frame.contentFrame().locator("#jx42-engine-dialog .jx42-modal-close").click();
+      await expect(frame.contentFrame().locator("#jx42-engine-dialog")).toBeHidden();
+    }
+    const darkTheme = await frame.evaluate(node => {
+      const doc = node.contentDocument;
+      if (!doc) return false;
+      const candidates = [doc.documentElement, doc.body, doc.querySelector(".shell"), doc.querySelector("main"), doc.querySelector('[id^="view-"]:not(.hide)')].filter(Boolean);
+      return candidates.some(element => {
+        const value = getComputedStyle(element).backgroundColor;
+        const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (!match) return false;
+        const channels = match.slice(1).map(Number);
+        return (0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]) < 90;
+      });
+    });
+    expect(darkTheme, type + " must preserve the dark embedded theme").toBe(true);
+  }
+  expect(pageErrors, "all modality frames must be free of uncaught JavaScript errors").toEqual([]);
+  expect(missing, "all modality resources must avoid HTTP 404").toEqual([]);
 });

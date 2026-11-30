@@ -4,19 +4,43 @@
   const PUBLISHABLE_KEY = "sb_publishable_QBs3Y2uByK2kSWXCPg54CQ_oEYapzLg";
   const GATEWAY = SUPABASE_URL + "/functions/v1/hq-gateway-v12";
   const $ = (id) => document.getElementById(id);
+  function bootstrapApex() {
   const send = $("send-message"), input = $("message"), transcript = $("transcript");
   if (!send || !input || !transcript) return;
 
   const state = { cloudConsent: false, cloudAvailable: false, cloudChecking: false, imageAvailable: false, sessionVerified: false, localMode: false, audio: false, live: false, recognition: null, history: [], busy: false };
   const panel = document.createElement("section");
+  panel.id = "jx46-control";
   panel.className = "jx46-control";
-  panel.innerHTML = '<div class="jx46-head"><strong>JARVIS-X APEX ROUTING</strong><span id="jx46-provider" role="status" aria-live="polite">LOCAL / CLOUD NOT SELECTED</span></div><section id="jx46-login" class="jx46-login" aria-label="Email sign in"><strong>EMAIL SIGN-IN · HQ V12</strong><label for="jx46-email">Email address</label><input id="jx46-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"><div class="jx46-login-actions"><button id="jx46-send-otp" type="button" class="btn ghost">SEND MAGIC LINK / CODE</button></div><label for="jx46-otp">Email code</label><input id="jx46-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Enter email code"><div class="jx46-login-actions"><button id="jx46-verify-otp" type="button" class="btn ghost">VERIFY EMAIL CODE</button></div><label for="jx46-password">Password (optional)</label><input id="jx46-password" type="password" autocomplete="current-password" placeholder="Account password"><div class="jx46-login-actions"><button id="jx46-password-signin" type="button" class="btn primary">SIGN IN WITH PASSWORD</button></div><p id="jx46-login-status" role="status" aria-live="polite">Sign in here; you will stay on this page. A valid session is required before the HQ gateway can unlock.</p></section><label class="jx46-switch"><input id="jx46-cloud-consent" type="checkbox"><span>Enable HQ cloud route for this session <small>Checks the authenticated HQ v12 gateway first. Live inference requires explicit consent and the server-side budget and kill-switch checks.</small></span></label><label class="jx46-switch"><input id="jx46-local-mode" type="checkbox" checked><span>Local M1 mode <small>Runs only after a local model is loaded. Offline requests stay local.</small></span></label><div class="jx46-actions"><button id="jx46-audio" type="button" class="btn ghost" aria-pressed="false">🔊 AUDIO OFF</button><button id="jx46-live" type="button" class="btn ghost" aria-pressed="false">🎙️ LIVE OFF</button><button id="jx46-image" type="button" class="btn ghost" disabled aria-disabled="true" title="Requires authenticated HQ v12 and the server image-generation flag">🎨 IMAGE · LOCKED</button></div><p id="jx46-status" role="status" aria-live="polite">Cloud calls are disabled until explicitly enabled above. Local mode remains available.</p>';
+  panel.innerHTML = '<div class="jx46-head"><strong>JARVIS-X APEX ROUTING</strong><span id="jx46-provider" role="status" aria-live="polite">LOCAL / CLOUD NOT SELECTED</span></div><section id="jx46-login" class="jx46-login" aria-label="Email sign in"><strong>EMAIL SIGN-IN · HQ V12</strong><label for="jx46-email">Email address</label><input id="jx46-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"><div class="jx46-login-actions"><button id="jx46-send-otp" type="button" class="btn ghost">SEND MAGIC LINK / CODE</button></div><label for="jx46-otp">Email code</label><input id="jx46-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Enter email code"><div class="jx46-login-actions"><button id="jx46-verify-otp" type="button" class="btn ghost">VERIFY EMAIL CODE</button></div><label for="jx46-password">Password (optional)</label><input id="jx46-password" type="password" autocomplete="current-password" placeholder="Account password"><div class="jx46-login-actions"><button id="jx46-password-signin" type="button" class="btn primary">SIGN IN WITH PASSWORD</button></div><p id="jx46-login-status" role="status" aria-live="polite">Sign in here; you will stay on this page. A valid session is required before the HQ gateway can unlock.</p></section><label class="jx46-switch"><input id="jx46-cloud-consent" type="checkbox"><span>Authorize HQ Cloud for this message <small>One message only. The authenticated HQ v12 preflight runs independently; live inference still requires this explicit consent and server-side budget and kill-switch checks.</small></span></label><label class="jx46-switch"><input id="jx46-local-mode" type="checkbox" checked><span>Local M1 mode <small>Runs only after a local model is loaded. Offline requests stay local.</small></span></label><div class="jx46-actions"><button id="jx46-audio" type="button" class="btn ghost" aria-pressed="false">🔊 AUDIO OFF</button><button id="jx46-live" type="button" class="btn ghost" aria-pressed="false">🎙️ LIVE OFF</button><button id="jx46-image" type="button" class="btn ghost" disabled aria-disabled="true" title="Requires authenticated HQ v12 and the server image-generation flag">🎨 IMAGE · LOCKED</button></div><p id="jx46-status" role="status" aria-live="polite">Cloud calls are disabled until explicitly enabled above. Local mode remains available.</p>';
   const stage = document.querySelector(".jx-chat-stage");
-  stage?.insertBefore(panel, $("transcript"));
+  const header = document.querySelector("main.local-chat-shell .brand");
+  const cloudBadge = document.createElement("span");
+  cloudBadge.id = "jx46-cloud-badge";
+  cloudBadge.className = "jx46-cloud-badge";
+  cloudBadge.textContent = "LOCAL M1";
+  header?.append(cloudBadge);
+  const settingsBody = document.querySelector("#jx42-engine-dialog .jx42-modal-body");
+  if (settingsBody) settingsBody.prepend(panel);
+  else if (stage) stage.insertBefore(panel, $("transcript"));
   const cloudConsent = $("jx46-cloud-consent"), localMode = $("jx46-local-mode");
   const provider = $("jx46-provider"), status = $("jx46-status");
   const lang = { ready: "Cloud authentifié et disponible", locked: "Cloud verrouillé", signedOut: "Déconnexion effectuée. Connectez-vous pour changer de compte." };
   let currentLockReason = "Motif non communiqué par le gateway.";
+  function publishGatewayState(ready, reason = "", mode = "live") {
+    const detail = { ready: ready === true, mode, reason: String(reason || "") };
+    window.JXGatewayState = detail;
+    window.dispatchEvent(new CustomEvent("jx:gateway-state", { detail }));
+  }
+  function updateCloudBadge() {
+    if (!cloudBadge) return;
+    const localReady = /^READY(?:\s|$)/.test($("runtime-status")?.textContent || "");
+    if (state.cloudAvailable && state.sessionVerified) cloudBadge.textContent = state.cloudConsent && !state.localMode ? "CLOUD IA ACTIF" : "CLOUD IA PRÊT";
+    else if (state.cloudChecking) cloudBadge.textContent = "CLOUD · VÉRIFICATION";
+    else if (state.sessionVerified) cloudBadge.textContent = "CLOUD BLOQUÉ";
+    else cloudBadge.textContent = localReady ? "LOCAL M1 PRÊT" : "LOCAL M1";
+    cloudBadge.dataset.state = state.cloudAvailable ? "ready" : state.cloudChecking ? "checking" : state.sessionVerified ? "locked" : "local";
+  }
   function publishApexTelemetry(cloudGateway, source = "v46-apex") {
     window.JXHarmonyCore?.publishSystemState({
       cloudGateway: cloudGateway || { health: "UNKNOWN", chatEnabled: null, lockReason: "UNKNOWN", latencyMs: null },
@@ -25,6 +49,7 @@
     }, source);
   }
   publishApexTelemetry();
+  publishGatewayState(false, "SIGN-IN REQUIRED", "signed-out");
   function renderCloudState(health = {}) {
     const reason = typeof health.lockReason === "string" && health.lockReason.trim()
       ? health.lockReason.trim()
@@ -44,6 +69,7 @@
     panel.append(actions);
     $("jx46-signout").addEventListener("click", () => {
       clearStoredSession();
+      publishGatewayState(false, "SIGNED OUT", "signed-out");
       state.cloudConsent = false;
       state.cloudAvailable = false;
       state.imageAvailable = false;
@@ -182,7 +208,7 @@
     const ready = /^READY(?:\s|$)/.test($("runtime-status")?.textContent || "");
     const localReady = ready && (state.localMode || !navigator.onLine);
     const cloudSelected = navigator.onLine && state.cloudConsent && !state.localMode;
-    const cloudReady = cloudSelected && state.cloudAvailable;
+    const cloudReady = cloudSelected && state.cloudAvailable && state.sessionVerified;
     const imageReady = cloudSelected && state.imageAvailable;
     imageButton.disabled = !imageReady || state.busy;
     imageButton.setAttribute("aria-disabled", String(imageButton.disabled));
@@ -193,13 +219,15 @@
     else if (cloudSelected && state.cloudChecking) setProvider("CLOUD · HQ V12 · CHECKING");
     else if (cloudReady) setProvider("CLOUD · HQ V12 · READY");
     else if (cloudSelected) setProvider("CLOUD · HQ V12 · LIVE LOCKED");
+    else if (state.cloudAvailable && state.sessionVerified && !state.cloudConsent) setProvider("CLOUD IA PRÊT · CONSENTEMENT REQUIS");
     else if (state.localMode) setProvider("LOCAL M1 · NOT LOADED");
     else setProvider("LOCAL / CLOUD NOT SELECTED");
+    updateCloudBadge();
   }
   async function checkCloudReadiness(force = false) {
     state.cloudAvailable = false;
     state.imageAvailable = false;
-    if ((!force && (!state.cloudConsent || state.localMode)) || !navigator.onLine) { state.cloudChecking = false; updateControls(); return; }
+    if (!navigator.onLine) { state.cloudChecking = false; updateControls(); return; }
     state.cloudChecking = true; updateControls();
     status.textContent = "Vérification de l'état du gateway HQ v12…";
     const healthStartedAt = performance.now();
@@ -220,6 +248,7 @@
       state.cloudAvailable = health.chatEnabled === true;
       state.imageAvailable = health.imageGenerationEnabled === true;
       renderCloudState(health);
+      publishGatewayState(state.cloudAvailable, state.cloudAvailable ? "" : currentLockReason, state.cloudAvailable ? "live" : "locked");
       if (state.cloudAvailable && !(state.cloudConsent && !state.localMode)) status.textContent = "Session authentifiée et /health vérifié. Active explicitement le consentement cloud pour envoyer des messages.";
       else if (!state.cloudAvailable) setProvider("CLOUD · LIVE LOCKED · 0 MODEL CALLS");
     } catch (error) {
@@ -233,6 +262,7 @@
       status.textContent = "Gateway HQ v12 indisponible : " + String(error?.message || error) + ". Aucun message cloud ne sera envoyé.";
       state.cloudAvailable = false;
       state.imageAvailable = false;
+      publishGatewayState(false, String(error?.message || error), "unavailable");
     } finally { state.cloudChecking = false; updateControls(); }
   }
   const loginStatus = $("jx46-login-status");
@@ -310,6 +340,7 @@
   consumeMagicLinkSession();
   updateLoginVisibility();
   if (session()) checkCloudReadiness(true);
+  else publishGatewayState(false, "SIGN-IN REQUIRED", "signed-out");
   // Detect a Supabase sign-in performed in another tab without requiring a reload.
   window.addEventListener("storage", (event) => {
     if (event.key !== null && event.key !== SESSION_KEY && !/^sb-.+-auth-token$/.test(event.key)) return;
@@ -317,38 +348,42 @@
     state.sessionVerified = false;
     updateLoginVisibility();
     if (saved) checkCloudReadiness(true);
-    else { state.cloudAvailable = false; state.imageAvailable = false; updateControls(); }
+    else { state.cloudAvailable = false; state.imageAvailable = false; publishGatewayState(false, "SIGN-IN REQUIRED", "signed-out"); updateControls(); }
   });
   window.addEventListener("focus", () => {
     const saved = session();
     if (!saved) state.sessionVerified = false;
     updateLoginVisibility();
     if (saved && !state.cloudChecking) checkCloudReadiness(true);
+    else if (!saved) publishGatewayState(false, "SIGN-IN REQUIRED", "signed-out");
   });
   cloudConsent.addEventListener("change", () => {
     state.cloudConsent = cloudConsent.checked;
-    state.cloudAvailable = false;
     if (state.cloudConsent) localMode.checked = false;
     state.localMode = localMode.checked;
-    status.textContent = state.cloudConsent ? "Consentement cloud pour cette session. Vérification du gateway requise." : "Cloud désactivé.";
+    status.textContent = state.cloudConsent ? "Consentement ponctuel accordé pour le prochain message uniquement." : "Consentement Cloud retiré.";
     updateControls();
-    if (state.cloudConsent) checkCloudReadiness();
+    if (state.cloudConsent && !state.cloudAvailable && !state.cloudChecking) checkCloudReadiness(true);
   });
   localMode.addEventListener("change", () => {
     state.localMode = localMode.checked;
-    if (state.localMode) { cloudConsent.checked = false; state.cloudConsent = false; state.cloudAvailable = false; }
-    status.textContent = state.localMode ? "Mode local sélectionné. Charge le modèle M1 avant l'envoi." : "Active explicitement le cloud pour vérifier le gateway HQ v12.";
+    if (state.localMode) { cloudConsent.checked = false; state.cloudConsent = false; }
+    status.textContent = state.localMode ? "Mode local sélectionné. Charge le modèle M1 avant l'envoi." : "Le Cloud est prêt après authentification ; autorise séparément chaque message.";
     updateControls();
-    if (state.cloudConsent) checkCloudReadiness();
   });
-  window.addEventListener("online", () => { updateControls(); if (state.cloudConsent) checkCloudReadiness(); });
-  window.addEventListener("offline", () => { state.cloudAvailable = false; status.textContent = "Hors ligne : seuls les messages locaux sont disponibles."; updateControls(); });
+  window.addEventListener("online", () => { updateControls(); if (session()) checkCloudReadiness(true); });
+  window.addEventListener("offline", () => { state.cloudAvailable = false; publishGatewayState(false, "OFFLINE", "unavailable"); status.textContent = "Hors ligne : seuls les messages locaux sont disponibles."; updateControls(); });
+  window.addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.source !== window.parent || event.data?.type !== "jx:auth-session-state") return;
+    const saved = session();
+    if (saved && !state.cloudChecking) checkCloudReadiness(true);
+  });
   new MutationObserver(updateControls).observe($("runtime-status"), { childList: true, characterData: true, subtree: true });
 
 
   async function sendImage(promptText) {
     const prompt = String(promptText || "").trim();
-    if (!prompt || prompt.length > 4000 || state.busy || !state.imageAvailable || !state.cloudConsent || state.localMode) return;
+    if (!prompt || prompt.length > 4000 || state.busy || !state.imageAvailable || !state.cloudConsent || !state.sessionVerified || state.localMode || !navigator.onLine) return;
     const approved = window.confirm("Générer cette image avec Nano Banana / Gemini ? Cette action utilise le budget image séparé du gateway JARVIS-X et sera enregistrée dans son audit.");
     if (!approved) return;
     state.busy = true; updateControls();
@@ -376,12 +411,16 @@
     } catch (error) {
       output.textContent = "Image Studio indisponible : " + String(error?.message || error) + ". Aucun fallback externe n'a été utilisé.";
       status.textContent = "Échec image ; vérifier le flag serveur, le secret Gemini et le budget image.";
-    } finally { state.busy = false; updateControls(); }
+    } finally {
+      cloudConsent.checked = false; state.cloudConsent = false;
+      state.localMode = true; localMode.checked = true;
+      state.busy = false; updateControls();
+    }
   }
 
   async function sendCloud() {
     const text = input.value.trim();
-    if (!text || state.busy) return;
+    if (!text || state.busy || !state.cloudConsent || !state.cloudAvailable || !state.sessionVerified || state.localMode || !navigator.onLine) return;
     state.busy = true; updateControls();
     input.value = ""; addMessage("user", text);
     const output = addMessage("assistant", "Connexion au QG cloud…");
@@ -393,7 +432,7 @@
       const response = await fetch(GATEWAY, {
         method: "POST",
         headers: { apikey: PUBLISHABLE_KEY, Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ task, task_type: "local_chat_v47", mode: "live", liveConsent: true, memory_consent: memoryConsent?.checked === true, executive_identity: "jarvis-x", orchestration_mode: "support" })
+        body: JSON.stringify({ task, task_type: "local_chat_v47", mode: "live", liveConsent: state.cloudConsent === true, memory_consent: memoryConsent?.checked === true, executive_identity: "jarvis-x", orchestration_mode: "support" })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result.ok !== true || typeof result.output !== "string") {
@@ -420,6 +459,10 @@
       input.value = text;
     } finally {
       if (memoryConsent) memoryConsent.checked = false;
+      cloudConsent.checked = false;
+      state.cloudConsent = false;
+      state.localMode = true;
+      localMode.checked = true;
       state.busy = false; updateControls(); input.focus();
       if (state.live && !state.audio) setTimeout(startRecognition, 400);
     }
@@ -428,7 +471,7 @@
     const text = input.value.trim();
     const match = text.match(/^\/imagine\s+([\s\S]+)/i) || text.match(/^(?:génère une image|genere une image|dessine)\s+([\s\S]+)/i);
     if (match) { event.preventDefault(); event.stopImmediatePropagation(); sendImage(match[1]); return; }
-    if (navigator.onLine && state.cloudConsent && !state.localMode) {
+    if (navigator.onLine && state.cloudConsent && state.cloudAvailable && state.sessionVerified && !state.localMode) {
       event.preventDefault(); event.stopImmediatePropagation(); sendCloud();
     }
   }, true);
@@ -503,4 +546,7 @@
     if (event.target.closest("#load-model")) setTimeout(updateControls, 300);
   });
   updateControls();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootstrapApex, { once: true });
+  else bootstrapApex();
 })();
