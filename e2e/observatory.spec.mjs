@@ -15,7 +15,7 @@ test("mode and opt-in audio preference persist into Local Chat without a second 
   expect(await page.evaluate(() => localStorage.getItem("jarvis_x_auto_audio"))).toBe("true");
 
   await page.locator('.dock [data-v29-add="chat"]').click();
-  const chatFrame = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  const chatFrame = page.frameLocator('iframe[title="AXION Rich Chat Studio"]');
   await expect(chatFrame.locator('#jx-audio-status')).toContainText("AUTO-SYNC");
   await expect(chatFrame.locator('#jx-audio-toggle')).toHaveCount(0);
   await expect(page.locator("body")).toHaveClass(/mode-focus/);
@@ -73,7 +73,7 @@ test("unified HUD modules open from the dock and neither page links to the legac
   const legacyLinks = await page.locator('a[href="../index.html"],a[href="./index.html"]').count();
   expect(legacyLinks).toBe(0);
   await page.locator('.dock [data-v29-add="chat"]').click();
-  await expect(page.locator('iframe[title="JARVIS-X Rich Chat Studio"]')).toBeVisible();
+  await expect(page.locator('iframe[title="AXION Rich Chat Studio"]')).toBeVisible();
   expect(await page.locator('a[href="../index.html"],a[href="./index.html"]').count()).toBe(0);
   await expect(page.locator('a[href="./observatory.html"]')).toBeVisible();
 });
@@ -151,11 +151,11 @@ test("Neural Chat HUD mounts the real Local Chat / Rich Chat Studio surface", as
   await page.locator('.dock [data-v29-add="chat"]').click();
   const panel = page.locator('#v29-panels .v29-chat-workspace');
   await expect(panel).toBeVisible();
-  const frame = panel.locator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  const frame = panel.locator('iframe[title="AXION Rich Chat Studio"]');
   await expect(frame).toHaveAttribute('src', /local-chat\.html\?embedded=observatory/);
   await expect(frame).toBeVisible();
-  const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
-  await chat.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
+  const chat = page.frameLocator('iframe[title="AXION Rich Chat Studio"]');
+  await chat.getByRole("button", { name: /AXION.*M1.*CLOUD/ }).click();
   await expect(chat.locator('#rich-chat-studio')).toBeVisible({ timeout: 10000 });
   await expect(chat.locator('#transcript, #chat-thread').first()).toBeVisible();
 });
@@ -168,8 +168,8 @@ test("Observatory labels UI readiness separately from backend connectivity", asy
 
 test("Embedded Rich Chat Studio wires artifact save requests into the L3 approval and encrypted local queue gate", async ({ page }) => {
   await page.locator('.dock [data-v29-add="chat"]').click();
-  const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
-  await chat.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
+  const chat = page.frameLocator('iframe[title="AXION Rich Chat Studio"]');
+  await chat.getByRole("button", { name: /AXION.*M1.*CLOUD/ }).click();
   await expect(chat.locator('#rich-chat-studio')).toBeVisible({ timeout: 10000 });
   await chat.locator('body').evaluate(() => {
     window.dispatchEvent(new CustomEvent('jx:artifact-save-request', { detail: { title: 'Structural test', html: '<main>safe artifact</main>', requiresL3: true } }));
@@ -193,9 +193,9 @@ test("Spatial Observatory mounts the existing PRONOTE × Football workspace as a
   await page.locator('.dock [data-v29-add="pronote"]').click();
   const panel = page.locator('#v29-panels .v29-pronote-workspace');
   await expect(panel).toBeVisible();
-  const frame = panel.locator('iframe[title="JARVIS-X PRONOTE × Football workspace"]');
+  const frame = panel.locator('iframe[title="AXION PRONOTE × Football workspace"]');
   await expect(frame).toHaveAttribute('src', /index\.html\?jx-embed=pronote/);
-  const workspace = page.frameLocator('iframe[title="JARVIS-X PRONOTE × Football workspace"]');
+  const workspace = page.frameLocator('iframe[title="AXION PRONOTE × Football workspace"]');
   await expect(workspace.locator('#calendar-workspace')).toBeVisible();
   await expect(workspace.locator('#pronote-token-create')).toBeVisible();
   await workspace.locator('body').evaluate(() => window.dispatchEvent(new CustomEvent('jx:workload-snapshot', { detail: {
@@ -209,9 +209,9 @@ test("Spatial Observatory mounts the existing Clicky Apple Pencil companion as a
   await page.locator('.dock [data-v29-add="clicky"]').click();
   const panel = page.locator('#v29-panels .v29-clicky-workspace');
   await expect(panel).toBeVisible();
-  const frame = panel.locator('iframe[title="JARVIS-X Clicky Apple Pencil workspace"]');
+  const frame = panel.locator('iframe[title="AXION Clicky Apple Pencil workspace"]');
   await expect(frame).toHaveAttribute('src', /index\.html\?jx-embed=clicky/);
-  const clicky = page.frameLocator('iframe[title="JARVIS-X Clicky Apple Pencil workspace"]');
+  const clicky = page.frameLocator('iframe[title="AXION Clicky Apple Pencil workspace"]');
   await expect(clicky.locator('#view-clicky')).toBeVisible();
   await expect(clicky.locator('#clicky-enable')).toBeVisible();
   await expect(clicky.locator('#p4-canvas')).toBeAttached();
@@ -222,7 +222,7 @@ test("Spatial Observatory LOCK IN isolates the active panel and STOP releases an
   await page.locator('#jx-lock-in').click();
   await expect(page.locator('body')).toHaveClass(/jx-lock-in/);
   await expect(page.locator('#jx-lock-status')).toContainText('LOCKED');
-  const chat = page.frameLocator('iframe[title="JARVIS-X Rich Chat Studio"]');
+  const chat = page.frameLocator('iframe[title="AXION Rich Chat Studio"]');
   await chat.locator('body').evaluate(() => {
     window.__jxStopReceived = false;
     window.addEventListener('jx:stop', () => { window.__jxStopReceived = true; }, { once: true });
@@ -275,7 +275,7 @@ test("LOCK IN follows the focused embedded panel instead of always choosing the 
 });
 
 
-test("v67 opens all eight Observatory modalities with dark embedded views, no page errors and no HTTP 404", async ({ page }) => {
+test("v68 opens all eight Observatory modalities with dark embedded views, no page errors and no HTTP 404", async ({ page }) => {
   test.setTimeout(90_000);
   const pageErrors = [];
   const missing = [];
@@ -287,10 +287,10 @@ test("v67 opens all eight Observatory modalities with dark embedded views, no pa
   const skipBoot = page.locator("#skip-boot");
   if (await skipBoot.isVisible().catch(() => false)) await skipBoot.click({ timeout: 1500 });
   const modalities = [
-    ["chat", "JARVIS-X Rich Chat Studio", null],
-    ["clicky", "JARVIS-X Clicky Apple Pencil workspace", "clicky"],
+    ["chat", "AXION Rich Chat Studio", null],
+    ["clicky", "AXION Clicky Apple Pencil workspace", "clicky"],
     ["image", null, "images"],
-    ["pronote", "JARVIS-X PRONOTE × Football workspace", "workspace"],
+    ["pronote", "AXION PRONOTE × Football workspace", "workspace"],
     ["perception", null, "perception"],
     ["artifact", null, "forge"],
     ["memory", null, "p5"],
@@ -306,7 +306,7 @@ test("v67 opens all eight Observatory modalities with dark embedded views, no pa
     if (title) await expect(panel.locator('iframe[title="' + title + '"]')).toBeVisible();
     if (view) await expect.poll(() => frame.evaluate(node => node.contentDocument?.body?.dataset.jxEmbedStatus || "")).toBe("READY");
     else {
-      await frame.contentFrame().getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
+      await frame.contentFrame().getByRole("button", { name: /AXION.*M1.*CLOUD/ }).click();
       await expect(frame.contentFrame().locator("#rich-chat-studio")).toBeVisible();
       await frame.contentFrame().locator("#jx42-engine-dialog .jx42-modal-close").click();
       await expect(frame.contentFrame().locator("#jx42-engine-dialog")).toBeHidden();

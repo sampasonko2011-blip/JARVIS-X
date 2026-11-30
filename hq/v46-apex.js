@@ -530,7 +530,7 @@
       const node = record.target.nodeType === 1 ? record.target.closest(".log") : record.target.parentElement?.closest(".log");
       if (!node) continue;
       const heading = node.querySelector("strong")?.textContent || "";
-      if (!/JARVIS-X|assistant/i.test(heading)) continue;
+      if (!/AXION|JARVIS-X|assistant/i.test(heading)) continue;
       clearTimeout(auditTimers.get(node));
       auditTimers.set(node, setTimeout(() => {
         const answer = node.querySelector("small")?.textContent || "";
