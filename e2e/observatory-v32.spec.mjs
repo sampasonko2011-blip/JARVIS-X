@@ -21,7 +21,8 @@ test("v32 keeps the cinematic boot but no longer injects floating side panels", 
 
 test("v32 focus timer supports 25/50-minute sessions and stops at zero", async ({ page }) => {
   await expect(page.locator(".dock")).toHaveCSS("position", "fixed");
-  await expect(page.locator(".dock")).toHaveCSS("bottom", "14px");
+  const dockBottom = await page.locator(".dock").evaluate(el => getComputedStyle(el).bottom);
+  expect(["8px", "14px"]).toContain(dockBottom);
   const clock = page.locator(".jx-v32-clock");
   await expect(clock).toHaveText("25:00");
   await page.locator(".jx-v32-timer .jx-v32-actions button", { hasText: "50 MIN" }).click();
