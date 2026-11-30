@@ -41,6 +41,12 @@
       return memoryStores.get(name);
     }
   }
+  Object.defineProperty(window, "__jxSafeStorage", {
+    configurable: false,
+    enumerable: false,
+    writable: false,
+    value: safeStorage
+  });
   window.addEventListener("error", () => { scriptError = true; report("SCRIPT_ERROR"); });
   window.addEventListener("unhandledrejection", () => { scriptError = true; report("SCRIPT_ERROR"); });
   function safeAttribute(element, name, value) {
@@ -75,10 +81,10 @@
       // Rewrite only storage references in untrusted inline scripts to the
       // memory-only fallback; never relax the iframe sandbox.
       script.textContent = original.textContent
-        .replace(/\b(?:window|globalThis)\.localStorage\b/g, 'safeStorage("localStorage")')
-        .replace(/\b(?:window|globalThis)\.sessionStorage\b/g, 'safeStorage("sessionStorage")')
-        .replace(/(?<![.\\w$])localStorage\b/g, 'safeStorage("localStorage")')
-        .replace(/(?<![.\\w$])sessionStorage\b/g, 'safeStorage("sessionStorage")');
+        .replace(/\b(?:window|globalThis)\.localStorage\b/g, 'window.__jxSafeStorage("localStorage")')
+        .replace(/\b(?:window|globalThis)\.sessionStorage\b/g, 'window.__jxSafeStorage("sessionStorage")')
+        .replace(/(?<![.\\w$])localStorage\b/g, 'window.__jxSafeStorage("localStorage")')
+        .replace(/(?<![.\\w$])sessionStorage\b/g, 'window.__jxSafeStorage("sessionStorage")');
       document.body.append(script);
       executed++;
     }
