@@ -39,8 +39,8 @@ test("v42 Engine & Model modal exposes all local model choices without loading o
   await page.getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
   const dialog = page.getByRole("dialog", { name: "ENGINE & MODEL" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("Local model")).toBeVisible();
-  const selector = dialog.getByLabel("Local model");
+  await expect(dialog.getByLabel("Local model selector")).toBeVisible();
+  const selector = dialog.getByLabel("Local model selector");
   const modelOptions = await selector.locator("option").evaluateAll(nodes => nodes.map(node => node.value));
   const runtimeCatalog = await selector.evaluate(node => JSON.parse(node.dataset.runtimeCatalog || "[]"));
   const priorityModels = [
@@ -262,7 +262,7 @@ test("v44 attachment control and Engine & Model modal remain reachable on iPad a
     expect(loadBox.height).toBeGreaterThan(0);
     expect(loadBox.x).toBeGreaterThanOrEqual(0);
     expect((loadBox.x + loadBox.width)).toBeLessThanOrEqual(viewport.width + 1);
-    const selector = dialog.getByLabel("Local model");
+    const selector = dialog.getByLabel("Local model selector");
     const runtimeCatalog = await selector.evaluate(node => JSON.parse(node.dataset.runtimeCatalog || "[]"));
     await expect(selector.locator("option")).toHaveCount(runtimeCatalog.length);
     expect(await selector.inputValue()).toBe(runtimeCatalog.find(id => [
@@ -379,6 +379,8 @@ test("v50 inline email login authenticates a mocked session, checks HQ health, a
   expect(stored.local.access_token).toBe("mock-access-token");
   expect(stored.session.access_token).toBe("mock-access-token");
   await expect(page.locator("#runtime-status")).toHaveText("NOT LOADED");
+  await page.locator("#jx42-engine-dialog .jx42-modal-close").click();
+  await expect(page.locator("#jx42-engine-dialog")).toBeHidden();
   await page.locator("#message").fill("Test cloud route without a local model");
   await page.locator("#send-message").click();
   await expect(page.locator("#transcript")).toContainText("Mocked HQ v12 cloud reply");

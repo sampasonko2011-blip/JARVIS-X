@@ -307,6 +307,8 @@ test("v67 opens all eight Observatory modalities with dark embedded views, no pa
     else {
       await frame.contentFrame().getByRole("button", { name: /JARVIS-X.*M1.*CLOUD/ }).click();
       await expect(frame.contentFrame().locator("#rich-chat-studio")).toBeVisible();
+      await frame.contentFrame().locator("#jx42-engine-dialog .jx42-modal-close").click();
+      await expect(frame.contentFrame().locator("#jx42-engine-dialog")).toBeHidden();
     }
     const darkTheme = await frame.evaluate(node => {
       const doc = node.contentDocument;

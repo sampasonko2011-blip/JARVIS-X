@@ -14,6 +14,37 @@
   const MAX_BYTES = 150000;
   const report = (status, extra = {}) => parent.postMessage({ type: "jx-artifact-sandbox-status", status, ...extra }, "*");
   let scriptError = false;
+  // Opaque-origin previews cannot use browser storage. Provide an isolated,
+  // memory-only Web Storage fallback without granting allow-same-origin.
+  const memoryStores = new Map();
+  const nativeStorageGetters = {
+    localStorage: Object.getOwnPropertyDescriptor(Window.prototype, "localStorage")?.get,
+    sessionStorage: Object.getOwnPropertyDescriptor(Window.prototype, "sessionStorage")?.get
+  };
+  function safeStorage(name) {
+    try {
+      const getter = nativeStorageGetters[name];
+      if (typeof getter !== "function") throw new Error("Native storage getter unavailable");
+      return getter.call(window);
+    } catch {
+      if (!memoryStores.has(name)) {
+        const values = new Map();
+        memoryStores.set(name, {
+          get length() { return values.size; },
+          key(index) { return [...values.keys()][index] ?? null; },
+          getItem(key) { return values.has(String(key)) ? values.get(String(key)) : null; },
+          setItem(key, value) { values.set(String(key), String(value)); },
+          removeItem(key) { values.delete(String(key)); },
+          clear() { values.clear(); }
+        });
+      }
+      return memoryStores.get(name);
+    }
+  }
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try { Object.defineProperty(window, name, { configurable: true, get: () => safeStorage(name) }); }
+    catch { /* Keep the opaque-origin boundary intact. */ }
+  }
   window.addEventListener("error", () => { scriptError = true; report("SCRIPT_ERROR"); });
   window.addEventListener("unhandledrejection", () => { scriptError = true; report("SCRIPT_ERROR"); });
   function safeAttribute(element, name, value) {

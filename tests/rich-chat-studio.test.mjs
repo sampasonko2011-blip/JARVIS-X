@@ -56,6 +56,8 @@ test("generated artifacts run only in an opaque-origin sandbox with network CSP 
   assert.ok(module.includes('frame.src = "./artifact-sandbox.html"'));
   assert.ok(module.includes("event.source !== frame.contentWindow"));
   assert.ok(!module.includes("allow-same-origin"));
+  assert.ok(sandbox.includes("function safeStorage(name)"));
+  assert.ok(sandbox.includes("memoryStores.get(name)"));
   assert.ok(sandbox.includes("default-src 'none'"));
   assert.ok(sandbox.includes("connect-src 'none'"));
   assert.ok(sandbox.includes("worker-src 'none'"));
