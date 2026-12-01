@@ -177,6 +177,8 @@ test("v42 real local assistant rendering provides PIN LOCAL and SPEAK actions", 
   await page.getByRole("button", { name: /AXION.*M1.*CLOUD/ }).click();
   await page.locator("#load-model").click();
   await expect(page.locator("#runtime-status")).toContainText("READY");
+  await page.getByRole("button", { name: "Fermer les réglages IA" }).click();
+  await expect(page.locator("#jx42-engine-modal")).toBeHidden();
   await page.locator("#message").fill("Réponds avec une phrase de test.");
   await page.locator("#send-message").click();
   await expect(page.locator("#transcript .jx-msg-actions")).toHaveCount(1);
