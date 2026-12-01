@@ -15,7 +15,7 @@ function compileArtifact(){
 function invalidate(){lastRenderedHtml="";saveButton.disabled=true;setStatus("Code modifié · relance l'exécution avant de pouvoir enregistrer.");}
 window.addEventListener("message",event=>{
  if(event.source!==frame.contentWindow||event.data?.type!=="jx-artifact-sandbox-status")return;
- if(event.data.status==="READY"){sandboxReady=true;runButton.disabled=false;setStatus("Sandbox prête · aucun script utilisateur exécuté.");return;}
+ if(event.data.status==="READY"){sandboxReady=true;document.body.dataset.jxEmbedStatus="READY";runButton.disabled=false;setStatus("Sandbox prête · aucun script utilisateur exécuté.");return;}
  if(event.data.status==="SCRIPT_EXECUTED")setStatus("Exécution terminée dans l'iframe opaque · "+String(event.data.scriptCount||0)+" script(s) · réseau bloqué.");
  else if(event.data.status==="SCRIPT_ERROR")setStatus("Erreur JavaScript dans la sandbox isolée.");
  else if(event.data.status==="REJECTED")setStatus("Artefact refusé par la sandbox · "+String(event.data.reason||"format invalide"));
