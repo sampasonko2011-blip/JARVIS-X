@@ -63,8 +63,11 @@ jobs:
       - name: Upload combined site
         uses: actions/upload-pages-artifact@v3
         with:
-          name: github-pages
+          # Keep retries isolated: deploy-pages must see exactly one artifact.
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: _site
       - name: Deploy combined site
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
