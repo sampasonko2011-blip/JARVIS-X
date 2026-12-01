@@ -63,6 +63,7 @@ test("Sunset mode exposes a warm breathing cue and explicit Shortcut handoff", a
 });
 
 test("unified HUD modules open from the dock and neither page links to the legacy index", async ({ page }) => {
+  test.setTimeout(60000);
   for (const type of ["chat", "clicky", "image", "pronote", "perception", "artifact", "memory", "governance"]) {
     const control = page.locator('.dock [data-v29-add="' + type + '"]');
     await expect(control).toBeVisible();

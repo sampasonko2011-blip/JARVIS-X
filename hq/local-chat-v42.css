@@ -156,3 +156,10 @@ html body main.shell.local-chat-shell .jx42-composer #clear-chat {
 
 /* Accessible, off-layout file input: no inline styles and no pointer interception. */
 .jx-file-input-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;opacity:0;pointer-events:none;z-index:-1}
+
+
+/* Assistant response actions are attached by the real local renderer. */
+.jx-msg-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.jx-msg-actions button{min-height:30px;padding:5px 10px;border:1px solid rgba(120,170,220,.28);border-radius:8px;background:rgba(24,42,68,.72);color:inherit;font:inherit;font-size:11px;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.jx-msg-actions button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.jx-msg-actions button:disabled{opacity:.65;cursor:default}

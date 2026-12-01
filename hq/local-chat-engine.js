@@ -144,6 +144,33 @@ function append(role, content) {
   const body = document.createElement("small");
   body.textContent = content;
   item.append(title, body);
+  if (role === "assistant") {
+    const actions = document.createElement("div");
+    actions.className = "jx-msg-actions";
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.textContent = "PIN LOCAL";
+    pin.addEventListener("click", () => {
+      const text = body.textContent.trim();
+      if (!text) return;
+      const result = window.JARVIS_BRAIN_V36?.storeLocalMemory?.("Réponse épinglée : " + text);
+      pin.textContent = result?.status === "stored-local" ? "PINNED LOCAL" : "LOCAL UNAVAILABLE";
+      pin.disabled = true;
+    });
+    const speak = document.createElement("button");
+    speak.type = "button";
+    speak.textContent = "SPEAK";
+    speak.addEventListener("click", () => {
+      const text = body.textContent.trim();
+      if (!text || !window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text.slice(0, 5000));
+      utterance.lang = "fr-FR";
+      window.speechSynthesis.speak(utterance);
+    });
+    actions.append(pin, speak);
+    item.append(actions);
+  }
   transcript.append(item);
   return body;
 }

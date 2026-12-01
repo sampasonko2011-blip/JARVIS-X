@@ -100,9 +100,39 @@
     const body = document.createElement("small"); body.textContent = content;
     item.append(title, body);
     if (delivery) { const meta = document.createElement("small"); meta.textContent = delivery; item.append(meta); }
+    if (role === "assistant") attachAssistantActions(item, body);
     transcript.append(item); transcript.scrollTop = transcript.scrollHeight;
     return body;
   }
+
+  function attachAssistantActions(item, body) {
+    const actions = document.createElement("div");
+    actions.className = "jx-msg-actions";
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.textContent = "PIN LOCAL";
+    pin.addEventListener("click", () => {
+      const text = body.textContent.trim();
+      if (!text) return;
+      const result = window.JARVIS_BRAIN_V36?.storeLocalMemory?.("Réponse épinglée : " + text);
+      pin.textContent = result?.status === "stored-local" ? "PINNED LOCAL" : "LOCAL UNAVAILABLE";
+      pin.disabled = true;
+    });
+    const speak = document.createElement("button");
+    speak.type = "button";
+    speak.textContent = "SPEAK";
+    speak.addEventListener("click", () => {
+      const text = body.textContent.trim();
+      if (!text || !window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text.slice(0, 5000));
+      utterance.lang = "fr-FR";
+      window.speechSynthesis.speak(utterance);
+    });
+    actions.append(pin, speak);
+    item.append(actions);
+  }
+
   const SESSION_KEY = "jx-auth-session";
   function persistSession(payload) {
     if (!payload || typeof payload.access_token !== "string" || typeof payload.refresh_token !== "string") throw new Error("Supabase did not return a complete session.");

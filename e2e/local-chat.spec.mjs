@@ -157,21 +157,36 @@ test("v42 preserves quick prompts and voice controls across the dock and Réglag
   await expect(page.locator("#message")).toHaveValue("Aide-moi à construire un plan football concret : ");
 });
 
-test("v42 preserves PIN LOCAL and SPEAK tools on assistant replies", async ({ page }) => {
-  await page.goto("/local-chat.html");
-  await page.evaluate(() => {
-    const item = document.createElement("div");
-    item.className = "log";
-    const title = document.createElement("strong");
-    title.textContent = "AXION (local)";
-    const body = document.createElement("small");
-    item.append(title, body);
-    document.querySelector("#transcript").append(item);
-    window.setTimeout(() => { body.textContent = "A streamed test response."; }, 30);
+test("v42 real local assistant rendering provides PIN LOCAL and SPEAK actions", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "gpu", { configurable: true, value: { requestAdapter: async () => ({ limits: { maxBufferSize: 1073741824, maxStorageBufferBindingSize: 1073741824 } }) } });
+    window.__speech = { spoken: [], cancelled: 0 };
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { configurable: true, value: class { constructor(text) { this.text = text; this.lang = ""; } } });
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+      speak: utterance => window.__speech.spoken.push(utterance),
+      cancel: () => { window.__speech.cancelled += 1; }
+    } });
+    window.__JX_TEST_CREATE_MLC_ENGINE__ = async (_modelId, options) => {
+      options?.initProgressCallback?.({ progress: .1, text: "Mock local model ready" });
+      return { chat: { completions: { create: async () => ({
+        async *[Symbol.asyncIterator]() { yield { choices: [{ delta: { content: "A streamed test response." } }] }; }
+      }) } } };
+    };
   });
+  await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /AXION.*M1.*CLOUD/ }).click();
+  await page.locator("#load-model").click();
+  await expect(page.locator("#runtime-status")).toContainText("READY");
+  await page.locator("#message").fill("Réponds avec une phrase de test.");
+  await page.locator("#send-message").click();
   await expect(page.locator("#transcript .jx-msg-actions")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "PIN LOCAL" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "SPEAK" })).toBeVisible();
+  await page.getByRole("button", { name: "PIN LOCAL" }).click();
+  await expect(page.getByRole("button", { name: "PINNED LOCAL" })).toBeDisabled();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("jarvis_x_local_vault") || "[]").some(item => item.text === "Réponse épinglée : A streamed test response."))).toBe(true);
+  await page.getByRole("button", { name: "SPEAK" }).click();
+  await expect.poll(() => page.evaluate(() => window.__speech.spoken.length)).toBe(1);
+  expect(await page.evaluate(() => window.__speech.spoken[0].text)).toBe("A streamed test response.");
 });
 
 test("v42 modal closes with Escape and returns focus to its HUD trigger", async ({ page }) => {
