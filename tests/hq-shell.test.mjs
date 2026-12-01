@@ -424,7 +424,7 @@ test("v68 Observatory embeds every workspace from the same HQ directory without 
   const routes = await read("hq/observatory-v29.js");
   const embed = await read("hq/observatory-embed.js");
   const hq = await read("hq/index.html");
-  assert.ok(routes.includes("new URL('./index.html',location.href).href"));
+  assert.ok(routes.includes("new URL(deployedRoot?'./hq/index.html':'./index.html',location.href).href"));
   assert.ok(routes.includes("link.href=embeddedIndex+'?jx-embed=sync'"));
   assert.ok(!routes.includes("./hq/index.html?jx-embed=sync"));
   for (const view of ["workspace","clicky","images","perception","forge","p5","upgrades","sync"]) {
