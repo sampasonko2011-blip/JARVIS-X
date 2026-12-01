@@ -192,13 +192,13 @@ body.jx-spatial-observatory .sanctuary{background:linear-gradient(145deg,rgba(20
   0%,100% { transform:scale(.92); opacity:.45; }
   40% { transform:scale(1.12); opacity:.85; }
 }
-body[data-axion-behavior="stressed"] #breath-halo {
+body[data-axion-behavior="stressed"] .jx-sunset-recovery #breath-halo {
   display:inline-block!important;
   animation:axionVagalBreath 10s ease-in-out infinite!important;
 }
 body[data-axion-behavior="tired"] #breath-cue { color:#ffc86b; }
 @media(prefers-reduced-motion:reduce) {
-  body[data-axion-behavior="stressed"] #breath-halo { animation:none!important; }
+  body[data-axion-behavior="stressed"] .jx-sunset-recovery #breath-halo { animation:none!important; }
 }
 
 /* v67 iPad Safari safe-area and anchor positioning. */
