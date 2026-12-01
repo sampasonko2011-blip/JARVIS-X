@@ -43,7 +43,7 @@ test("Eight workspace destinations are explicit and embedded views map to real H
   for (const view of ["images","perception","forge","p5","sync","upgrades","workspace","clicky"]) {
     assert.match(embed, new RegExp(view + ': "' + view + '"|"' + view + '"'));
   }
-  assert.match(panels, /dedicated executable Artifact Sandbox is not exposed as a standalone HQ view yet/);
+  assert.ok(panels.includes("artifact-studio.html"));
   assert.match(panels, /embeddedIndex=new URL\('\.\/index\.html',location\.href\)\.href/);
   assert.ok(panels.includes("embeddedIndex+'?jx-embed='"), "embedded routes must resolve in both Pages and hq-root E2E");
 });
