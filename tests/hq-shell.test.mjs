@@ -113,7 +113,7 @@ test("HQ includes keyboard focus indicators and accessible live status", async (
 
 test("HQ service worker restricts caching and only replaces shell navigation offline", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v69'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v70'"));
   assert.ok(sw.includes("'./mission-control.js'"));
   assert.ok(sw.includes("'./p4-perception.bundle.mjs'"), "offline shell must cache the bundled PDF.js perception engine");
   assert.ok(sw.includes("'./pdf.worker.bundle.mjs'"), "offline shell must cache the local PDF.js worker");
@@ -415,7 +415,7 @@ test("Spatial Observatory v68 final stylesheet keeps v54 actions visible and ret
   assert.ok(css.includes(".jx-v32-side"));
   assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
   assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v69'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v70'"));
   assert.ok(css.includes("scroll-padding-top:calc(env(safe-area-inset-top,0px) + 18px)"));
 });
 
@@ -513,8 +513,46 @@ test("Observatory ambient rendering and iPadOS controls are structurally present
 
 test("Artifact Studio is required in the v69 offline shell", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v69'"));
-  for (const asset of ["./artifact-studio.html", "./artifact-studio.css", "./artifact-studio.mjs"]) {
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v70'"));
+  for (const asset of ["./artifact-studio.html", "./artifact-studio.css", "./artifact-studio.mjs", "./artifact-library.mjs"]) {
     assert.ok(sw.includes(asset), "v69 shell must include " + asset);
   }
+});
+
+
+test("v70 embedded Clicky and Perception activate their dedicated HQ views deterministically", async () => {
+  const embed = await read("hq/observatory-embed.js");
+  const html = await read("hq/index.html");
+  assert.ok(embed.includes('document.querySelectorAll(".main > .view").forEach'));
+  assert.ok(embed.includes('clicky: ["Clicky · Apple Pencil"'));
+  assert.ok(embed.includes('perception: ["Perception & Oral Coach"'));
+  assert.ok(html.includes('id="view-clicky"') && html.includes('id="clicky-canvas-host"'));
+  assert.ok(html.includes('id="view-perception"') && html.includes('id="p4-listen"'));
+});
+
+test("v70 Neural Chat keeps the real local benchmark inside AI settings", async () => {
+  const controller = await read("hq/local-chat-v42.js");
+  const css = await read("hq/rich-chat-studio.css");
+  assert.ok(controller.includes('const localBenchmark=$("p4-local-benchmark");if(localBenchmark)engineModal.body.append(localBenchmark)'));
+  assert.ok(css.includes("#rich-chat-studio .rcs-controls label{display:none!important;}"));
+});
+
+test("v70 Artifact library lists only L3-approved encrypted queue records and relaunches through the isolated editor", async () => {
+  const library = await read("hq/artifact-library.mjs");
+  const studio = await read("hq/artifact-studio.mjs");
+  const controller = await read("hq/artifact-save-controller.mjs");
+  assert.ok(library.includes('record.type==="artifact.save"'));
+  assert.ok(library.includes('record.metadata?.approval==="L3-human-confirmed"'));
+  assert.ok(library.includes('type:"jx-artifact-relaunch"'));
+  assert.ok(studio.includes('event.source!==window.parent'));
+  assert.ok(controller.includes('type:"jx:artifact-saved"'));
+});
+
+test("v70 restores only the v30 ambient canvas and preserves the safe-area and panel clearance contract", async () => {
+  const css = await read("hq/spatial-liquid-hud.css");
+  const html = await read("hq/observatory.html");
+  assert.ok(css.includes("#jx-interstellar-v30{visibility:visible!important;opacity:.34!important"));
+  assert.ok(css.includes("position:sticky;top:0;z-index:2147482000"));
+  assert.ok(css.includes("padding-bottom:max(76px"));
+  assert.ok(html.includes('id="jx-interstellar-v30"'));
 });

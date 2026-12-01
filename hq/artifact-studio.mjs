@@ -15,7 +15,7 @@ function compileArtifact(){
 function invalidate(){lastRenderedHtml="";saveButton.disabled=true;setStatus("Code modifié · relance l'exécution avant de pouvoir enregistrer.");}
 window.addEventListener("message",event=>{
  if(event.source!==frame.contentWindow||event.data?.type!=="jx-artifact-sandbox-status")return;
- if(event.data.status==="READY"){sandboxReady=true;document.body.dataset.jxEmbedStatus="READY";runButton.disabled=false;setStatus("Sandbox prête · aucun script utilisateur exécuté.");return;}
+ if(event.data.status==="READY"){sandboxReady=true;document.body.dataset.jxEmbedStatus="READY";runButton.disabled=false;setStatus("Sandbox prête · aucun script utilisateur exécuté.");if(window.parent!==window)window.parent.postMessage({type:"jx:artifact-studio-ready"},location.origin);return;}
  if(event.data.status==="SCRIPT_EXECUTED")setStatus("Exécution terminée dans l'iframe opaque · "+String(event.data.scriptCount||0)+" script(s) · réseau bloqué.");
  else if(event.data.status==="SCRIPT_ERROR")setStatus("Erreur JavaScript dans la sandbox isolée.");
  else if(event.data.status==="REJECTED")setStatus("Artefact refusé par la sandbox · "+String(event.data.reason||"format invalide"));
@@ -33,3 +33,22 @@ saveButton.addEventListener("click",()=>{
 });
 $("as-reset").addEventListener("click",()=>{sandboxReady=false;lastRenderedHtml="";runButton.disabled=true;saveButton.disabled=true;frame.src="./artifact-sandbox.html";setStatus("Sandbox réinitialisée · attente du signal READY.");});
 for(const id of ["as-title","as-html","as-css","as-js"])$(id).addEventListener("input",invalidate);
+window.addEventListener("message",event=>{
+ if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=="jx-artifact-relaunch")return;
+ const payload=event.data.artifact;
+ if(!payload||typeof payload.html!=="string"||new TextEncoder().encode(payload.html).byteLength>150000)return;
+ try{
+  const parsed=new DOMParser().parseFromString(payload.html,"text/html");
+  const scripts=[...parsed.querySelectorAll("script")].map(node=>node.textContent||"");
+  parsed.querySelectorAll("script").forEach(node=>node.remove());
+  const styles=[...parsed.querySelectorAll("style")].map(node=>node.textContent||"");
+  parsed.querySelectorAll("style").forEach(node=>node.remove());
+  $("as-title").value=String(payload.title||"Artefact sauvegardé").slice(0,80);
+  $("as-html").value=parsed.body?.innerHTML||"";
+  $("as-css").value=styles.join("\\n");
+  $("as-js").value=scripts.join("\\n");
+  invalidate();
+  if(sandboxReady)runButton.click();
+  else{setStatus("Artefact chargé · attente du sandbox pour relancer.");window.addEventListener("jx:artifact-studio-ready",()=>runButton.click(),{once:true});}
+ }catch(error){setStatus("Relance impossible · "+String(error?.message||error));}
+});

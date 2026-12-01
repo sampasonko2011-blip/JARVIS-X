@@ -91,6 +91,7 @@ function showApproval(proposal, artifact, sha256, cases) {
         ? "Artefact déjà présent dans la file locale chiffrée · aucune copie supplémentaire"
         : "Artefact enregistré dans la file locale AES-GCM · CRDT inclus · aucun envoi réseau");
       window.dispatchEvent(new CustomEvent("jx:artifact-save-result", { detail: { status: result.status, queueId: result.queueId, encrypted: true } }));
+      if(window.parent!==window)window.parent.postMessage({type:"jx:artifact-saved"},location.origin);
     } catch (error) {
       status("Sauvegarde refusée · " + String(error?.message || error));
     } finally {
