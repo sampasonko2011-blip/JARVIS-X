@@ -560,3 +560,12 @@ test("v70 restores only the v30 ambient canvas and preserves the safe-area and p
   assert.ok(css.includes("padding-bottom:max(76px"));
   assert.ok(html.includes('id="jx-interstellar-v30"'));
 });
+
+
+test("v70 XMEMO consent text receives the full iPad width beside its checkbox", async()=>{
+ const css=await read("hq/v46-apex.css");
+ const html=await read("hq/local-chat.html");
+ assert.ok(css.includes("grid-template-columns:18px minmax(0,1fr)!important"));
+ assert.ok(css.includes(".jx42-memory-consent>span strong,.jx42-memory-consent>span small"));
+ assert.ok(html.includes('v46-apex.css?v=54'));
+});

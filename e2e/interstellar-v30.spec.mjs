@@ -6,8 +6,9 @@ test('Interstellar v30 boots in Observatory and persists panel resize', async ({
   await page.goto('/observatory.html');
   await page.locator('#skip-boot').click().catch(() => {});
   await expect(page.locator('#jx-interstellar-v30')).toBeAttached();
-  await expect(page.locator('#jx-interstellar-v30')).toHaveCSS('visibility', 'hidden');
-  await expect(page.locator('#jx-interstellar-v30')).toHaveCSS('opacity', '0');
+  await expect(page.locator('#jx-interstellar-v30')).toHaveCSS('visibility', 'visible');
+  await expect(page.locator('#jx-interstellar-v30')).toHaveCSS('opacity', '0.34');
+  await expect(page.locator('#jx-interstellar-v30')).toHaveCSS('pointer-events', 'none');
   const assets = await Promise.all([
     page.request.get('/interstellar-v30.css'),
     page.request.get('/interstellar-v30.js')
