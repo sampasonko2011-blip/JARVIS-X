@@ -149,7 +149,7 @@ test("all embedded Observatory modalities resolve dedicated views without recurs
     await expect(embedded.locator("body")).toHaveClass(/jx-embedded-panel/);
     await expect(embedded.locator(".main > .view:not(.hide)")).toHaveCount(1);
     await expect(embedded.locator("#page-title")).not.toContainText("OBSERVATORY");
-    const recursive = await embedded.locator("iframe").evaluateAll(nodes => nodes.some(node => /observatory\\.html/i.test(node.getAttribute("src") || "")));
+    const recursive = await embedded.locator("iframe").evaluateAll(nodes => nodes.some(node => /observatory\.html/i.test(node.getAttribute("src") || "")));
     expect(recursive, type + " must not embed Observatory again").toBe(false);
   }
   for (const type of ["chat", "artifact"]) {
