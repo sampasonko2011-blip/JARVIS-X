@@ -407,6 +407,16 @@
     if (event.origin !== location.origin || event.source !== window.parent || event.data?.type !== "jx:auth-session-state") return;
     const saved = session();
     if (saved && !state.cloudChecking) checkCloudReadiness(true);
+    else if (!saved) {
+      state.sessionVerified = false;
+      state.cloudAvailable = false;
+      state.imageAvailable = false;
+      state.cloudConsent = false;
+      if (cloudConsent) cloudConsent.checked = false;
+      updateLoginVisibility();
+      publishGatewayState(false, "SIGN-IN REQUIRED", "signed-out");
+      updateControls();
+    }
   });
   new MutationObserver(updateControls).observe($("runtime-status"), { childList: true, characterData: true, subtree: true });
 

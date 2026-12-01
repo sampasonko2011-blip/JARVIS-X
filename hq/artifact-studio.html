@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#090d18"><title>AXION · Artifact Sandbox</title>
+<link rel="stylesheet" href="./hq.css"><link rel="stylesheet" href="./rich-chat-studio.css"><link rel="stylesheet" href="./artifact-studio.css">
+<script type="module" src="./artifact-save-controller.mjs"></script><script type="module" src="./artifact-studio.mjs"></script>
+</head><body class="axion-artifact-studio"><main class="as-shell">
+<header class="as-header"><a href="./observatory.html">AXION / SPATIAL OBSERVATORY</a><span>ARTIFACT SANDBOX · LOCAL-FIRST</span></header>
+<section class="as-intro"><div><p class="as-kicker">EXECUTABLE WORKSPACE</p><h1>Artifact Studio</h1><p>Écris du HTML, du CSS et du JavaScript, puis exécute le résultat dans une iframe isolée sans accès réseau ni accès au stockage du parent.</p></div><label for="as-title">Nom de l'artefact<input id="as-title" maxlength="80" value="AXION mini-app"></label></section>
+<section class="as-editors" aria-label="Code editors">
+<label>HTML<textarea id="as-html" spellcheck="false" autocapitalize="off" autocomplete="off"><main class="demo"><h1>Bonjour AXION</h1><p>Ton premier artefact isolé.</p><button id="demo-action" type="button">Tester l'interaction</button><output id="demo-output">En attente…</output></main></textarea></label>
+<label>CSS<textarea id="as-css" spellcheck="false" autocapitalize="off" autocomplete="off">body{font-family:system-ui;background:#0b1422;color:#eef8ff;padding:24px}.demo{max-width:640px;margin:auto;padding:24px;border:1px solid #55dff0;border-radius:18px;background:#122238}button{padding:10px 14px;border-radius:10px;border:1px solid #55dff0;background:#09243a;color:white}</textarea></label>
+<label>JavaScript<textarea id="as-js" spellcheck="false" autocapitalize="off" autocomplete="off">document.querySelector("#demo-action")?.addEventListener("click",()=>{document.querySelector("#demo-output").textContent="Interaction exécutée dans la sandbox."});</textarea></label>
+</section>
+<div class="as-actions"><button id="as-run" type="button" disabled>EXÉCUTER DANS LA SANDBOX</button><button id="as-reset" type="button">RÉINITIALISER LA SANDBOX</button><button id="as-save" type="button" disabled>ENREGISTRER DANS LE COFFRE L3</button></div>
+<p id="rcs-artifact-status" class="as-status" role="status" aria-live="polite">Initialisation du sandbox isolé…</p>
+<section class="as-preview" aria-label="Isolated artifact preview"><div class="as-preview-head"><strong>APERÇU EXÉCUTABLE</strong><span>OPAQUE ORIGIN · SANDBOX=ALLOW-SCRIPTS · NO NETWORK</span></div><iframe id="rcs-artifact-frame" title="AXION isolated artifact preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></section>
+<p class="as-footnote">La prévisualisation ne reçoit aucun jeton d'authentification, n'a aucun accès au stockage du parent et ne peut pas effectuer de requêtes réseau. La sauvegarde reste locale, chiffrée AES-GCM et soumise à une approbation humaine L3 explicite.</p>
+</main></body></html>

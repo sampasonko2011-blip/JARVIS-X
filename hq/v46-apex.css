@@ -45,3 +45,8 @@
   .jx42-hud-actions{flex-wrap:wrap;gap:5px}
   .jx46-cloud-badge{max-width:38%}
 }
+
+/* v69 iPadOS flex fix: checkbox must not consume the label's available width. */
+.jx46-control .jx46-switch{display:flex!important;align-items:flex-start!important;gap:10px!important;min-width:0!important}
+.jx46-control .jx46-switch>input[type="checkbox"]{display:block!important;flex:0 0 18px!important;width:18px!important;min-width:18px!important;height:18px!important;margin:3px 0 0!important;padding:0!important}
+.jx46-control .jx46-switch>span{display:block!important;flex:1 1 0%!important;width:auto!important;min-width:0!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important}

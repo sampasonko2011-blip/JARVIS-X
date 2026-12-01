@@ -113,7 +113,7 @@ test("HQ includes keyboard focus indicators and accessible live status", async (
 
 test("HQ service worker restricts caching and only replaces shell navigation offline", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v68'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v69'"));
   assert.ok(sw.includes("'./mission-control.js'"));
   assert.ok(sw.includes("'./p4-perception.bundle.mjs'"), "offline shell must cache the bundled PDF.js perception engine");
   assert.ok(sw.includes("'./pdf.worker.bundle.mjs'"), "offline shell must cache the local PDF.js worker");
@@ -415,7 +415,7 @@ test("Spatial Observatory v68 final stylesheet keeps v54 actions visible and ret
   assert.ok(css.includes(".jx-v32-side"));
   assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
   assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v68'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v69'"));
   assert.ok(css.includes("scroll-padding-top:calc(env(safe-area-inset-top,0px) + 18px)"));
 });
 
@@ -449,4 +449,72 @@ test("v68 Local Chat keeps authenticated Cloud preflight visible and technical c
   assert.ok(rich.includes("chatMain.insertBefore(root, transcript)"), "Cloud chat tools must remain in the conversation surface");
   assert.ok(engine.includes(".slice(0, 6)"));
   assert.ok(engine.includes("Qwen 2.5 3B · Raisonnement"));
+});
+
+
+test("AXION Observatory auth reflects Supabase and gateway health without fabricating operator attestation", async () => {
+  const auth = await read("hq/observatory-auth.js");
+  const observatory = await read("hq/observatory.html");
+  const localChat = await read("hq/local-chat-v42.js");
+  assert.ok(auth.includes("/auth/v1/user"));
+  assert.ok(auth.includes("/auth/v1/token?grant_type=refresh_token"));
+  assert.ok(auth.includes('GATEWAY+"/health?identity=jarvis-x'));
+  assert.ok(auth.includes("/auth/v1/logout?scope=local"));
+  assert.ok(auth.includes("./local-chat.html?jx-auth=1"));
+  assert.ok(auth.includes("adult_operator_billing_attestation_required"));
+  assert.ok(!auth.includes("operatorAttested"));
+  assert.ok(!auth.includes("axion_operator_attested=true"));
+  assert.ok(observatory.includes('data-signal="backend"'));
+  assert.ok(observatory.includes('src="./local-chat-sw-register.js"'));
+  assert.ok(localChat.includes("get('jx-auth')==='1'"));
+});
+
+test("Artifact dock opens the executable editor in an opaque sandbox and preserves dedicated Perception", async () => {
+  const routes = await read("hq/observatory-v29.js");
+  const studio = await read("hq/artifact-studio.html");
+  const studioJs = await read("hq/artifact-studio.mjs");
+  const perception = await read("hq/index.html");
+  const perceptionJs = await read("hq/p4-perception.mjs");
+  assert.ok(routes.includes("frame.src='./artifact-studio.html'"));
+  assert.ok(!routes.includes("artifact:'forge'"));
+  assert.ok(studio.includes('sandbox="allow-scripts"'));
+  assert.ok(studio.includes('id="rcs-artifact-frame"'));
+  assert.ok(studio.includes('id="as-html"') && studio.includes('id="as-css"') && studio.includes('id="as-js"'));
+  assert.ok(studioJs.includes("jx-artifact-render") && studioJs.includes("requiresL3:true"));
+  assert.ok(studioJs.includes("byteLength>150000"));
+  assert.ok(perception.includes('id="view-perception"'));
+  assert.ok(perception.includes('id="p4-listen"') && perception.includes('id="p4-stop-listen"'));
+  assert.ok(perceptionJs.includes("window.SpeechRecognition || window.webkitSpeechRecognition"));
+  assert.ok(perceptionJs.includes("interimResults = true"));
+});
+
+test("Neural Chat keeps Image Studio separate and empty artifact preview hidden", async () => {
+  const localChat = await read("hq/local-chat.html");
+  const studio = await read("hq/rich-chat-studio.mjs");
+  const styles = await read("hq/rich-chat-studio.css");
+  assert.ok(!localChat.includes("jx-image-workbench"));
+  assert.ok(!localChat.includes("jx-inline-image-card"));
+  assert.ok(!localChat.includes("jx-miniapp-card"));
+  assert.ok(studio.includes('id="rcs-artifact"') && studio.includes('hidden'));
+  assert.ok(styles.includes(".rcs-artifact[hidden]{display:none!important"));
+});
+
+test("Observatory ambient rendering and iPadOS controls are structurally present", async () => {
+  const runtime = await read("hq/observatory.js");
+  const styles = await read("hq/spatial-liquid-hud.css");
+  const apexStyles = await read("hq/v46-apex.css");
+  assert.ok(runtime.includes("ctx.arc(n.x,n.y"));
+  assert.ok(runtime.includes("window.requestAnimationFrame(animate)"));
+  assert.ok(runtime.includes("bottom.push"));
+  assert.ok(styles.includes("safe-area-inset-top") && styles.includes("safe-area-inset-bottom"));
+  assert.ok(apexStyles.includes('.jx46-control .jx46-switch>input[type="checkbox"]'));
+  assert.ok(apexStyles.includes("flex:0 0 18px"));
+});
+
+test("Artifact Studio is required in the v69 offline shell", async () => {
+  const sw = await read("hq/sw.js");
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v69'"));
+  for (const asset of ["./artifact-studio.html", "./artifact-studio.css", "./artifact-studio.mjs"]) {
+    assert.ok(sw.includes(asset), "v69 shell must include " + asset);
+  }
 });

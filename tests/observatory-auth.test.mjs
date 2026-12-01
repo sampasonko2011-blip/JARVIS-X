@@ -8,11 +8,12 @@ test("Observatory badge reuses the existing tab-scoped HQ auth session",async()=
  assert.match(hq,/jx-auth-session/);assert.match(hq,/jx:auth-session-state/);
  assert.doesNotMatch(auth,/createClient|supabase\.createClient|getSession\(/);
 });
-test("session badge opens the existing HQ authentication drawer",async()=>{
+test("session badge opens the existing APEX authentication controls",async()=>{
  const auth=await readFile(new URL("../hq/observatory-auth.js",import.meta.url),"utf8");
- const hq=await readFile(new URL("../hq/hq.js",import.meta.url),"utf8");
- const html=await readFile(new URL("../hq/index.html",import.meta.url),"utf8");
- assert.match(auth,/index\.html\?jx-auth=1/);assert.match(html,/id="jx-auth-drawer"/);assert.match(hq,/get\('jx-auth'\)==='1'/);
+ const localChat=await readFile(new URL("../hq/local-chat-v42.js",import.meta.url),"utf8");
+ assert.ok(auth.includes("./local-chat.html?jx-auth=1"));
+ assert.ok(localChat.includes("jx-auth"));
+ assert.match(localChat,/jx42-engine-modal/);
 });
 test("duplicate mode and dock buttons are removed without removing workspace iframes",async()=>{
  const html=await readFile(new URL("../hq/observatory.html",import.meta.url),"utf8");

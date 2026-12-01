@@ -61,4 +61,5 @@ if(voice)voice.setAttribute("aria-label","Voice dictation");
 const syncDisabled=()=>{if(message.disabled)send.disabled=true;};new MutationObserver(syncDisabled).observe(message,{attributes:true,attributeFilter:["disabled"]});
 const oldClear=$("clear-chat");if(oldClear){oldClear.textContent="Clear";oldClear.setAttribute("aria-label","Clear chat")}
 refreshAgents();refreshCount();
+if(new URLSearchParams(location.search).get('jx-auth')==='1')window.addEventListener('load',()=>openModal(engineModal),{once:true});
 })();

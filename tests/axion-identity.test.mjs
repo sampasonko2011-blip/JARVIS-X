@@ -47,7 +47,7 @@ test("AXION visual identity is branded without changing technical storage and ro
   assert.match(localChat, /<title>AXION · Local chat<\/title>/);
   assert.equal(parsed.name, "AXION HQ");
   assert.equal(parsed.short_name, "AXION");
-  assert.match(worker, /jarvis-x-hq-shell-v68/);
+  assert.match(worker, /jarvis-x-hq-shell-v69/);
   assert.match(worker, /\.\/p5-console\.mjs/);
   assert.match(worker, /\.\/offline-sync-queue\.mjs/);
   assert.match(root, /<title>AXION HQ<\/title>/);
