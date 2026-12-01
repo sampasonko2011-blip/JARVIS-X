@@ -5,6 +5,8 @@ if(host){
  const queue=new OfflineSyncQueue();
  const mounted=new WeakMap(),pending=new WeakMap();
  const byFrame=frame=>[...host.querySelectorAll("iframe")].includes(frame);
+ const findFrame=source=>[...host.querySelectorAll("iframe")].find(frame=>frame.contentWindow===source)||null;
+ const validArtifact=value=>value&&typeof value==="object"&&typeof value.title==="string"&&value.title.length<=80&&typeof value.html==="string"&&new TextEncoder().encode(value.html).byteLength<=150000;
  async function refresh(panel,section){
   section.replaceChildren();
   const heading=document.createElement("strong");heading.textContent="MES ARTEFACTS SAUVEGARDÉS";
@@ -43,13 +45,28 @@ if(host){
   void refresh(panel,section);
   panel.addEventListener("click",event=>{if(event.target.closest(".v29-handle"))return;void refresh(panel,section);},{passive:true});
   window.addEventListener("message",event=>{
-   if(event.origin!==location.origin||event.source!==frame.contentWindow||!byFrame(frame))return;
+   if(event.origin!==location.origin)return;
+   const sourceFrame=findFrame(event.source);if(!sourceFrame||!byFrame(sourceFrame))return;
+   if(event.data?.type==="jx:artifact-saved"){void refresh(panel,section);return;}
+   if(sourceFrame!==frame)return;
    if(event.data?.type==="jx:artifact-studio-ready"){
     frame.dataset.artifactStudioReady="true";
     const artifact=pending.get(frame);if(artifact){pending.delete(frame);frame.contentWindow?.postMessage({type:"jx-artifact-relaunch",artifact},location.origin);}
    }else if(event.data?.type==="jx:artifact-saved"){void refresh(panel,section);}
   });
  }
+ window.addEventListener("message",event=>{
+  if(event.origin!==location.origin||event.data?.type!=="jx:artifact-open-in-studio")return;
+  const source=findFrame(event.source);
+  if(!source||!source.classList.contains("v29-chat-frame")||!byFrame(source)||!validArtifact(event.data.artifact))return;
+  if(!host.querySelector('.v29-panel[data-type="artifact"]'))document.querySelector('.dock [data-v29-add="artifact"]')?.click();
+  const panel=host.querySelector('.v29-panel[data-type="artifact"]');
+  const frame=panel?.querySelector('iframe[title="AXION Artifact Sandbox editor"]');
+  if(!panel||!frame)return;
+  panel.scrollIntoView({block:"nearest",behavior:"instant"});
+  if(frame.dataset.artifactStudioReady==="true")frame.contentWindow?.postMessage({type:"jx-artifact-relaunch",artifact:event.data.artifact},location.origin);
+  else pending.set(frame,event.data.artifact);
+ });
  host.querySelectorAll('.v29-panel[data-type="artifact"]').forEach(mount);
  new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType!==1)return;

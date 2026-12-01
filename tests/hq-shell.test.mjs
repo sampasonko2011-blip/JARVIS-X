@@ -548,6 +548,9 @@ test("v70 Artifact library lists only L3-approved encrypted queue records and re
   assert.ok(library.includes('record.type==="artifact.save"'));
   assert.ok(library.includes('record.metadata?.approval==="L3-human-confirmed"'));
   assert.ok(library.includes('type:"jx-artifact-relaunch"'));
+  assert.ok(library.includes("jx:artifact-open-in-studio"));
+  assert.ok(library.includes('classList.contains("v29-chat-frame")'));
+  assert.ok(library.includes('if(event.data?.type==="jx:artifact-saved")'));
   assert.ok(studio.includes('event.source!==window.parent'));
   assert.ok(controller.includes('type:"jx:artifact-saved"'));
 });
