@@ -582,6 +582,13 @@ test("v70 XMEMO consent text receives the full iPad width beside its checkbox", 
 });
 
 
+test("Observatory embedded HQ URL avoids the deployed root Observatory entrypoint", async () => {
+  const source = await read("hq/observatory-v29.js");
+  assert.match(source, /isHqCopy=.*\/hq\/observatory\\.html/);
+  assert.match(source, /deployedRoot=.*location\.pathname\.endsWith\('\/'\).*pathParts\.length>1/);
+  assert.match(source, /deployedRoot\?'\.\/hq\/index\.html':'\.\/index\.html'/);
+});
+
 test("Local WebLLM inference is independent of cloud gateway and operator billing attestation", async () => {
   const source = await read("hq/local-chat-engine.js");
   const start = source.indexOf('sendButton.addEventListener("click"');
