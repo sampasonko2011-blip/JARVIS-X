@@ -19,3 +19,8 @@ body.jx-embedded-panel .clicky-layout{grid-template-columns:minmax(0,1.2fr) minm
  body.jx-embedded-panel .main{padding:8px 8px 18px}
  body.jx-embedded-panel .clicky-layout{grid-template-columns:minmax(0,1fr)}
 }
+
+/* FLUX confirmation copy spacing. */
+body.jx-embedded-panel #view-images .checkrow>span{display:block;min-width:0;line-height:1.5;}
+body.jx-embedded-panel #view-images .checkrow>span strong{display:block;margin-bottom:6px;line-height:1.4;}
+body.jx-embedded-panel #view-images .checkrow>span small{display:block;margin-top:3px;line-height:1.5;}

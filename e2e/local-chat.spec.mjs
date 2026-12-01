@@ -571,22 +571,42 @@ test("v53 service worker uses the v53 shell cache namespace", async ({ page }) =
   expect(await sw.text()).not.toContain("jarvis-x-hq-shell-v52");
 });
 
-test("Rich Chat Studio reports actual local engine state and supports style/persona controls", async ({ page }) => {
+test("Rich Chat Studio reports actual local engine state and keeps Image Studio controls out of Neural Chat", async ({ page }) => {
   await page.goto("/local-chat.html");
   await page.getByRole("button", { name: /AXION.*M1.*CLOUD/ }).click();
   const studio = page.locator("#rich-chat-studio");
   await expect(studio).toBeVisible();
   await expect(page.locator("#rcs-engine")).toContainText("NOT LOADED");
   await expect(page.locator("#rcs-cloud")).toContainText("SIGN-IN REQUIRED");
-  await page.locator("#rcs-style").selectOption("hud-mono");
-  await expect(studio).toHaveClass(/hud-mono/);
-  await page.locator("#rcs-persona").selectOption("audit");
+  await expect(page.locator("#rcs-style")).toBeHidden();
+  await expect(page.locator("#rcs-persona")).toBeHidden();
+  const imageWorkspace = await page.request.get("/index.html");
+  expect(await imageWorkspace.text()).toContain('id="image-style"');
   await page.evaluate(() => {
     window.dispatchEvent(new CustomEvent("jx:chat-engine", { detail: { status: "READY", modelId: "test-model", backend: "WebGPU" } }));
     window.dispatchEvent(new CustomEvent("jx:chat-stage", { detail: { stage: "Génération WebLLM sur cet appareil" } }));
   });
   await expect(page.locator("#rcs-engine")).toContainText("test-model");
   await expect(page.locator("#rcs-stage")).toContainText("GÉNÉRATION WEBLLM");
+});
+
+test("XMEMO consent stays horizontal at iPad portrait width", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /XMEMO/ }).click();
+  const consent = page.locator(".jx42-memory-consent");
+  await expect(consent).toBeVisible();
+  const geometry = await consent.evaluate(element => {
+    const input = element.querySelector("input");
+    const text = element.querySelector("span");
+    const checkbox = input.getBoundingClientRect();
+    const copy = text.getBoundingClientRect();
+    return { labelWidth: element.getBoundingClientRect().width, inputRight: checkbox.right, textLeft: copy.left, textWidth: copy.width, whiteSpace: getComputedStyle(text).whiteSpace };
+  });
+  expect(geometry.labelWidth).toBeGreaterThan(300);
+  expect(geometry.textWidth).toBeGreaterThan(200);
+  expect(geometry.textLeft).toBeGreaterThanOrEqual(geometry.inputRight);
+  expect(geometry.whiteSpace).toBe("normal");
 });
 
 test("Tap & Ask prepares a prompt from selected transcript text without auto-sending", async ({ page }) => {

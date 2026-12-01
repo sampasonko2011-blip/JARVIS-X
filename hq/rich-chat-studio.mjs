@@ -36,7 +36,7 @@ root.innerHTML = `
   <section class="rcs-artifact" id="rcs-artifact" aria-label="Interface générée" hidden>
     <div class="rcs-artifact-head"><strong id="rcs-artifact-title">Mini-app générée</strong><span>IFRAME SANDBOX · SANS RÉSEAU</span></div>
     <iframe id="rcs-artifact-frame" title="Mini-application générée en environnement isolé" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
-    <div class="rcs-artifact-foot"><span id="rcs-artifact-status" role="status" aria-live="polite">Non sauvegardé · validation L3 requise</span><button type="button" id="rcs-artifact-reset">Réinitialiser / Stopper</button><button type="button" id="rcs-artifact-save" disabled>Demander sauvegarde L3</button></div>
+    <div class="rcs-artifact-foot"><span id="rcs-artifact-status" role="status" aria-live="polite">Non sauvegardé · validation L3 requise</span><button type="button" id="rcs-artifact-open">Ouvrir dans Artifact Sandbox</button><button type="button" id="rcs-artifact-reset">Réinitialiser / Stopper</button><button type="button" id="rcs-artifact-save" disabled>Demander sauvegarde L3</button></div>
   </section>
   <p class="rcs-note" id="rcs-note">${localHeader ? "Inférence locale WebLLM uniquement. Le Gateway mémoire n’est pas un moteur de réponse Cloud." : "Le statut Cloud est issu des événements réels de la session HQ. Une vérification de santé ne prouve pas à elle seule une génération."} La préparation d’image ouvre Image Studio avec le prompt transféré ; la génération exige une confirmation explicite et le mode Cloudflare Free activé.</p>
 `;
@@ -82,8 +82,8 @@ function renderArtifact(artifact) {
   if (/<script\b[^>]*\bsrc\s*=|<script\b[^>]*\btype\s*=\s*["']module["']/i.test(artifact.html)) throw new TypeError("External and module scripts are not allowed in generated artifacts.");
   const title = typeof artifact.title === "string" ? artifact.title.slice(0, 80) : "Mini-app générée";
   const frame = $("rcs-artifact-frame"), panel = $("rcs-artifact"), titleNode = $("rcs-artifact-title");
-  const status = $("rcs-artifact-status"), save = $("rcs-artifact-save"), reset = $("rcs-artifact-reset");
-  if (!frame || !panel || !titleNode || !status || !save || !reset) return false;
+  const status = $("rcs-artifact-status"), save = $("rcs-artifact-save"), reset = $("rcs-artifact-reset"), open = $("rcs-artifact-open");
+  if (!frame || !panel || !titleNode || !status || !save || !reset || !open) return false;
   frame.setAttribute("sandbox", "allow-scripts");
   frame.setAttribute("referrerpolicy", "no-referrer");
   titleNode.textContent = title;
@@ -96,6 +96,11 @@ function renderArtifact(artifact) {
     frame.src = "about:blank";
     status.textContent = "Sandbox réinitialisée. Un script bloquant le thread principal peut empêcher le navigateur de répondre.";
     save.disabled = true;
+  };
+  open.onclick = () => {
+    if (window.parent === window) { status.textContent = "Ouvre cette conversation depuis le Spatial Observatory pour transférer l’artefact."; return; }
+    window.parent.postMessage({ type: "jx:artifact-open-in-studio", artifact: { title, html: artifact.html } }, location.origin);
+    status.textContent = "Transfert vers Artifact Sandbox demandé · exécution isolée, sans accès réseau.";
   };
   save.onclick = () => {
     window.dispatchEvent(new CustomEvent("jx:artifact-save-request", { detail: { title, html: artifact.html, requiresL3: true } }));

@@ -20,7 +20,7 @@ async function loadWorker({ fetchImpl = async () => ({ ok: true, type: "basic", 
   };
   const caches = {
     open: async () => cache,
-    keys: async () => ["jarvis-x-hq-shell-v21", "jarvis-x-hq-shell-v22", "jarvis-x-hq-shell-v23", "jarvis-x-hq-shell-v24", "jarvis-x-hq-shell-v25", "jarvis-x-hq-shell-v64", "jarvis-x-hq-shell-v65", "jarvis-x-hq-shell-v66", "jarvis-x-hq-shell-v67", "jarvis-x-hq-shell-v68", "unrelated-cache"],
+    keys: async () => ["jarvis-x-hq-shell-v21", "jarvis-x-hq-shell-v22", "jarvis-x-hq-shell-v23", "jarvis-x-hq-shell-v24", "jarvis-x-hq-shell-v25", "jarvis-x-hq-shell-v64", "jarvis-x-hq-shell-v65", "jarvis-x-hq-shell-v66", "jarvis-x-hq-shell-v67", "jarvis-x-hq-shell-v68", "jarvis-x-hq-shell-v69", "unrelated-cache"],
     delete: async (key) => { cacheCalls.push(["delete", key]); return true; },
     match: cacheMatchImpl ? cacheMatchImpl : async function (key) { return key === "./index.html" ? new Response("cached shell", { status: 200 }) : undefined; },
   };
@@ -108,11 +108,11 @@ test("service worker precaches the app shell and activates without deleting unre
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./audio-full-duplex.js"), "P4 voice runtime must be precached");
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./audio-session.mjs"), "P4 audio state controller must be precached");
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./local-chat-v34.css"), "Local Chat v37 scroll styles must be precached");
-  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v69/);
+  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v70/);
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./local-chat-engine.js"), "v47 local engine source must be precached");
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && String(call[1]).startsWith("./local-chat-sw-register.js")), "v53 local chat must precache service-worker registration");
   const precache = lifecycleCalls.find((call) => call[0] === "addAll")?.[1] ?? [];
-  for (const asset of ["./artifact-studio.html", "./artifact-studio.css", "./artifact-studio.mjs"]) {
+  for (const asset of ["./artifact-studio.html", "./artifact-studio.css", "./artifact-studio.mjs", "./artifact-save-controller.mjs", "./artifact-library.mjs", "./offline-sync-queue.mjs", "./crdt-lww-set.mjs", "./l3-evolution-gate.mjs"]) {
     assert.ok(precache.includes(asset), "Artifact Studio must be in the required precache: " + asset);
   }
   assert.equal(new Set(precache).size, precache.length, "precache asset URLs must be unique or Cache.addAll can reject installation");
@@ -130,6 +130,7 @@ test("service worker precaches the app shell and activates without deleting unre
   assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v66"), "previous active v66 cache must be retired after v68 activates");
   assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v67"), "previous v67 cache must be retired after v69 activates");
   assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v68"), "previous v68 cache must be retired after v69 activates");
+  assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v69"), "previous v69 cache must be retired after v70 activates");
   assert.ok(!cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v25"), "explicitly retained v25 cache must remain available during migration");
   assert.ok(!cacheCalls.some((call) => call[0] === "delete" && call[1] === "unrelated-cache"));
   assert.ok(lifecycleCalls.some((call) => call[0] === "claim"));
@@ -223,7 +224,7 @@ test("service worker precaches the behavioral adaptation controller offline", as
   await installPromise;
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./behavioral-adaptation.mjs"));
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./behavioral-engine.mjs"));
-  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /const CACHE = 'jarvis-x-hq-shell-v69'/);
+  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /const CACHE = 'jarvis-x-hq-shell-v70'/);
 });
 
 
@@ -239,5 +240,5 @@ test("service worker precaches native Observatory modules and STOP controllers",
     "./observatory-v29.js", "./spatial-liquid-hud.css", "./local-chat.html", "./local-chat-v42.js", "./local-chat-engine.js",
     "./rich-chat-studio.mjs", "./rich-chat-studio.css", "./v46-apex.js?v=53", "./v46-apex.css?v=54"
   ]) assert.ok(cached.includes(asset), asset + " must be precached");
-  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v69/);
+  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v70/);
 });

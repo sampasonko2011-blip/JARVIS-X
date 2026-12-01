@@ -17,3 +17,7 @@
 
 /* v69: an empty artifact iframe must never occupy the Neural Chat conversation. */
 .rcs-artifact[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+/* v70: presentation Style/Persona are not Neural Chat controls; keep Image Studio handoff visible. */
+#rich-chat-studio .rcs-controls label{display:none!important;}
+#rich-chat-studio .rcs-controls{min-width:0;max-width:100%;}

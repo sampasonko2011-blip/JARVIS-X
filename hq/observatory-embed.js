@@ -10,14 +10,29 @@
     document.body.classList.add("jx-embedded-panel");
     document.querySelector("#jx-arrival")?.remove();
     document.querySelector(".jx-observatory-launch")?.remove();
-    const navigation = document.querySelector('.nav [data-view="' + view + '"]');
-    if (navigation) navigation.click();
     const active = document.querySelector("#view-" + view);
-    if (!active || active.classList.contains("hide")) {
-      document.body.dataset.jxEmbedStatus = "VIEW_UNAVAILABLE";
-      return;
-    }
+    if (!active) { document.body.dataset.jxEmbedStatus = "VIEW_UNAVAILABLE"; return; }
+    // Deterministic embedded routing: never fall back to Conversation nexus.
+    document.querySelectorAll(".main > .view").forEach(node => node.classList.toggle("hide", node !== active));
+    document.querySelectorAll('.nav [data-view]').forEach(node => {
+      node.classList.toggle("active", node.dataset.view === view);
+      node.setAttribute("aria-current", node.dataset.view === view ? "page" : "false");
+    });
+    const titles = {
+      clicky: ["Clicky · Apple Pencil", "Dedicated Apple Pencil canvas and visual guidance."],
+      perception: ["Perception & Oral Coach", "Local support import, microphone and oral practice."],
+      images: ["Image Studio · FLUX", "Prepare an image brief; generation remains explicitly gated."],
+      forge: ["Capability Forge", "Governed capabilities and approval evidence."],
+      p5: ["Memory P5", "Encrypted local queue and offline memory."],
+      sync: ["Secure Vault", "Local encrypted backup and portability."],
+      upgrades: ["Upgrade Center", "Human-approved changes and release evidence."],
+      workspace: ["PRONOTE × Football", "Local academic and training workspace."]
+    };
+    const title = document.querySelector("#page-title"), subtitle = document.querySelector("#page-sub");
+    if (title) title.textContent = titles[view]?.[0] || view;
+    if (subtitle) subtitle.textContent = titles[view]?.[1] || "Dedicated AXION workspace.";
     document.body.dataset.jxEmbedStatus = "READY";
+    requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("jx:embedded-view-ready", { detail: { view } })));
   }
 
   if (requestedView && document.readyState === "loading") {

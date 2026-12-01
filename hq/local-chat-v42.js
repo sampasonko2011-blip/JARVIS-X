@@ -13,6 +13,7 @@ const closeModal=back=>{back.hidden=true;back.setAttribute("aria-hidden","true")
 const openModal=(m,trigger)=>{for(const x of [engineModal,memoryModal,upgradeModal,agentModal])closeModal(x.back);m.back.hidden=false;m.back.setAttribute("aria-hidden","false");document.body.classList.add("jx42-modal-open");m.close.focus();m.trigger=trigger||document.activeElement;};
 const engineModal=modal("jx42-engine-modal","ENGINE & MODEL");
 engineModal.panel.id="jx42-engine-dialog";
+const localBenchmark=$("p4-local-benchmark");if(localBenchmark)engineModal.body.append(localBenchmark);
 const memoryModal=modal("jx42-memory-modal","XMEMO · MEMORY VAULT");
 const upgradeModal=modal("jx42-upgrade-modal","UPGRADE APPROVAL");
 const agentModal=modal("jx42-agent-modal","CREATE CUSTOM AGENT");
