@@ -130,7 +130,7 @@ test("service worker precaches the app shell and activates without deleting unre
   assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v66"), "previous active v66 cache must be retired after v68 activates");
   assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v67"), "previous v67 cache must be retired after v69 activates");
   assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v68"), "previous v68 cache must be retired after v69 activates");
-  assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v69"), "previous v69 cache must be retired after v70 activates");
+  assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v69"), "previous v69 cache must remain retired after v71 activates");
   assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v70"), "previous v70 cache must be retired after v71 activates");
   assert.ok(!cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v25"), "explicitly retained v25 cache must remain available during migration");
   assert.ok(!cacheCalls.some((call) => call[0] === "delete" && call[1] === "unrelated-cache"));
@@ -241,5 +241,5 @@ test("service worker precaches native Observatory modules and STOP controllers",
     "./observatory-v29.js", "./spatial-liquid-hud.css", "./local-chat.html", "./local-chat-v42.js", "./local-chat-engine.js",
     "./rich-chat-studio.mjs", "./rich-chat-studio.css", "./v46-apex.js?v=53", "./v46-apex.css?v=54"
   ]) assert.ok(cached.includes(asset), asset + " must be precached");
-  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v70/);
+  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v71/);
 });
