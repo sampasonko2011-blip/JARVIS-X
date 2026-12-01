@@ -565,6 +565,14 @@ test("v70 restores only the v30 ambient canvas and preserves the safe-area and p
 });
 
 
+test("v70 FLUX confirmation and explanatory text have distinct block spacing", async()=>{
+ const css=await read("hq/observatory-embed.css");
+ const html=await read("hq/index.html");
+ assert.ok(html.includes("observatory-embed.css"));
+ assert.ok(css.includes("#view-images .checkrow>span strong{display:block;margin-bottom:6px"));
+ assert.ok(css.includes("#view-images .checkrow>span small{display:block;margin-top:3px"));
+});
+
 test("v70 XMEMO consent text receives the full iPad width beside its checkbox", async()=>{
  const css=await read("hq/v46-apex.css");
  const html=await read("hq/local-chat.html");
