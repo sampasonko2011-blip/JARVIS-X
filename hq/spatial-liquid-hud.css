@@ -187,6 +187,20 @@ body.jx-spatial-observatory .sanctuary{background:linear-gradient(145deg,rgba(20
 @media(max-width:900px){.jx-spatial-observatory .jx-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
 
 
+/* v71 explicit STRESSED cue: 4s expansion + 6s return, visual-only and optional. */
+@keyframes axionVagalBreath {
+  0%,100% { transform:scale(.92); opacity:.45; }
+  40% { transform:scale(1.12); opacity:.85; }
+}
+body[data-axion-behavior="stressed"] #breath-halo {
+  display:inline-block!important;
+  animation:axionVagalBreath 10s ease-in-out infinite!important;
+}
+body[data-axion-behavior="tired"] #breath-cue { color:#ffc86b; }
+@media(prefers-reduced-motion:reduce) {
+  body[data-axion-behavior="stressed"] #breath-halo { animation:none!important; }
+}
+
 /* v67 iPad Safari safe-area and anchor positioning. */
 html,body{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
 html body.jx-spatial-observatory .topline{padding-top:calc(22px + env(safe-area-inset-top,0px))}
