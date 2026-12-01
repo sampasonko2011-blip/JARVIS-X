@@ -63,7 +63,7 @@ test("Neural Chat mini-app opens in Artifact Sandbox, passes L3 approval and app
   await expect(artifactPanel).toBeVisible();
   const studio = page.frameLocator('iframe[title="AXION Artifact Sandbox editor"]');
   await expect(studio.locator("#as-title")).toHaveValue("AXION E2E mini-app", { timeout: 20000 });
-  await expect(studio.locator("#as-html")).toContainText("Artifact transfer verified");
+  await expect(studio.locator("#as-html")).toHaveValue(/Artifact transfer verified/);
   await expect(studio.locator("#as-save")).toBeEnabled({ timeout: 20000 });
   await studio.locator("#as-save").click();
   await expect(studio.locator("#jx-artifact-approve")).toBeVisible();
@@ -72,6 +72,34 @@ test("Neural Chat mini-app opens in Artifact Sandbox, passes L3 approval and app
   await expect(studio.locator("#rcs-artifact-status")).toContainText("Artefact enregistré dans la file locale AES-GCM", { timeout: 20000 });
   await expect(artifactPanel.locator(".artifact-library-status")).toContainText("1 artefact", { timeout: 20000 });
   await expect(artifactPanel.getByRole("button", { name: "Relancer" })).toBeVisible();
+  await artifactPanel.getByRole("button", { name: "Relancer" }).click();
+  await expect(studio.locator("#as-html")).toHaveValue(/Artifact transfer verified/, { timeout: 20000 });
+  await expect(studio.locator("#rcs-artifact-status")).toContainText("Exécution terminée", { timeout: 20000 });
+  await expect(studio.frameLocator("#rcs-artifact-frame").locator("h1")).toHaveText("Artifact transfer verified", { timeout: 20000 });
+});
+
+test("Clicky and Perception embedded routes activate their dedicated tools", async ({ page }) => {
+  test.setTimeout(90000);
+  await page.locator('.dock [data-v29-add="clicky"]').click();
+  const clicky = page.frameLocator('.v29-panel[data-type="clicky"] iframe');
+  await expect(clicky.locator("body")).toHaveAttribute("data-jx-embed-status", "READY", { timeout: 20000 });
+  await expect(clicky.locator("#view-clicky")).toBeVisible();
+  await expect(clicky.locator("#view-chat")).toBeHidden();
+  await expect(clicky.locator("#p4-canvas")).toBeVisible();
+  await expect(clicky.locator("#p4-pen-color")).toBeVisible();
+  await expect(clicky.locator("#p4-eraser")).toBeVisible();
+  await clicky.locator("#p4-pen-color").evaluate(input => { input.value = "#ff3355"; input.dispatchEvent(new Event("input", { bubbles: true })); });
+  await expect(clicky.locator("#p4-status")).toContainText("Stylo actif · couleur personnalisée.");
+  await clicky.locator("#p4-eraser").click();
+  await expect(clicky.locator("#p4-eraser")).toHaveAttribute("aria-pressed", "true");
+
+  await page.locator('.dock [data-v29-add="perception"]').click();
+  const perception = page.frameLocator('.v29-panel[data-type="perception"] iframe');
+  await expect(perception.locator("body")).toHaveAttribute("data-jx-embed-status", "READY", { timeout: 20000 });
+  await expect(perception.locator("#view-perception")).toBeVisible();
+  await expect(perception.locator("#view-chat")).toBeHidden();
+  await expect(perception.locator("#p4-listen")).toBeVisible();
+  await expect(perception.locator("#p4-language")).toBeVisible();
 });
 
 test("Sunset mode exposes a warm breathing cue and explicit Shortcut handoff", async ({ page }) => {

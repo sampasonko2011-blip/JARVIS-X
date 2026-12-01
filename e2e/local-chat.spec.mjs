@@ -590,6 +590,25 @@ test("Rich Chat Studio reports actual local engine state and keeps Image Studio 
   await expect(page.locator("#rcs-stage")).toContainText("GÉNÉRATION WEBLLM");
 });
 
+test("XMEMO consent stays horizontal at iPad portrait width", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/local-chat.html");
+  await page.getByRole("button", { name: /XMEMO/ }).click();
+  const consent = page.locator(".jx42-memory-consent");
+  await expect(consent).toBeVisible();
+  const geometry = await consent.evaluate(element => {
+    const input = element.querySelector("input");
+    const text = element.querySelector("span");
+    const checkbox = input.getBoundingClientRect();
+    const copy = text.getBoundingClientRect();
+    return { labelWidth: element.getBoundingClientRect().width, inputRight: checkbox.right, textLeft: copy.left, textWidth: copy.width, whiteSpace: getComputedStyle(text).whiteSpace };
+  });
+  expect(geometry.labelWidth).toBeGreaterThan(300);
+  expect(geometry.textWidth).toBeGreaterThan(200);
+  expect(geometry.textLeft).toBeGreaterThanOrEqual(geometry.inputRight);
+  expect(geometry.whiteSpace).toBe("normal");
+});
+
 test("Tap & Ask prepares a prompt from selected transcript text without auto-sending", async ({ page }) => {
   await page.goto("/local-chat.html");
   await page.evaluate(() => {
