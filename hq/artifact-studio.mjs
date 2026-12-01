@@ -45,8 +45,8 @@ window.addEventListener("message",event=>{
   parsed.querySelectorAll("style").forEach(node=>node.remove());
   $("as-title").value=String(payload.title||"Artefact sauvegardé").slice(0,80);
   $("as-html").value=parsed.body?.innerHTML||"";
-  $("as-css").value=styles.join("\\n");
-  $("as-js").value=scripts.join("\\n");
+  $("as-css").value=styles.join("\n");
+  $("as-js").value=scripts.join("\n");
   invalidate();
   if(sandboxReady)runButton.click();
   else{setStatus("Artefact chargé · attente du sandbox pour relancer.");window.addEventListener("jx:artifact-studio-ready",()=>runButton.click(),{once:true});}

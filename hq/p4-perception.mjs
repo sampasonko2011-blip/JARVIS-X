@@ -55,16 +55,18 @@ function init() {
   const $=id=>root.querySelector("#"+id);
   const status=$("p4-status"), file=$("p4-file"), text=$("p4-text"), importBtn=$("p4-import"), coachOut=$("p4-coach-output");
   const canvas=$("p4-canvas"), ctx=canvas?.getContext("2d"), lang=$("p4-language");
-  let supportText="", strokes=readSaved().strokes||[], drawing=false, current=[];
+  let supportText="", strokes=readSaved().strokes||[], drawing=false, current=[], penColor="#68e1e8", eraser=false;
   const say=(message)=>{status.textContent=message;};
-  const renderStrokes=()=>{ if(!ctx)return; ctx.clearRect(0,0,canvas.width,canvas.height); ctx.lineWidth=2.4; ctx.lineCap="round"; ctx.strokeStyle="#68e1e8"; for(const stroke of strokes){ctx.beginPath();stroke.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.stroke();} };
+  const renderStrokes=()=>{if(!ctx)return;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.lineCap="round";for(const stroke of strokes){const points=Array.isArray(stroke)?stroke:stroke?.points||[];if(!points.length)continue;ctx.globalCompositeOperation=stroke?.erase?"destination-out":"source-over";ctx.strokeStyle=stroke?.color||"#68e1e8";ctx.lineWidth=stroke?.erase?20:2.4;ctx.beginPath();points.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.stroke();}ctx.globalCompositeOperation="source-over";};
   const persist=()=>saveSaved({strokes,updatedAt:new Date().toISOString()});
   if(canvas && ctx){ renderStrokes(); const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,p:Number.isFinite(e.pressure)?e.pressure:0.5};};
     canvas.addEventListener("pointerdown",e=>{drawing=true;current=[point(e)];canvas.setPointerCapture?.(e.pointerId);});
-    canvas.addEventListener("pointermove",e=>{if(!drawing)return;const p=point(e);current.push(p);ctx.beginPath();const a=current[current.length-2];ctx.moveTo(a.x,a.y);ctx.lineTo(p.x,p.y);ctx.lineWidth=1.5+4*p.p;ctx.strokeStyle="#68e1e8";ctx.lineCap="round";ctx.stroke();});
-    const end=()=>{if(!drawing)return;drawing=false;if(current.length)strokes.push(current);current=[];if(strokes.length>500)strokes=strokes.slice(-500);say(persist()?"Annotation enregistrée localement sur cet appareil.":"Stockage local indisponible ou saturé.");};
+    canvas.addEventListener("pointermove",e=>{if(!drawing)return;const p=point(e);current.push(p);ctx.beginPath();const a=current[current.length-2];ctx.moveTo(a.x,a.y);ctx.lineTo(p.x,p.y);ctx.globalCompositeOperation=eraser?"destination-out":"source-over";ctx.lineWidth=eraser?20:1.5+4*p.p;ctx.strokeStyle=penColor;ctx.lineCap="round";ctx.stroke();ctx.globalCompositeOperation="source-over";});
+    const end=()=>{if(!drawing)return;drawing=false;if(current.length)strokes.push({points:current,color:penColor,erase:eraser});current=[];if(strokes.length>500)strokes=strokes.slice(-500);say(persist()?"Annotation enregistrée localement sur cet appareil.":"Stockage local indisponible ou saturé.");};
     canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("pointerleave",e=>{if(e.buttons===0)end();});
   }
+  $("p4-pen-color")?.addEventListener("input",event=>{penColor=/^#[0-9a-f]{6}$/i.test(event.target.value)?event.target.value:"#68e1e8";eraser=false;const button=$("p4-eraser");if(button){button.textContent="Gomme : désactivée";button.setAttribute("aria-pressed","false");}say("Stylo actif · couleur personnalisée.");});
+  $("p4-eraser")?.addEventListener("click",event=>{eraser=!eraser;event.currentTarget.textContent=eraser?"Gomme : activée":"Gomme : désactivée";event.currentTarget.setAttribute("aria-pressed",String(eraser));say(eraser?"Gomme activée · les traits effacent les annotations sous-jacentes.":"Stylo actif.");});
   $("p4-clear-canvas")?.addEventListener("click",()=>{strokes=[];renderStrokes();say(persist()?"Annotations effacées localement.":"Impossible de mettre à jour le stockage.");});
   importBtn?.addEventListener("click",async()=>{
     const selected=file.files?.[0]; const check=validateImport(selected);

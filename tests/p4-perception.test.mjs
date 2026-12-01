@@ -30,3 +30,15 @@ test("P4 benchmark distinguishes fixture simulation from manual comparison",()=>
  assert.equal(manual.simulated,false);
  assert.equal(manual.note.includes("not a correctness"),true);
 });
+
+
+test("P4 Apple Pencil canvas exposes color and eraser tools with backward-compatible stroke storage", async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const html=await readFile(new URL("../hq/index.html",import.meta.url),"utf8");
+ const source=await readFile(new URL("../hq/p4-perception.mjs",import.meta.url),"utf8");
+ assert.match(html,/id="p4-pen-color"/);
+ assert.match(html,/id="p4-eraser"/);
+ assert.match(source,/Array\.isArray\(stroke\)\?stroke:stroke\?\.points/);
+ assert.match(source,/globalCompositeOperation=eraser\?"destination-out":"source-over"/);
+ assert.match(source,/strokes\.push\(\{points:current,color:penColor,erase:eraser\}\)/);
+});

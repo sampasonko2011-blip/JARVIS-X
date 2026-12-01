@@ -534,6 +534,10 @@ test("v70 Neural Chat keeps the real local benchmark inside AI settings", async 
   const controller = await read("hq/local-chat-v42.js");
   const css = await read("hq/rich-chat-studio.css");
   assert.ok(controller.includes('const localBenchmark=$("p4-local-benchmark");if(localBenchmark)engineModal.body.append(localBenchmark)'));
+  const chatHtml = await read("hq/local-chat.html");
+  assert.ok(chatHtml.includes('id="p4-local-benchmark"'));
+  const studioController = await read("hq/artifact-save-controller.mjs");
+  assert.ok(studioController.includes("localOnly: true"));
   assert.ok(css.includes("#rich-chat-studio .rcs-controls label{display:none!important;}"));
 });
 
