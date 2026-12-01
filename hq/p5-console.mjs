@@ -7,6 +7,13 @@ const queue = (() => {
 })();
 const state = { ready: false };
 
+const AXION_ROOT_IDENTITY = Object.freeze({
+  schema: "axion.identity.v1",
+  name: "AXION",
+  role: "unified cognitive system and personal cockpit",
+  immutable: true
+});
+
 function message(text, kind = "info") {
   const target = $("#p5-message");
   if (!target) return;
@@ -72,6 +79,26 @@ async function refresh() {
     message(`Local outbox unavailable: ${error.message}`, "error");
   }
 }
+$("#p5-axion-identity-verify")?.addEventListener("click", async () => {
+  if (!queue) return message("AXION identity verification unavailable: encrypted P5 storage is not available.", "error");
+  const button = $("#p5-axion-identity-verify");
+  button.disabled = true;
+  try {
+    await queue.putLocalRecord({ key: "axion.root.v1", value: AXION_ROOT_IDENTITY });
+    const stored = await queue.getLocalRecord("axion.root.v1");
+    if (JSON.stringify(stored) !== JSON.stringify(AXION_ROOT_IDENTITY)) throw new Error("AXION_IDENTITY_READ_AFTER_WRITE_MISMATCH");
+    message("AXION identity stored and read back from encrypted local P5. XMemo remote sync was NOT performed.", "success");
+    const status = $("#p5-axion-identity-status");
+    if (status) status.textContent = "VALIDATED · local encrypted P5 read-after-write · remote XMemo untouched";
+    await refresh();
+  } catch (error) {
+    message("AXION identity verification failed: " + error.message, "error");
+    const status = $("#p5-axion-identity-status");
+    if (status) status.textContent = "FAILED · " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 $("#p5-enqueue")?.addEventListener("click", async () => {
   if (!queue) return refresh();
   try {

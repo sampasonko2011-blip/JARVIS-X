@@ -163,12 +163,12 @@ import { AudioSessionController } from "./audio-session.mjs";
       render("La synthèse vocale système n'est pas disponible dans ce navigateur.");
       return;
     }
-    render("Voix de sortie activée. Les réponses JARVIS-X reçues en mode live pourront être lues.");
+    render("Voix de sortie activée. Les réponses AXION reçues en mode live pourront être lues.");
   });
 
   testVoiceButton.addEventListener("click", () => {
     if (!enabled.checked) { render("Active la voix de sortie avant le test."); return; }
-    speak("JARVIS-X est prêt. La voix système fonctionne. Active le microphone uniquement lorsque tu souhaites parler.");
+    speak("AXION est prêt. La voix système fonctionne. Active le microphone uniquement lorsque tu souhaites parler.");
   });
 
   listenButton.addEventListener("click", () => {
@@ -215,7 +215,7 @@ import { AudioSessionController } from "./audio-session.mjs";
   window.addEventListener("jx:assistant-request-start", () => {
     cancelSpeech();
     controller.beginThinking();
-    render("JARVIS-X traite ta demande.");
+    render("AXION traite ta demande.");
   });
 
   window.addEventListener("jx:assistant-request-failed", () => {

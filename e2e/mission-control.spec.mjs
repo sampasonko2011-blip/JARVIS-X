@@ -33,7 +33,7 @@ test("cognitive workflow builds one-identity task packet without claiming live m
   await expect(page.locator("#cognitive-output")).toContainText("jarvis-x-task-packet");
   await expect(page.locator("#cognitive-status")).toContainText("No model was called");
   await expect(page.locator("#cognitive-output")).toContainText("internal_passes");
-  await expect(page.locator("#cognitive-output")).toContainText("JARVIS-X");
+  await expect(page.locator("#cognitive-output")).toContainText("AXION");
   await expect(page.locator("#cognitive-output")).toContainText("not an independent model");
   await page.locator("#data-class").selectOption("sensitive");
   await page.locator("#build-task-packet").click();

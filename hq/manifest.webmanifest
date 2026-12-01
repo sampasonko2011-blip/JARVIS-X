@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "JARVIS-X HQ",
-  "short_name": "JARVIS-X",
+  "name": "AXION HQ",
+  "short_name": "AXION",
   "description": "Privacy-first, offline-ready command workspace.",
   "start_url": "./index.html",
   "scope": "./",

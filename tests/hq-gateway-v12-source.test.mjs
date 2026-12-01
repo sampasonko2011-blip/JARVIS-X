@@ -22,7 +22,9 @@ test("v12 imports the cognitive kernel and deterministic mock dependency", () =>
   assert.match(mock, /Deterministic integration fixture only/);
 });
 
-test("JARVIS-X is the only executive identity and uses one configured runtime", () => {
+test("AXION is the only executive identity and uses one configured runtime", () => {
+  assert.match(gateway, /const EXECUTIVE_INSTRUCTIONS = "You are AXION/);
+  assert.match(gateway, /executive_identity: "AXION"/);
   assert.match(gateway, /configuredCascadeProviders/);
   assert.match(gateway, /invokeAllowlistedProvider/);
   assert.doesNotMatch(gateway, /OPENAI_API_KEY|OPENAI_MODEL/);

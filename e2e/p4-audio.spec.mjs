@@ -37,7 +37,7 @@ test("voice self-test produces audible text only after explicit voice enablement
   await expect(page.locator("#jx-audio-test-voice")).toBeEnabled();
   await page.locator("#jx-audio-test-voice").click();
   await expect.poll(() => page.evaluate(() => window.__speech.spoken.length)).toBe(1);
-  expect(await page.evaluate(() => window.__speech.spoken[0].text)).toContain("JARVIS-X est prêt");
+  expect(await page.evaluate(() => window.__speech.spoken[0].text)).toContain("AXION est prêt");
 });
 
 test("voice output is opt-in and speaks only a live assistant response", async ({ page }) => {

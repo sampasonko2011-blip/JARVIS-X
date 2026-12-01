@@ -10,7 +10,7 @@ test("GitHub Pages publishes Spatial Observatory at root and retains the interna
   assert.ok(internalHQ >= 0, "the internal /hq/ runtime must be retained");
   assert.ok(copyRuntime >= 0, "the runtime assets must be copied to the Pages root");
   assert.ok(rootEntry > copyRuntime, "Spatial Observatory must overwrite the copied legacy index");
-  assert.match(workflow, /grep -q '<title>JARVIS-X \/\/ Spatial Observatory<\/title>' _site\/index\.html/);
+  assert.match(workflow, /grep -q '<title>AXION · Spatial Observatory<\/title>' _site\/index\.html/);
   assert.match(workflow, /test -f _site\/hq\/index\.html/);
-  assert.match(workflow, /grep -q '<title>JARVIS-X HQ<\/title>' _site\/hq\/index\.html/);
+  assert.match(workflow, /grep -q '<title>AXION HQ<\/title>' _site\/hq\/index\.html/);
 });

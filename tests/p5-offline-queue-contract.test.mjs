@@ -34,6 +34,25 @@ test("AES-GCM queue payloads are ciphertext at rest and decrypt only with the no
   await assert.rejects(() => decryptQueuePayload(sealed, otherKey));
 });
 
+test("AXION root identity supports encrypted local-only P5 read-after-write without entering XMemo flush", async () => {
+  const queue = Object.create(OfflineSyncQueue.prototype);
+  let inserted;
+  queue.enqueue = async (args) => { inserted = args; return { status: args.localOnly ? "local_only" : "pending" }; };
+  const identity = { schema: "axion.identity.v1", name: "AXION", role: "unified cognitive system and personal cockpit", immutable: true };
+  await queue.putLocalRecord({ key: "axion.root.v1", value: identity });
+  assert.equal(inserted.type, "system.identity");
+  assert.equal(inserted.localOnly, true);
+  assert.equal(inserted.metadata.scope, "local-only");
+  assert.equal(inserted.idempotencyKey, "jx-local:axion.root.v1");
+  queue.list = async () => [{ type: "system.identity", status: "local_only", metadata: { scope: "local-only" }, payload: { key: "axion.root.v1", value: identity } }];
+  assert.deepEqual(await queue.getLocalRecord("axion.root.v1"), identity);
+  let remoteCalls = 0;
+  queue.isOnline = () => true;
+  const result = await queue.flush({ send: async () => { remoteCalls++; } });
+  assert.deepEqual(result, { status: "COMPLETE", sent: 0, failed: 0 });
+  assert.equal(remoteCalls, 0, "local-only identity must never be sent by the XMemo flush path");
+});
+
 test("deterministic idempotency key binds canonical mutation content and causal HLC", async () => {
   const payload = { z: 2, a: { y: true, x: 1 } };
   const causalClock = { wall: 1234, logical: 2, actor: "ipad" };

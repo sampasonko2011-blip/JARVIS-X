@@ -33,7 +33,7 @@ test("v49 frontend removes the misleading V46 title and aligns the Gemma model I
   const apex = await read("hq/v46-apex.js");
   const html = await read("hq/local-chat.html");
   const engine = await read("hq/local-chat-engine.js");
-  assert.match(apex, /JARVIS-X APEX ROUTING/);
+  assert.match(apex, /AXION APEX ROUTING/);
   assert.doesNotMatch(apex, /V46 APEX ROUTING/);
   assert.match(html, /value="gemma-2-2b-it-q4f16_1-MLC"/);
   assert.match(engine, /gemma-2-2b-it-q4f16_1-MLC/);
