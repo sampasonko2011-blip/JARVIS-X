@@ -119,6 +119,49 @@ test("Sunset mode exposes a warm breathing cue and explicit Shortcut handoff", a
   await expect.poll(() => page.evaluate(() => window.__capturedShortcutUrl || "")).toContain("06%3A35");
 });
 
+test("TIRED and STRESSED states apply explicit low-motion timer and 4:6 visual cue", async ({ page }) => {
+  await page.locator('[data-jx-user-state="tired"]').click();
+  await expect(page.locator("body")).toHaveAttribute("data-axion-behavior", "tired");
+  await expect(page.locator(".jx-v32-timer")).toBeVisible();
+  await expect(page.locator(".jx-v32-clock")).toHaveText("15:00");
+  expect(await page.evaluate(() => window.__AXION_ASTROLABE_SPEED)).toBe(0.2);
+  await page.locator('[data-jx-user-state="stressed"]').click();
+  await expect(page.locator("body")).toHaveAttribute("data-axion-behavior", "stressed");
+  await expect(page.locator("#breath-cue")).toContainText("4s INHALE / 6s EXHALE");
+  expect(await page.evaluate(() => window.__AXION_ASTROLABE_SPEED)).toBe(0.65);
+  await expect(page.locator("#breath-halo")).toHaveCSS("animation-name", "axionVagalBreath");
+});
+
+test("all embedded Observatory modalities resolve dedicated views without recursive Observatory frames", async ({ page }) => {
+  test.setTimeout(120000);
+  const routes = [
+    ["clicky", "clicky", "clicky"], ["image", "images", "images"],
+    ["pronote", "pronote", "workspace"], ["perception", "perception", "perception"],
+    ["memory", "p5", "p5"], ["governance", "upgrades", "upgrades"]
+  ];
+  for (const [type, route, view] of routes) {
+    await page.locator('.dock [data-v29-add="' + type + '"]').click();
+    const panel = page.locator('.v29-panel[data-type="' + type + '"]');
+    const frame = panel.locator("iframe");
+    await expect(frame).toBeVisible();
+    await expect(frame).toHaveAttribute("src", new RegExp("jx-embed=" + route));
+    const embedded = page.frameLocator('.v29-panel[data-type="' + type + '"] iframe');
+    await expect(embedded.locator("body")).toHaveAttribute("data-jx-embed-status", "READY", { timeout: 20000 });
+    await expect(embedded.locator("body")).toHaveClass(/jx-embedded-panel/);
+    await expect(embedded.locator(".main > .view:not(.hide)")).toHaveCount(1);
+    await expect(embedded.locator("#page-title")).not.toContainText("OBSERVATORY");
+    const recursive = await embedded.locator("iframe").evaluateAll(nodes => nodes.some(node => /observatory\.html/i.test(node.getAttribute("src") || "")));
+    expect(recursive, type + " must not embed Observatory again").toBe(false);
+  }
+  for (const type of ["chat", "artifact"]) {
+    await page.locator('.dock [data-v29-add="' + type + '"]').click();
+    const panel = page.locator('.v29-panel[data-type="' + type + '"]');
+    await expect(panel.locator("iframe")).toBeVisible();
+    const src = await panel.locator("iframe").getAttribute("src");
+    expect(src).not.toContain("observatory.html");
+  }
+});
+
 test("unified HUD modules open from the dock and neither page links to the legacy index", async ({ page }) => {
   test.setTimeout(60000);
   for (const type of ["chat", "clicky", "image", "pronote", "perception", "artifact", "memory", "governance"]) {

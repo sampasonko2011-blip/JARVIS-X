@@ -113,7 +113,7 @@ test("HQ includes keyboard focus indicators and accessible live status", async (
 
 test("HQ service worker restricts caching and only replaces shell navigation offline", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v70'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v71'"));
   assert.ok(sw.includes("'./mission-control.js'"));
   assert.ok(sw.includes("'./p4-perception.bundle.mjs'"), "offline shell must cache the bundled PDF.js perception engine");
   assert.ok(sw.includes("'./pdf.worker.bundle.mjs'"), "offline shell must cache the local PDF.js worker");
@@ -415,7 +415,7 @@ test("Spatial Observatory v68 final stylesheet keeps v54 actions visible and ret
   assert.ok(css.includes(".jx-v32-side"));
   assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
   assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v70'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v71'"));
   assert.ok(css.includes("scroll-padding-top:calc(env(safe-area-inset-top,0px) + 18px)"));
 });
 
@@ -424,7 +424,7 @@ test("v68 Observatory embeds every workspace from the same HQ directory without 
   const routes = await read("hq/observatory-v29.js");
   const embed = await read("hq/observatory-embed.js");
   const hq = await read("hq/index.html");
-  assert.ok(routes.includes("new URL('./index.html',location.href).href"));
+  assert.ok(routes.includes("new URL(deployedRoot?'./hq/index.html':'./index.html',location.href).href"));
   assert.ok(routes.includes("link.href=embeddedIndex+'?jx-embed=sync'"));
   assert.ok(!routes.includes("./hq/index.html?jx-embed=sync"));
   for (const view of ["workspace","clicky","images","perception","forge","p5","upgrades","sync"]) {
@@ -513,7 +513,7 @@ test("Observatory ambient rendering and iPadOS controls are structurally present
 
 test("Artifact Studio is required in the v69 offline shell", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v70'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v71'"));
   for (const asset of ["./artifact-studio.html", "./artifact-studio.css", "./artifact-studio.mjs", "./artifact-library.mjs"]) {
     assert.ok(sw.includes(asset), "v69 shell must include " + asset);
   }
@@ -579,4 +579,24 @@ test("v70 XMEMO consent text receives the full iPad width beside its checkbox", 
  assert.ok(css.includes("grid-template-columns:18px minmax(0,1fr)!important"));
  assert.ok(css.includes(".jx42-memory-consent>span strong,.jx42-memory-consent>span small"));
  assert.ok(html.includes('v46-apex.css?v=54'));
+});
+
+
+test("Observatory embedded HQ URL avoids the deployed root Observatory entrypoint", async () => {
+  const source = await read("hq/observatory-v29.js");
+  assert.ok(source.includes("isHqCopy="));
+  assert.ok(source.includes("location.pathname.endsWith('/')"));
+  assert.ok(source.includes("pathParts.length>1"));
+  assert.ok(source.includes("'./hq/index.html'"));
+  assert.ok(source.includes("'./index.html'"));
+});
+
+test("Local WebLLM inference is independent of cloud gateway and operator billing attestation", async () => {
+  const source = await read("hq/local-chat-engine.js");
+  const start = source.indexOf('sendButton.addEventListener("click"');
+  const end = source.indexOf('input.addEventListener("keydown"', start);
+  assert.ok(start >= 0 && end > start, "Local WebLLM send handler should exist");
+  const handler = source.slice(start, end);
+  assert.match(handler, /engine\.chat\.completions\.create/);
+  assert.doesNotMatch(handler, /adult_operator_billing_attestation_required|GATEWAY|fetch\s*\(/);
 });

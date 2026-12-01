@@ -27,6 +27,12 @@ if (root && status && controls.length) {
     root.classList.toggle("jx-behavior-calm-stepwise", result.mode === "calm-stepwise");
     root.classList.toggle("jx-behavior-focused", result.mode === "focused");
     root.dataset.jxAdaptation = result.mode;
+    document.body.dataset.axionBehavior = explicitState;
+    window.__AXION_ASTROLABE_SPEED = explicitState === "tired" ? 0.2 : explicitState === "stressed" ? 0.65 : 1;
+    const breathCue = document.querySelector("#breath-cue");
+    if (breathCue) breathCue.textContent = explicitState === "stressed"
+      ? "STRESS RESET · 4s INHALE / 6s EXHALE · OPTIONAL VISUAL CUE"
+      : "SUNSET RECOVERY · 5s INHALE / 5s EXHALE · OPTIONAL VISUAL CUE";
     const labels = {
       normal: "NORMAL",
       focused: "FOCUS · choix explicite",
@@ -51,6 +57,7 @@ if (root && status && controls.length) {
     const displayMode = explicitState === "focus" ? "focus"
       : explicitState === "tired" || explicitState === "stressed" ? "sun" : "normal";
     window.JXSpatial?.setMode(displayMode);
+    if (explicitState === "tired") window.setQuickTimerMinutes?.(15);
     document.querySelectorAll("[data-mode]").forEach(modeButton => {
       modeButton.classList.toggle("active", modeButton.dataset.mode === displayMode);
       modeButton.setAttribute("aria-pressed", String(modeButton.dataset.mode === displayMode));

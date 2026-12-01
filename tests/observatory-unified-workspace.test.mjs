@@ -44,7 +44,7 @@ test("Eight workspace destinations are explicit and embedded views map to real H
     assert.match(embed, new RegExp(view + ': "' + view + '"|"' + view + '"'));
   }
   assert.ok(panels.includes("artifact-studio.html"));
-  assert.match(panels, /embeddedIndex=new URL\('\.\/index\.html',location\.href\)\.href/);
+  assert.ok(panels.includes("embeddedIndex=new URL(deployedRoot?'./hq/index.html':'./index.html',location.href).href"));
   assert.ok(panels.includes("embeddedIndex+'?jx-embed='"), "embedded routes must resolve in both Pages and hq-root E2E");
 });
 

@@ -35,12 +35,15 @@ if(commandBar&&!$('.jx-v32-timer')){
  const readout=document.createElement('output');readout.className='jx-v32-clock';readout.textContent='25:00';readout.setAttribute('aria-live','off');
  const controls=document.createElement('div');controls.className='jx-v32-actions';
  const makeButton=label=>{const button=document.createElement('button');button.type='button';button.textContent=label;return button};
- const short=makeButton('25 MIN'),long=makeButton('50 MIN'),start=makeButton('START'),stop=makeButton('STOP');
+ const quick=makeButton('15 MIN'),short=makeButton('25 MIN'),long=makeButton('50 MIN'),start=makeButton('START'),stop=makeButton('STOP');
  const status=document.createElement('p');status.className='jx-v32-status';status.setAttribute('role','status');status.textContent='Ready · no session running';
- controls.append(short,long,start,stop);timer.append(title,readout,controls,status);commandBar.append(timer);
+ controls.append(quick,short,long,start,stop);timer.append(title,readout,controls,status);commandBar.append(timer);
  let remaining=1500,interval=0,deadline=0;
  const display=()=>{readout.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')};
  const halt=message=>{if(interval)window.clearInterval(interval);interval=0;start.disabled=false;if(message)status.textContent=message;display()};
+ const selectMinutes=minutes=>{const value=Number(minutes);if(!Number.isInteger(value)||value<1||value>180)return false;halt(value+'-minute session selected.');remaining=value*60;display();return true};
+ window.setQuickTimerMinutes=selectMinutes;
+ quick.addEventListener('click',()=>selectMinutes(15));
  short.addEventListener('click',()=>{halt('25-minute session selected.');remaining=1500;display()});
  long.addEventListener('click',()=>{halt('50-minute session selected.');remaining=3000;display()});
  start.addEventListener('click',()=>{if(interval||remaining<=0)return;start.disabled=true;deadline=Date.now()+remaining*1000;status.textContent='Focus session running.';interval=window.setInterval(()=>{remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));display();if(remaining===0)halt('Session complete · timer stopped at 00:00.')},1000)});
