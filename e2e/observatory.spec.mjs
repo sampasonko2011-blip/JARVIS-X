@@ -135,15 +135,16 @@ test("TIRED and STRESSED states apply explicit low-motion timer and 4:6 visual c
 test("all embedded Observatory modalities resolve dedicated views without recursive Observatory frames", async ({ page }) => {
   test.setTimeout(120000);
   const routes = [
-    ["clicky", "clicky"], ["image", "images"], ["pronote", "workspace"],
-    ["perception", "perception"], ["memory", "p5"], ["governance", "upgrades"]
+    ["clicky", "clicky", "clicky"], ["image", "images", "images"],
+    ["pronote", "pronote", "workspace"], ["perception", "perception", "perception"],
+    ["memory", "p5", "p5"], ["governance", "upgrades", "upgrades"]
   ];
-  for (const [type, view] of routes) {
+  for (const [type, route, view] of routes) {
     await page.locator('.dock [data-v29-add="' + type + '"]').click();
     const panel = page.locator('.v29-panel[data-type="' + type + '"]');
     const frame = panel.locator("iframe");
     await expect(frame).toBeVisible();
-    await expect(frame).toHaveAttribute("src", new RegExp("jx-embed=" + view));
+    await expect(frame).toHaveAttribute("src", new RegExp("jx-embed=" + route));
     const embedded = page.frameLocator('.v29-panel[data-type="' + type + '"] iframe');
     await expect(embedded.locator("body")).toHaveAttribute("data-jx-embed-status", "READY", { timeout: 20000 });
     await expect(embedded.locator("body")).toHaveClass(/jx-embedded-panel/);
