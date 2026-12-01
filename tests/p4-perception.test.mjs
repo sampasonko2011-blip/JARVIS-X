@@ -39,6 +39,7 @@ test("P4 Apple Pencil canvas exposes color and eraser tools with backward-compat
  assert.match(html,/id="p4-pen-color"/);
  assert.match(html,/id="p4-eraser"/);
  assert.match(source,/Array\.isArray\(stroke\)\?stroke:stroke\?\.points/);
+ assert.ok(source.includes('const $=id=>document.getElementById(id);'),"Clicky relocates the canvas before Perception initialization; controls must resolve by document ID.");
  assert.match(source,/globalCompositeOperation=eraser\?"destination-out":"source-over"/);
  assert.match(source,/strokes\.push\(\{points:current,color:penColor,erase:eraser\}\)/);
 });

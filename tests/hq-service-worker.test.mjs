@@ -20,7 +20,7 @@ async function loadWorker({ fetchImpl = async () => ({ ok: true, type: "basic", 
   };
   const caches = {
     open: async () => cache,
-    keys: async () => ["jarvis-x-hq-shell-v21", "jarvis-x-hq-shell-v22", "jarvis-x-hq-shell-v23", "jarvis-x-hq-shell-v24", "jarvis-x-hq-shell-v25", "jarvis-x-hq-shell-v64", "jarvis-x-hq-shell-v65", "jarvis-x-hq-shell-v66", "jarvis-x-hq-shell-v67", "jarvis-x-hq-shell-v68", "unrelated-cache"],
+    keys: async () => ["jarvis-x-hq-shell-v21", "jarvis-x-hq-shell-v22", "jarvis-x-hq-shell-v23", "jarvis-x-hq-shell-v24", "jarvis-x-hq-shell-v25", "jarvis-x-hq-shell-v64", "jarvis-x-hq-shell-v65", "jarvis-x-hq-shell-v66", "jarvis-x-hq-shell-v67", "jarvis-x-hq-shell-v68", "jarvis-x-hq-shell-v69", "unrelated-cache"],
     delete: async (key) => { cacheCalls.push(["delete", key]); return true; },
     match: cacheMatchImpl ? cacheMatchImpl : async function (key) { return key === "./index.html" ? new Response("cached shell", { status: 200 }) : undefined; },
   };
@@ -112,7 +112,7 @@ test("service worker precaches the app shell and activates without deleting unre
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./local-chat-engine.js"), "v47 local engine source must be precached");
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && String(call[1]).startsWith("./local-chat-sw-register.js")), "v53 local chat must precache service-worker registration");
   const precache = lifecycleCalls.find((call) => call[0] === "addAll")?.[1] ?? [];
-  for (const asset of ["./artifact-studio.html", "./artifact-studio.css", "./artifact-studio.mjs", "./artifact-library.mjs"]) {
+  for (const asset of ["./artifact-studio.html", "./artifact-studio.css", "./artifact-studio.mjs", "./artifact-save-controller.mjs", "./artifact-library.mjs", "./offline-sync-queue.mjs", "./crdt-lww-set.mjs", "./l3-evolution-gate.mjs"]) {
     assert.ok(precache.includes(asset), "Artifact Studio must be in the required precache: " + asset);
   }
   assert.equal(new Set(precache).size, precache.length, "precache asset URLs must be unique or Cache.addAll can reject installation");

@@ -52,7 +52,9 @@ function init() {
   const root=document.querySelector("#p4-perception");
   if (!root || root.dataset.ready==="true") return;
   root.dataset.ready="true";
-  const $=id=>root.querySelector("#"+id);
+  // Clicky moves the canvas panel outside #p4-perception before DOMContentLoaded.
+  // Resolve unique IDs from the document so the relocated Apple Pencil tools still initialize.
+  const $=id=>document.getElementById(id);
   const status=$("p4-status"), file=$("p4-file"), text=$("p4-text"), importBtn=$("p4-import"), coachOut=$("p4-coach-output");
   const canvas=$("p4-canvas"), ctx=canvas?.getContext("2d"), lang=$("p4-language");
   let supportText="", strokes=readSaved().strokes||[], drawing=false, current=[], penColor="#68e1e8", eraser=false;
