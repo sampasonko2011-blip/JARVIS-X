@@ -20,5 +20,5 @@ test("duplicate mode and dock buttons are removed without removing workspace ifr
  const panels=await readFile(new URL("../hq/observatory-v29.js",import.meta.url),"utf8");
  assert.doesNotMatch(html,/data-v29-add="chat">CHAT HUD/);
  assert.match(html,/data-v29-add="chat"/);assert.match(html,/data-v29-add="image"/);
- assert.match(panels,/new URL\('\.\/index\.html',location\.href\)\.href/);assert.match(panels,/embeddedIndex\+'\?jx-embed='/);assert.match(panels,/link\.href=embeddedIndex\+'\?jx-embed=sync'/);assert.doesNotMatch(panels,/\.\/hq\/index\.html\?jx-embed=/);assert.match(panels,/type==='pronote'\|\|type==='clicky'/);
+ assert.ok(panels.includes("new URL(deployedRoot?'./hq/index.html':'./index.html',location.href).href"));assert.match(panels,/embeddedIndex\+'\?jx-embed='/);assert.match(panels,/link\.href=embeddedIndex\+'\?jx-embed=sync'/);assert.doesNotMatch(panels,/\.\/hq\/index\.html\?jx-embed=/);assert.match(panels,/type==='pronote'\|\|type==='clicky'/);
 });
