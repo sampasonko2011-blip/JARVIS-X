@@ -28,7 +28,7 @@ test("v31 moves, resizes and persists the unified panel while preserving LOCK IN
  if(!sizeBefore||!rb) throw new Error("v31 resize handle or panel has no layout box");
  await page.mouse.move(rb.x+rb.width/2,rb.y+rb.height/2);
  await page.mouse.down();
- await page.mouse.move(rb.x+rb.width/2-55,rb.y+rb.height/2+40);
+ await page.mouse.move(rb.x+rb.width/2-55,rb.y+rb.height/2+40,{steps:6});
  await page.mouse.up();
  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat?.width)).toBeLessThan(Math.round(sizeBefore.width));
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat);

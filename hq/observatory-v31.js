@@ -81,9 +81,6 @@ const begin=(source,e)=>{
  e.preventDefault();
  if(source==='pointer'&&Number.isInteger(e.pointerId)){
   try{info.node.setPointerCapture(e.pointerId)}catch{}
-  document.addEventListener('pointermove',onPointerMove,{capture:true,passive:false});
-  document.addEventListener('pointerup',onPointerEnd,true);
-  document.addEventListener('pointercancel',onPointerEnd,true);
  }
  info.panel.classList.add('jx-v31-dragging');
 };
@@ -117,17 +114,19 @@ const end=()=>{
  document.documentElement.classList.remove('jx-v31-drag-active');
  if(gesture.source==='pointer'){
   try{gesture.node.releasePointerCapture?.(gesture.pointerId)}catch{}
-  document.removeEventListener('pointermove',onPointerMove,true);
-  document.removeEventListener('pointerup',onPointerEnd,true);
-  document.removeEventListener('pointercancel',onPointerEnd,true);
+
  }
  gesture=null;
 };
+// Keep Pointer Event tracking registered for the full document lifetime.
+// This avoids losing the resize stream when pointer capture retargets events.
+document.addEventListener('pointermove',onPointerMove,{capture:true,passive:false});
+document.addEventListener('pointerup',onPointerEnd,true);
+document.addEventListener('pointercancel',onPointerEnd,true);
 document.addEventListener('pointerdown',e=>begin('pointer',e),true);
-// Pointer listeners are attached to Window only during an active pointer gesture.
-// Chromium may emit compatibility mouse events as well as pointer events.
-document.addEventListener('mousedown',e=>begin('mouse',e),true);
-window.addEventListener('mousemove',e=>{if(gesture)move(gesture.source,e)},true);
-window.addEventListener('mouseup',end,true);
+// Mouse fallback is used only where Pointer Events are unavailable.
+document.addEventListener('mousedown',e=>{if(!('PointerEvent' in window))begin('mouse',e)},true);
+document.addEventListener('mousemove',e=>{if(gesture?.source==='mouse')move('mouse',e)},true);
+document.addEventListener('mouseup',()=>{if(gesture?.source==='mouse')end()},true);
 window.JXObservatoryV31={version:31,active:true,storageKey:KEY};
 })();

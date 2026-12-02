@@ -277,15 +277,17 @@ test("Embedded Rich Chat Studio wires artifact save requests into the L3 approva
   });
   await expect(chat.locator('.jx-artifact-approval')).toBeVisible({ timeout: 10000 });
   const cancel = chat.locator('.jx-artifact-approval button').filter({ hasText: 'Annuler' });
-  const dialogBounds = await chat.locator('.jx-artifact-approval').evaluate(node => {
-    const rect = node.getBoundingClientRect();
-    return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: innerWidth, height: innerHeight };
-  });
-  expect(dialogBounds.left).toBeGreaterThanOrEqual(0);
-  expect(dialogBounds.top).toBeGreaterThanOrEqual(0);
-  expect(dialogBounds.right).toBeLessThanOrEqual(dialogBounds.width);
-  expect(dialogBounds.bottom).toBeLessThanOrEqual(dialogBounds.height);
-  await expect(cancel).toBeVisible();
+  const cancelBox = await cancel.boundingBox();
+  if (!cancelBox) throw new Error('L3 cancel button has no layout box');
+  // Child-frame coordinates are relative to the main frame. Confirm the
+  // approval action remains inside the visible host iframe, without relying on
+  // parent document hit-testing across an opaque-origin sandbox boundary.
+  const hostFrameBox = await page.locator('iframe[title="AXION Rich Chat Studio"]').boundingBox();
+  expect(hostFrameBox).not.toBeNull();
+  expect(cancelBox.x).toBeGreaterThanOrEqual(hostFrameBox.x);
+  expect(cancelBox.y).toBeGreaterThanOrEqual(hostFrameBox.y);
+  expect(cancelBox.x + cancelBox.width).toBeLessThanOrEqual(hostFrameBox.x + hostFrameBox.width);
+  expect(cancelBox.y + cancelBox.height).toBeLessThanOrEqual(hostFrameBox.y + hostFrameBox.height);
   await cancel.click();
   await expect(chat.locator('.jx-artifact-approval')).toHaveCount(0);
 });
