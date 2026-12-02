@@ -242,5 +242,5 @@ test("service worker precaches native Observatory modules and STOP controllers",
     "./observatory-v29.js", "./spatial-liquid-hud.css", "./local-chat.html", "./local-chat-v42.js", "./local-chat-engine.js",
     "./rich-chat-studio.mjs", "./rich-chat-studio.css", "./v46-apex.js?v=53", "./v46-apex.css?v=54"
   ]) assert.ok(cached.includes(asset), asset + " must be precached");
-  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v71/);
+  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v72/);
 });

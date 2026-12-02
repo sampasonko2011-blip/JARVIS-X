@@ -415,7 +415,7 @@ test("Spatial Observatory v68 final stylesheet keeps v54 actions visible and ret
   assert.ok(css.includes(".jx-v32-side"));
   assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
   assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v71'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v72'"));
   assert.ok(css.includes("scroll-padding-top:calc(env(safe-area-inset-top,0px) + 18px)"));
 });
 
@@ -513,7 +513,7 @@ test("Observatory ambient rendering and iPadOS controls are structurally present
 
 test("Artifact Studio is required in the v69 offline shell", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v71'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v72'"));
   for (const asset of ["./artifact-studio.html", "./artifact-studio.css", "./artifact-studio.mjs", "./artifact-library.mjs"]) {
     assert.ok(sw.includes(asset), "v69 shell must include " + asset);
   }
@@ -593,12 +593,9 @@ test("Observatory embedded HQ URL avoids the deployed root Observatory entrypoin
 
 test("Local WebLLM inference is independent of cloud gateway and operator billing attestation", async () => {
   const source = await read("hq/local-chat-engine.js");
-  const start = source.indexOf('sendButton.addEventListener("click"');
-  const end = source.indexOf('input.addEventListener("keydown"', start);
-  assert.ok(start >= 0 && end > start, "Local WebLLM send handler should exist");
-  const handler = source.slice(start, end);
-  assert.match(handler, /engine\.chat\.completions\.create/);
-  assert.doesNotMatch(handler, /adult_operator_billing_attestation_required|GATEWAY|fetch\s*\(/);
+  assert.match(source, /async function\* streamWithRecovery/);
+  assert.match(source, /engine\.chat\.completions\.create\(request\)/);
+  assert.doesNotMatch(source, /adult_operator_billing_attestation_required|GATEWAY|fetch\s*\(/);
 });
 
 test("v72 quick actions and disposed WebGPU recovery stay local-only",async()=>{
