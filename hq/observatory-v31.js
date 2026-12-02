@@ -31,6 +31,9 @@ function attach(panel){
  };
  const hasSavedGeometry=saved.left!==undefined||saved.top!==undefined||saved.width!==undefined||saved.height!==undefined;
  if(hasSavedGeometry){panel.classList.add('jx-v31-manual-geometry');apply(geometry);}
+ // v30 and v31 used to append two resize buttons at the same corner. The older
+ // v30 handle intercepted pointer input intended for the persisted v31 geometry.
+ panel.querySelectorAll(':scope > .v30-resize').forEach(node=>node.remove());
  const handle=panel.querySelector('.v29-handle');
  if(handle){handle.textContent='✥ MOVE';handle.setAttribute('aria-label','Move '+type+' panel');}
  if(!panel.querySelector(':scope > .jx-v31-resize')){
@@ -76,7 +79,7 @@ const begin=(source,e)=>{
  // Disable hit-testing on every iframe while dragging, including nested chat frames.
  document.documentElement.classList.add('jx-v31-drag-active');
  e.preventDefault();
- if(source==='pointer'&&Number.isInteger(e.pointerId)){try{document.documentElement.setPointerCapture(e.pointerId)}catch{}}
+ if(source==='pointer'&&Number.isInteger(e.pointerId)){try{info.node.setPointerCapture(e.pointerId)}catch{}}
  info.panel.classList.add('jx-v31-dragging');
 };
 const move=(source,e)=>{
@@ -105,7 +108,7 @@ const end=()=>{
  state[type]={left:Math.round(rect.left),top:Math.round(rect.top),width:Math.round(rect.width),height:Math.round(rect.height)};
  write(state);p.classList.remove('jx-v31-dragging');
  document.documentElement.classList.remove('jx-v31-drag-active');
- if(gesture.source==='pointer'){try{document.documentElement.releasePointerCapture?.(gesture.pointerId)}catch{}}
+ if(gesture.source==='pointer'){try{gesture.node.releasePointerCapture?.(gesture.pointerId)}catch{}}
  gesture=null;
 };
 document.addEventListener('pointerdown',e=>begin('pointer',e),true);

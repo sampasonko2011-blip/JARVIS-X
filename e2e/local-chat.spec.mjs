@@ -103,7 +103,7 @@ test("v42 Agent settings create and select a local custom agent", async ({ page 
   await page.goto("/local-chat.html");
   await page.getByRole("button", { name: /AXION.*M1.*CLOUD/ }).click();
   await expect(page.locator(".jx42-agent")).toHaveCount(2);
-  await page.getByRole("button", { name: /Créer Agent/ }).click();
+  await page.getByRole("dialog", { name: "ENGINE & MODEL" }).getByRole("button", { name: /Créer Agent/ }).click();
   const dialog = page.getByRole("dialog", { name: "CREATE CUSTOM AGENT" });
   await expect(dialog).toBeVisible();
   await dialog.locator("#jx-agent-name").fill("Study Coach");
@@ -153,7 +153,7 @@ test("v42 preserves quick prompts and voice controls across the dock and Réglag
   await page.getByRole("button", { name: /AXION.*M1.*CLOUD/ }).click();
   await expect(page.locator("#voice-dictation")).toBeVisible();
   await expect(page.locator("#send-message")).toBeVisible();
-  await page.getByRole("button", { name: /PLAN-FOOT/ }).click();
+  await page.getByRole("region", { name: "Command dock" }).getByRole("button", { name: /PLAN-FOOT/ }).click();
   await expect(page.locator("#message")).toHaveValue("Aide-moi à construire un plan football concret : ");
 });
 

@@ -70,4 +70,4 @@
 .jx-sunset-recovery input{width:92px;padding:7px;background:#120d12;border:1px solid #ffcf7077;color:white}
 
 /* Resize remains available in the unified workspace; panels stay below the fixed dock. */
-.jx-spatial-observatory .v29-panel .jx-v31-resize,.jx-spatial-observatory .v29-panel .v30-resize{display:block!important;pointer-events:auto!important}.v29-panels{isolation:isolate}.v29-panel{position:relative;z-index:9}.dock{z-index:2147483000!important}.dock button{pointer-events:auto!important}
+.jx-spatial-observatory .v29-panel .jx-v31-resize,.jx-spatial-observatory .v29-panel .v30-resize{display:block!important;pointer-events:auto!important}.v29-panels{isolation:isolate;z-index:141}.v29-panel{position:relative;z-index:9}.dock{z-index:2147483000!important}.dock button{pointer-events:auto!important}
