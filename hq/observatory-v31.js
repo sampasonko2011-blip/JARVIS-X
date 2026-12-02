@@ -79,7 +79,12 @@ const begin=(source,e)=>{
  // Disable hit-testing on every iframe while dragging, including nested chat frames.
  document.documentElement.classList.add('jx-v31-drag-active');
  e.preventDefault();
- if(source==='pointer'&&Number.isInteger(e.pointerId)){try{info.node.setPointerCapture(e.pointerId)}catch{}}
+ if(source==='pointer'&&Number.isInteger(e.pointerId)){
+  try{info.node.setPointerCapture(e.pointerId)}catch{}
+  window.addEventListener('pointermove',onPointerMove,{capture:true,passive:false});
+  window.addEventListener('pointerup',onPointerEnd,true);
+  window.addEventListener('pointercancel',onPointerEnd,true);
+ }
  info.panel.classList.add('jx-v31-dragging');
 };
 const move=(source,e)=>{
@@ -97,9 +102,11 @@ const move=(source,e)=>{
  }
  const p=gesture.panel;
  p.style.setProperty('position','fixed','important');p.style.setProperty('left',next.left+'px','important');p.style.setProperty('top',next.top+'px','important');
- p.style.setProperty('width',next.width+'px','important');p.style.setProperty('max-width','none','important');p.style.setProperty('height',next.height+'px','important');p.style.setProperty('max-height',Math.max(150,innerHeight-next.top-bottomInset())+'px','important');p.style.setProperty('transform','none','important');
+ p.style.setProperty('width',next.width+'px','important');p.style.setProperty('min-width','0','important');p.style.setProperty('max-width','none','important');p.style.setProperty('height',next.height+'px','important');p.style.setProperty('max-height',Math.max(150,innerHeight-next.top-bottomInset())+'px','important');p.style.setProperty('transform','none','important');
  gesture.current=next;
 };
+const onPointerMove=e=>{if(gesture?.source==='pointer'){e.preventDefault();move('pointer',e)}};
+const onPointerEnd=e=>{if(gesture?.source==='pointer'){if(e.type==='pointerup')move('pointer',e);end()}};
 const end=()=>{
  if(!gesture)return;
  const p=gesture.panel,type=p.dataset.type||p.dataset.panelId||'panel';
@@ -108,15 +115,16 @@ const end=()=>{
  state[type]={left:Math.round(rect.left),top:Math.round(rect.top),width:Math.round(rect.width),height:Math.round(rect.height)};
  write(state);p.classList.remove('jx-v31-dragging');
  document.documentElement.classList.remove('jx-v31-drag-active');
- if(gesture.source==='pointer'){try{gesture.node.releasePointerCapture?.(gesture.pointerId)}catch{}}
+ if(gesture.source==='pointer'){
+  try{gesture.node.releasePointerCapture?.(gesture.pointerId)}catch{}
+  window.removeEventListener('pointermove',onPointerMove,true);
+  window.removeEventListener('pointerup',onPointerEnd,true);
+  window.removeEventListener('pointercancel',onPointerEnd,true);
+ }
  gesture=null;
 };
 document.addEventListener('pointerdown',e=>begin('pointer',e),true);
-// Observe completion at Window capture so pointer capture and compatibility
-// mouse events cannot strand an active gesture.
-window.addEventListener('pointermove',e=>move('pointer',e),true);
-window.addEventListener('pointerup',end,true);
-window.addEventListener('pointercancel',end,true);
+// Pointer listeners are attached to Window only during an active pointer gesture.
 // Chromium may emit compatibility mouse events as well as pointer events.
 document.addEventListener('mousedown',e=>begin('mouse',e),true);
 window.addEventListener('mousemove',e=>{if(gesture)move(gesture.source,e)},true);

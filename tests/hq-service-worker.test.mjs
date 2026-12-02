@@ -108,7 +108,7 @@ test("service worker precaches the app shell and activates without deleting unre
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./audio-full-duplex.js"), "P4 voice runtime must be precached");
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./audio-session.mjs"), "P4 audio state controller must be precached");
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./local-chat-v34.css"), "Local Chat v37 scroll styles must be precached");
-  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v72/);
+  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v73/);
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./local-chat-engine.js"), "v47 local engine source must be precached");
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && String(call[1]).startsWith("./local-chat-sw-register.js")), "v53 local chat must precache service-worker registration");
   const precache = lifecycleCalls.find((call) => call[0] === "addAll")?.[1] ?? [];
@@ -226,7 +226,7 @@ test("service worker precaches the behavioral adaptation controller offline", as
   await installPromise;
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./behavioral-adaptation.mjs"));
   assert.ok(lifecycleCalls.some((call) => call[0] === "add" && call[1] === "./behavioral-engine.mjs"));
-  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /const CACHE = 'jarvis-x-hq-shell-v72'/);
+  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /const CACHE = 'jarvis-x-hq-shell-v73'/);
 });
 
 
@@ -242,5 +242,5 @@ test("service worker precaches native Observatory modules and STOP controllers",
     "./observatory-v29.js", "./spatial-liquid-hud.css", "./local-chat.html", "./local-chat-v42.js", "./local-chat-engine.js",
     "./rich-chat-studio.mjs", "./rich-chat-studio.css", "./v46-apex.js?v=53", "./v46-apex.css?v=54"
   ]) assert.ok(cached.includes(asset), asset + " must be precached");
-  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v72/);
+  assert.match(await readFile(path.join(root, "hq/sw.js"), "utf8"), /jarvis-x-hq-shell-v73/);
 });

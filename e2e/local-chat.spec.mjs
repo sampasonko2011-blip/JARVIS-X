@@ -153,6 +153,8 @@ test("v42 preserves quick prompts and voice controls across the dock and Réglag
   await page.getByRole("button", { name: /AXION.*M1.*CLOUD/ }).click();
   await expect(page.locator("#voice-dictation")).toBeVisible();
   await expect(page.locator("#send-message")).toBeVisible();
+  await page.getByRole("button", { name: "Fermer les réglages IA" }).click();
+  await expect(page.locator("#jx42-engine-modal")).toBeHidden();
   await page.getByRole("region", { name: "Command dock" }).getByRole("button", { name: /PLAN-FOOT/ }).click();
   await expect(page.locator("#message")).toHaveValue("Aide-moi à construire un plan football concret : ");
 });
