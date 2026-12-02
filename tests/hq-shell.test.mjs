@@ -113,7 +113,7 @@ test("HQ includes keyboard focus indicators and accessible live status", async (
 
 test("HQ service worker restricts caching and only replaces shell navigation offline", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v71'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v72'"));
   assert.ok(sw.includes("'./mission-control.js'"));
   assert.ok(sw.includes("'./p4-perception.bundle.mjs'"), "offline shell must cache the bundled PDF.js perception engine");
   assert.ok(sw.includes("'./pdf.worker.bundle.mjs'"), "offline shell must cache the local PDF.js worker");
@@ -599,4 +599,16 @@ test("Local WebLLM inference is independent of cloud gateway and operator billin
   const handler = source.slice(start, end);
   assert.match(handler, /engine\.chat\.completions\.create/);
   assert.doesNotMatch(handler, /adult_operator_billing_attestation_required|GATEWAY|fetch\s*\(/);
+});
+
+test("v72 quick actions and disposed WebGPU recovery stay local-only",async()=>{
+ const shell=await read("hq/local-chat-v42.js"),engine=await read("hq/local-chat-engine.js");
+ for(const label of ["/RÉSUMER","/PLAN-FOOT","/QUIZ-COURS","+ Créer Agent"])assert.ok(shell.includes(label));
+ assert.ok(engine.includes("isDisposedEngineError")&&engine.includes("recoverDisposedLocalEngine")&&engine.includes("createLocalStreamWithRecovery"));
+ assert.doesNotMatch(engine,/adult_operator_billing_attestation_required|GATEWAY|fetch\\s*\\(/);
+});
+test("v72 restores only v30 canvas and bounds the L3 approval dialog",async()=>{
+ const css=await read("hq/observatory.css"),approval=await read("hq/artifact-save-controller.mjs");
+ assert.ok(css.includes("#jx-interstellar-v30{")&&css.includes("visibility:visible!important")&&css.includes("#view-p5"));
+ assert.ok(approval.includes('maxHeight:"min(82dvh, 760px)"')&&approval.includes('flexWrap:"wrap"'));
 });

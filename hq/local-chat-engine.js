@@ -189,6 +189,22 @@ function createLocalEngine(modelId, options) {
   const testFactory = localTestHost ? window.__JX_TEST_CREATE_MLC_ENGINE__ : null;
   return typeof testFactory === "function" ? testFactory(modelId, options) : CreateMLCEngine(modelId, options);
 }
+function isDisposedEngineError(error) { return /disposed|model not loaded|mlcengine/i.test(String(error?.message || error || "")); }
+async function recoverDisposedLocalEngine(previousError) {
+  const modelId=modelSelect?.value;
+  if(!modelId||!resolveAvailableModel(prebuiltAppConfig?.model_list,modelId))throw previousError;
+  try{await engine?.unload?.()}catch{/* Safari may have disposed the GPU context already. */}
+  engine=null;
+  const adapter=await navigator.gpu?.requestAdapter({powerPreference:"high-performance"});
+  if(!adapter)throw new Error("WEBGPU_RECOVERY_ADAPTER_UNAVAILABLE");
+  engine=await createLocalEngine(modelId,{appConfig:prebuiltAppConfig});
+  publishLocalTelemetry("READY",modelId);
+  return engine;
+}
+async function createLocalStreamWithRecovery(request) {
+  try{return await engine.chat.completions.create(request)}
+  catch(error){if(!isDisposedEngineError(error))throw error;progress.textContent="Contexte WebGPU recyclé · récupération locale en cours…";await recoverDisposedLocalEngine(error);return engine.chat.completions.create(request)}
+}
 
 window.addEventListener("jx:stop", () => {
   if (!busy) return;
@@ -385,7 +401,7 @@ sendButton.addEventListener("click", async () => {
     let answer = "";
     const sampling = selectSampling(text);
     if (stopRequested) { finishStopped(); return; }
-    const stream = await engine.chat.completions.create({
+    const stream = await createLocalStreamWithRecovery({
       messages: compactLocalHistory(messages, modelSelect?.value, submittedText),
       temperature: cognitiveRoute ? cognitiveRoute.temperature : sampling.temperature,
       top_p: sampling.top_p,

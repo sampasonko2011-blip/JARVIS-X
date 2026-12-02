@@ -24,11 +24,16 @@ const upgradePill=button("jx42-pill","🧬 UPGRADES",()=>openModal(upgradeModal,
 const count=make("span","jx42-count","0");count.setAttribute("aria-label","propositions en attente");upgradePill.append(count);hud.append(memoryPill,upgradePill);header.insertBefore(enginePill,header.children[2]||null);header.append(hud);
 const dock=make("section","jx42-dock");dock.setAttribute("aria-label","Command dock");
 const agentStrip=make("div","jx42-agent-strip");agentStrip.setAttribute("aria-label","Agents disponibles");
+const quickBar=make("div","jx42-quickbar");quickBar.setAttribute("role","group");quickBar.setAttribute("aria-label","Actions rapides AXION");
+for(const [label,prompt] of [["/RÉSUMER","Résume notre conversation avec les décisions et prochaines étapes."],["/PLAN-FOOT","Propose un plan de football progressif et équilibré avec récupération."],["/QUIZ-COURS","Transforme le cours ou le texte fourni en quiz progressif."]]){
+ const b=button("jx42-quick-action",label,()=>{message.value=prompt+(message.value.trim()?"\n\nContexte :\n"+message.value.trim():"");message.focus();message.setSelectionRange(message.value.length,message.value.length)});quickBar.append(b);
+}
+const quickAgent=button("jx42-quick-action create","+ Créer Agent",()=>openModal(agentModal,quickAgent));quickBar.append(quickAgent);
 const composer=make("div","jx42-composer");
 const actions=message.parentElement?.querySelector(":scope > .actions");
 const actionButtons=["voice-dictation","send-message","clear-chat"].map(id=>$(id)).filter(Boolean);
 composer.append(message,...actionButtons);if(actions)actions.remove();const voiceStatus=$("voice-dictation-status");
-const slash=stage.querySelector(".jx-slash-bar");dock.append(composer);if(voiceStatus)dock.append(voiceStatus);shell.append(dock);
+const slash=stage.querySelector(".jx-slash-bar");dock.append(quickBar,composer);if(voiceStatus)dock.append(voiceStatus);shell.append(dock);
 const drawer=$("jx-inspector-drawer");
 const modelRail=$("jx-model-select")?.closest("aside")||document.querySelector(".jx-model-rail");
 const controlRail=document.querySelector(".jx-control-rail");

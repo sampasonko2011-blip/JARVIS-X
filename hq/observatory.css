@@ -50,8 +50,11 @@
 .jx-boot-finished .astrolabe{pointer-events:auto}
 #skip-boot{pointer-events:auto;z-index:2147483647}
 
-/* Preserve the v30 runtime and HUD controllers while suppressing its decorative central canvas. */
-#jx-interstellar-v30{visibility:hidden!important;opacity:0!important;}
+/* v72: restore the dedicated v30 canvas without reviving legacy v54 panels. */
+#jx-interstellar-v30{display:block!important;visibility:visible!important;opacity:.66!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:0!important;pointer-events:none!important}
+.jx-spatial-observatory>.topline,.jx-spatial-observatory>.jx-command-bar,.jx-spatial-observatory>.sanctuary,.jx-spatial-observatory>.dock,.jx-spatial-observatory>.drawer,.jx-spatial-observatory>.ignition{position:relative;z-index:1}
+.jx-spatial-observatory .sanctuary{background:rgba(7,13,24,.66)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.jx-spatial-observatory #view-p5,.jx-spatial-observatory .v29-panel[data-type="memory"]{background:#070d18!important}
 /* The central work surface replaces the old crystal/astrolabe visual. */
 .jx-spatial-observatory .astrolabe,.jx-spatial-observatory .jx-v54-orb{display:none!important;}
 
