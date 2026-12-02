@@ -81,9 +81,9 @@ const begin=(source,e)=>{
  e.preventDefault();
  if(source==='pointer'&&Number.isInteger(e.pointerId)){
   try{info.node.setPointerCapture(e.pointerId)}catch{}
-  window.addEventListener('pointermove',onPointerMove,{capture:true,passive:false});
-  window.addEventListener('pointerup',onPointerEnd,true);
-  window.addEventListener('pointercancel',onPointerEnd,true);
+  document.addEventListener('pointermove',onPointerMove,{capture:true,passive:false});
+  document.addEventListener('pointerup',onPointerEnd,true);
+  document.addEventListener('pointercancel',onPointerEnd,true);
  }
  info.panel.classList.add('jx-v31-dragging');
 };
@@ -117,9 +117,9 @@ const end=()=>{
  document.documentElement.classList.remove('jx-v31-drag-active');
  if(gesture.source==='pointer'){
   try{gesture.node.releasePointerCapture?.(gesture.pointerId)}catch{}
-  window.removeEventListener('pointermove',onPointerMove,true);
-  window.removeEventListener('pointerup',onPointerEnd,true);
-  window.removeEventListener('pointercancel',onPointerEnd,true);
+  document.removeEventListener('pointermove',onPointerMove,true);
+  document.removeEventListener('pointerup',onPointerEnd,true);
+  document.removeEventListener('pointercancel',onPointerEnd,true);
  }
  gesture=null;
 };
