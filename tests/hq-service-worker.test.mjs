@@ -20,7 +20,7 @@ async function loadWorker({ fetchImpl = async () => ({ ok: true, type: "basic", 
   };
   const caches = {
     open: async () => cache,
-    keys: async () => ["jarvis-x-hq-shell-v21", "jarvis-x-hq-shell-v22", "jarvis-x-hq-shell-v23", "jarvis-x-hq-shell-v24", "jarvis-x-hq-shell-v25", "jarvis-x-hq-shell-v64", "jarvis-x-hq-shell-v65", "jarvis-x-hq-shell-v66", "jarvis-x-hq-shell-v67", "jarvis-x-hq-shell-v68", "jarvis-x-hq-shell-v69", "jarvis-x-hq-shell-v70", "unrelated-cache"],
+    keys: async () => ["jarvis-x-hq-shell-v21", "jarvis-x-hq-shell-v22", "jarvis-x-hq-shell-v23", "jarvis-x-hq-shell-v24", "jarvis-x-hq-shell-v25", "jarvis-x-hq-shell-v64", "jarvis-x-hq-shell-v65", "jarvis-x-hq-shell-v66", "jarvis-x-hq-shell-v67", "jarvis-x-hq-shell-v68", "jarvis-x-hq-shell-v69", "jarvis-x-hq-shell-v70", "jarvis-x-hq-shell-v71", "unrelated-cache"],
     delete: async (key) => { cacheCalls.push(["delete", key]); return true; },
     match: cacheMatchImpl ? cacheMatchImpl : async function (key) { return key === "./index.html" ? new Response("cached shell", { status: 200 }) : undefined; },
   };
@@ -131,7 +131,8 @@ test("service worker precaches the app shell and activates without deleting unre
   assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v67"), "previous v67 cache must be retired after v69 activates");
   assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v68"), "previous v68 cache must be retired after v69 activates");
   assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v69"), "previous v69 cache must remain retired after v71 activates");
-  assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v70"), "previous v70 cache must be retired after v71 activates");
+  assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v70"), "previous v70 cache must be retired");
+  assert.ok(cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v71"), "previous v71 cache must be retired after v72 activates");
   assert.ok(!cacheCalls.some((call) => call[0] === "delete" && call[1] === "jarvis-x-hq-shell-v25"), "explicitly retained v25 cache must remain available during migration");
   assert.ok(!cacheCalls.some((call) => call[0] === "delete" && call[1] === "unrelated-cache"));
   assert.ok(lifecycleCalls.some((call) => call[0] === "claim"));

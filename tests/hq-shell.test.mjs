@@ -604,8 +604,8 @@ test("Local WebLLM inference is independent of cloud gateway and operator billin
 test("v72 quick actions and disposed WebGPU recovery stay local-only",async()=>{
  const shell=await read("hq/local-chat-v42.js"),engine=await read("hq/local-chat-engine.js");
  for(const label of ["/RÉSUMER","/PLAN-FOOT","/QUIZ-COURS","+ Créer Agent"])assert.ok(shell.includes(label));
- assert.ok(engine.includes("isDisposedEngineError")&&engine.includes("recoverDisposedLocalEngine")&&engine.includes("createLocalStreamWithRecovery"));
- assert.doesNotMatch(engine,/adult_operator_billing_attestation_required|GATEWAY|fetch\\s*\\(/);
+ assert.ok(engine.includes("isDisposedEngineError")&&engine.includes("recoverDisposedLocalEngine")&&engine.includes("streamWithRecovery"));
+ assert.doesNotMatch(engine,/adult_operator_billing_attestation_required|GATEWAY|fetch\s*\(/);
 });
 test("v72 restores only v30 canvas and bounds the L3 approval dialog",async()=>{
  const css=await read("hq/observatory.css"),approval=await read("hq/artifact-save-controller.mjs");
