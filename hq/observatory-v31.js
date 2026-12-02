@@ -108,6 +108,8 @@ const end=()=>{
  if(!gesture)return;
  const p=gesture.panel,type=p.dataset.type||p.dataset.panelId||'panel';
  const rect=p.getBoundingClientRect();
+ // Persist the rendered geometry at release, after the final pointerup position
+ // has been applied. Never save an intended width that CSS did not render.
  const state=read();
  state[type]={left:Math.round(rect.left),top:Math.round(rect.top),width:Math.round(rect.width),height:Math.round(rect.height)};
  write(state);p.classList.remove('jx-v31-dragging');
@@ -125,8 +127,11 @@ document.addEventListener('pointerup',onPointerEnd,true);
 document.addEventListener('pointercancel',onPointerEnd,true);
 document.addEventListener('pointerdown',e=>begin('pointer',e),true);
 // Mouse fallback is used only where Pointer Events are unavailable.
-document.addEventListener('mousedown',e=>{if(!('PointerEvent' in window))begin('mouse',e)},true);
-document.addEventListener('mousemove',e=>{if(gesture?.source==='mouse')move('mouse',e)},true);
-document.addEventListener('mouseup',()=>{if(gesture?.source==='mouse')end()},true);
+// Mouse events are a fallback when Pointer Events are absent. In browsers that
+// emit both streams, begin() ignores this compatibility event while a pointer
+// gesture is already active, so the two paths cannot create duplicate drags.
+document.addEventListener('mousedown',e=>begin('mouse',e),true);
+window.addEventListener('mousemove',e=>{if(gesture?.source==='mouse')move('mouse',e)},true);
+window.addEventListener('mouseup',()=>{if(gesture?.source==='mouse')end()},true);
 window.JXObservatoryV31={version:31,active:true,storageKey:KEY};
 })();
