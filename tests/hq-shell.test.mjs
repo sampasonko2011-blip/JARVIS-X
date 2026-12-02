@@ -612,3 +612,10 @@ test("v72 restores only v30 canvas and bounds the L3 approval dialog",async()=>{
  assert.ok(css.includes("#jx-interstellar-v30{")&&css.includes("visibility:visible!important")&&css.includes("#view-p5"));
  assert.ok(approval.includes('maxHeight:"min(82dvh, 760px)"')&&approval.includes('flexWrap:"wrap"'));
 });
+
+test("v72 ENGINE & MODEL explains both server-side zero-cost confirmations without reading secrets",async()=>{
+ const apex=await read("hq/v46-apex.js");
+ assert.ok(apex.includes("JX_FREE_TIER_BILLING_DISABLED_CONFIRMED"));
+ assert.ok(apex.includes("JX_FREE_TIER_ADULT_OPERATOR_CONFIRMED"));
+ assert.ok(apex.includes("Le navigateur ne peut pas lire leurs valeurs"));
+});

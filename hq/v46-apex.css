@@ -56,3 +56,6 @@
 .jx42-memory-consent>input{grid-column:1!important;grid-row:1!important;display:block!important;flex:none!important;width:18px!important;min-width:18px!important;height:18px!important;margin:3px 0 0!important;}
 .jx42-memory-consent>span{grid-column:2!important;grid-row:1!important;display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;}
 .jx42-memory-consent>span strong,.jx42-memory-consent>span small{display:block!important;width:100%!important;max-width:100%!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;}
+
+/* v72: transparent server-side zero-cost gate explanation in Engine & Model. */
+.jx46-server-policy-note{display:block;margin:10px 0 0;padding:11px 12px;border:1px solid rgba(231,182,94,.38);border-radius:10px;background:rgba(70,48,15,.22);color:#f2d9a6;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
