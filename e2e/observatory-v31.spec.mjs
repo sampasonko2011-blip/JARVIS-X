@@ -28,12 +28,12 @@ test("v31 moves, resizes and persists the unified panel while preserving LOCK IN
  if(!sizeBefore||!rb) throw new Error("v31 resize handle or panel has no layout box");
  await page.mouse.move(rb.x+rb.width/2,rb.y+rb.height/2);
  await page.mouse.down();
- await page.mouse.move(rb.x+rb.width/2+55,rb.y+rb.height/2+40);
+ await page.mouse.move(rb.x+rb.width/2-55,rb.y+rb.height/2+40);
  await page.mouse.up();
- await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat?.width)).toBeGreaterThan(Math.round(sizeBefore.width));
+ await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat?.width)).toBeLessThan(Math.round(sizeBefore.width));
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat);
  expect(saved.left).toBeGreaterThan(Math.round(before.x));
- expect(saved.width).toBeGreaterThan(Math.round(sizeBefore.width));
+ expect(saved.width).toBeLessThan(Math.round(sizeBefore.width));
  await page.reload();
  const skipBootAgain=page.locator("#skip-boot");if(await skipBootAgain.isVisible().catch(()=>false))await skipBootAgain.click({timeout:1500});
  await expect(panel).toBeVisible();
