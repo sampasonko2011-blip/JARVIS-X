@@ -24,10 +24,20 @@ window.jxAbortAll = reason => {
   controllers.clear();
 };
 
+function focusedObservatoryPanel() {
+  const marked = document.querySelector("#v29-panels .v29-panel[data-jx-focused='true']");
+  if (marked) return marked;
+  // The parent document's activeElement is the iframe when focus is inside
+  // a same-origin embedded workspace. Resolve that iframe back to its panel.
+  const activeElement = document.activeElement;
+  const activePanel = activeElement?.closest?.("#v29-panels .v29-panel");
+  if (activePanel) return activePanel;
+  return null;
+}
 function visibleView() {
   const legacy = document.querySelector(".main > .view:not(.hide)");
   if (legacy) return legacy.id || "VIEW_UNKNOWN";
-  const focused = document.querySelector("#v29-panels .v29-panel[data-jx-focused='true']");
+  const focused = focusedObservatoryPanel();
   const lastPanel = document.querySelector("#v29-panels .v29-panel:last-child");
   return focused?.dataset.type || lastPanel?.dataset.type || "OBSERVATORY_CORE";
 }
@@ -37,9 +47,18 @@ function setMode(next) {
   shell?.classList.toggle("jx-lock-in", active);
   if (observatory) {
     const panels = [...document.querySelectorAll("#v29-panels .v29-panel")];
-    if (active && panels.length && !panels.some(panel => panel.dataset.jxFocused === "true")) {
-      panels[panels.length - 1].dataset.jxFocused = "true";
-      activeView = panels[panels.length - 1].dataset.type || activeView;
+    if (active && panels.length) {
+      const focusedPanel = focusedObservatoryPanel();
+      if (focusedPanel) {
+        panels.forEach(panel => {
+          if (panel === focusedPanel) panel.dataset.jxFocused = "true";
+          else delete panel.dataset.jxFocused;
+        });
+      } else if (!panels.some(panel => panel.dataset.jxFocused === "true")) {
+        panels[panels.length - 1].dataset.jxFocused = "true";
+      }
+      const selected = panels.find(panel => panel.dataset.jxFocused === "true");
+      activeView = selected?.dataset.type || activeView;
     }
     panels.forEach(panel => {
       if (active && panel.dataset.jxFocused !== "true") panel.dataset.jxFocusHidden = "true";
