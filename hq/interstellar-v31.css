@@ -142,3 +142,6 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
 /* Pin the v31 resize target to its direct panel containing block. */
 .jx-spatial-observatory .v29-panel.jx-v31-positioned > .jx-v31-resize{position:absolute!important;right:8px!important;bottom:8px!important;top:auto!important;left:auto!important;margin:0!important;transform:none!important;}
 .jx-spatial-observatory .v29-panel.jx-v31-positioned.jx-v31-manual-geometry{position:fixed!important;}
+
+/* LOCK IN isolates the selected workspace in the unified Observatory. */
+.jx-spatial-observatory .v29-panel[data-jx-focus-hidden="true"]{display:none!important;}
