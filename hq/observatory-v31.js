@@ -22,12 +22,18 @@ function attach(panel){
  const geometry={left,top,width,height};
  const apply=g=>{
   panel.style.setProperty('position','fixed','important');
-  panel.style.setProperty('left',g.left+'px','important');
-  panel.style.setProperty('top',g.top+'px','important');
+  panel.style.setProperty('transform','none','important');
+  // Fixed-position descendants can inherit a non-viewport containing block
+  // (for example, an ancestor with filter/transform). Measure its actual
+  // zero-origin before converting persisted viewport coordinates.
+  panel.style.setProperty('left','0px','important');
+  panel.style.setProperty('top','0px','important');
   panel.style.setProperty('width',g.width+'px','important');
   panel.style.setProperty('height',g.height+'px','important');
   panel.style.setProperty('max-height',Math.max(150,innerHeight-g.top-bottomInset())+'px','important');
-  panel.style.setProperty('transform','none','important');
+  const origin=panel.getBoundingClientRect();
+  panel.style.setProperty('left',(g.left-origin.left)+'px','important');
+  panel.style.setProperty('top',(g.top-origin.top)+'px','important');
  };
  const hasSavedGeometry=saved.left!==undefined||saved.top!==undefined||saved.width!==undefined||saved.height!==undefined;
  if(hasSavedGeometry){panel.classList.add('jx-v31-manual-geometry');apply(geometry);}
