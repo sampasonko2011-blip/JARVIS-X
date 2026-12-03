@@ -67,6 +67,8 @@ const begin=(source,e)=>{
  const width=clamp(rect.width,260,Math.max(260,innerWidth-16));
  gesture={...info,source,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
   initial:{left:clamp(rect.left,8,Math.max(8,innerWidth-width-8)),top,width,height}};
+ info.panel.dataset.jx31Debug='begin:'+JSON.stringify({source,kind:info.kind,x:e.clientX,y:e.clientY,width:rect.width,height:rect.height,left:rect.left});
+ console.info('[JX-v31-resize] begin',info.panel.dataset.jx31Debug);
  // Once a user resizes, detach this panel from the responsive grid track constraints.
  info.panel.classList.add('jx-v31-manual-geometry');
  info.panel.style.setProperty('position','fixed','important');
@@ -99,6 +101,7 @@ const move=(source,e)=>{
  p.style.setProperty('position','fixed','important');p.style.setProperty('left',next.left+'px','important');p.style.setProperty('top',next.top+'px','important');
  p.style.setProperty('width',next.width+'px','important');p.style.setProperty('min-width','0','important');p.style.setProperty('max-width','none','important');p.style.setProperty('height',next.height+'px','important');p.style.setProperty('max-height',Math.max(150,innerHeight-next.top-bottomInset())+'px','important');p.style.setProperty('transform','none','important');
  gesture.current=next;
+ p.dataset.jx31Debug='move:'+JSON.stringify({source,kind:gesture.kind,dx,dy,width:next.width,height:next.height,left:next.left,renderedWidth:p.getBoundingClientRect().width});
 };
 const onPointerMove=e=>{if(gesture?.source==='pointer'){e.preventDefault();move('pointer',e)}};
 const onPointerEnd=e=>{if(gesture?.source==='pointer'){if(e.type==='pointerup')move('pointer',e);end()}};
@@ -110,6 +113,8 @@ const end=()=>{
  // has been applied. Never save an intended width that CSS did not render.
  const state=read();
  state[type]={left:Math.round(rect.left),top:Math.round(rect.top),width:Math.round(rect.width),height:Math.round(rect.height)};
+ console.info('[JX-v31-resize] end',JSON.stringify({type,source:gesture.source,kind:gesture.kind,rendered:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},saved:state[type],last:p.dataset.jx31Debug||null}));
+ p.dataset.jx31Debug='end:'+JSON.stringify({rendered:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},saved:state[type]});
  write(state);p.classList.remove('jx-v31-dragging');
  document.documentElement.classList.remove('jx-v31-drag-active');
  gesture=null;
