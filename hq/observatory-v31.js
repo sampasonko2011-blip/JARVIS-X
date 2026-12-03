@@ -87,7 +87,7 @@ const move=(source,e)=>{
  const dx=e.clientX-gesture.startX,dy=e.clientY-gesture.startY,g=gesture.initial;
  const next={...g};
  if(gesture.kind==='move'){
-  next.left=clamp(g.left+dx,0,Math.max(0,innerWidth-g.width-8));
+  next.left=clamp(g.left+dx,0,Math.max(0,innerWidth-g.width-24));
   next.top=clamp(g.top+dy,topInset(),Math.max(topInset(),innerHeight-bottomInset()-g.height));
  }else{
   next.width=clamp(g.width+dx,240,Math.max(240,innerWidth-16));
