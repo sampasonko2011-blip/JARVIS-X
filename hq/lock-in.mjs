@@ -25,14 +25,14 @@ window.jxAbortAll = reason => {
 };
 
 function focusedObservatoryPanel() {
-  const marked = document.querySelector("#v29-panels .v29-panel[data-jx-focused='true']");
-  if (marked) return marked;
   // The parent document's activeElement is the iframe when focus is inside
-  // a same-origin embedded workspace. Resolve that iframe back to its panel.
+  // an embedded workspace. Prefer this live browser signal over the marker,
+  // which can be stale after another iframe receives programmatic focus.
   const activeElement = document.activeElement;
   const activePanel = activeElement?.closest?.("#v29-panels .v29-panel");
   if (activePanel) return activePanel;
-  return null;
+  // The marker remains a fallback for panels focused through non-iframe UI.
+  return document.querySelector("#v29-panels .v29-panel[data-jx-focused='true']");
 }
 function visibleView() {
   const legacy = document.querySelector(".main > .view:not(.hide)");
