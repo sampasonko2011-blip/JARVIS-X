@@ -134,3 +134,7 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
 @media(max-width:900px){
   .jx-spatial-observatory .jx-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
 }
+
+/* Keep the v31 resize hit target inside the panel's border box on narrow viewports. */
+.jx-spatial-observatory .v29-panel{box-sizing:border-box!important}
+.jx-spatial-observatory .v29-panel .jx-v31-resize{box-sizing:border-box!important;right:6px!important;bottom:6px!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}
