@@ -22,15 +22,24 @@ function attach(panel){
  const geometry={left,top,width,height};
  const apply=g=>{
   panel.style.setProperty('position','fixed','important');
-  panel.style.setProperty('left',g.left+'px','important');
-  panel.style.setProperty('top',g.top+'px','important');
+  panel.style.setProperty('transform','none','important');
+  // Fixed-position descendants can inherit a non-viewport containing block
+  // (for example, an ancestor with filter/transform). Measure its actual
+  // zero-origin before converting persisted viewport coordinates.
+  panel.style.setProperty('left','0px','important');
+  panel.style.setProperty('top','0px','important');
   panel.style.setProperty('width',g.width+'px','important');
   panel.style.setProperty('height',g.height+'px','important');
   panel.style.setProperty('max-height',Math.max(150,innerHeight-g.top-bottomInset())+'px','important');
-  panel.style.setProperty('transform','none','important');
+  const origin=panel.getBoundingClientRect();
+  panel.style.setProperty('left',(g.left-origin.left)+'px','important');
+  panel.style.setProperty('top',(g.top-origin.top)+'px','important');
  };
  const hasSavedGeometry=saved.left!==undefined||saved.top!==undefined||saved.width!==undefined||saved.height!==undefined;
  if(hasSavedGeometry){panel.classList.add('jx-v31-manual-geometry');apply(geometry);}
+ // v30 and v31 used to append two resize buttons at the same corner. The older
+ // v30 handle intercepted pointer input intended for the persisted v31 geometry.
+ panel.querySelectorAll(':scope > .v30-resize').forEach(node=>node.remove());
  const handle=panel.querySelector('.v29-handle');
  if(handle){handle.textContent='✥ MOVE';handle.setAttribute('aria-label','Move '+type+' panel');}
  if(!panel.querySelector(':scope > .jx-v31-resize')){
@@ -76,7 +85,7 @@ const begin=(source,e)=>{
  // Disable hit-testing on every iframe while dragging, including nested chat frames.
  document.documentElement.classList.add('jx-v31-drag-active');
  e.preventDefault();
- if(source==='pointer'&&Number.isInteger(e.pointerId)){try{document.documentElement.setPointerCapture(e.pointerId)}catch{}}
+ // Deliberately avoid pointer capture: keep drag events on the normal document stream.
  info.panel.classList.add('jx-v31-dragging');
 };
 const move=(source,e)=>{
@@ -84,7 +93,7 @@ const move=(source,e)=>{
  const dx=e.clientX-gesture.startX,dy=e.clientY-gesture.startY,g=gesture.initial;
  const next={...g};
  if(gesture.kind==='move'){
-  next.left=clamp(g.left+dx,0,innerWidth-90);
+  next.left=clamp(g.left+dx,0,Math.max(0,innerWidth-g.width-24));
   next.top=clamp(g.top+dy,topInset(),Math.max(topInset(),innerHeight-bottomInset()-g.height));
  }else{
   next.width=clamp(g.width+dx,240,Math.max(240,innerWidth-16));
@@ -94,29 +103,35 @@ const move=(source,e)=>{
  }
  const p=gesture.panel;
  p.style.setProperty('position','fixed','important');p.style.setProperty('left',next.left+'px','important');p.style.setProperty('top',next.top+'px','important');
- p.style.setProperty('width',next.width+'px','important');p.style.setProperty('max-width','none','important');p.style.setProperty('height',next.height+'px','important');p.style.setProperty('max-height',Math.max(150,innerHeight-next.top-bottomInset())+'px','important');p.style.setProperty('transform','none','important');
+ p.style.setProperty('width',next.width+'px','important');p.style.setProperty('min-width','0','important');p.style.setProperty('max-width','none','important');p.style.setProperty('height',next.height+'px','important');p.style.setProperty('max-height',Math.max(150,innerHeight-next.top-bottomInset())+'px','important');p.style.setProperty('transform','none','important');
  gesture.current=next;
 };
+const onPointerMove=e=>{if(gesture?.source==='pointer'){e.preventDefault();move('pointer',e)}};
+const onPointerEnd=e=>{if(gesture?.source==='pointer'){if(e.type==='pointerup')move('pointer',e);end()}};
 const end=()=>{
  if(!gesture)return;
  const p=gesture.panel,type=p.dataset.type||p.dataset.panelId||'panel';
  const rect=p.getBoundingClientRect();
+ // Persist the rendered geometry at release, after the final pointerup position
+ // has been applied. Never save an intended width that CSS did not render.
  const state=read();
  state[type]={left:Math.round(rect.left),top:Math.round(rect.top),width:Math.round(rect.width),height:Math.round(rect.height)};
  write(state);p.classList.remove('jx-v31-dragging');
  document.documentElement.classList.remove('jx-v31-drag-active');
- if(gesture.source==='pointer'){try{document.documentElement.releasePointerCapture?.(gesture.pointerId)}catch{}}
  gesture=null;
 };
+// Keep Pointer Event tracking registered for the full document lifetime.
+// This avoids losing the resize stream when pointer capture retargets events.
+document.addEventListener('pointermove',onPointerMove,{capture:true,passive:false});
+document.addEventListener('pointerup',onPointerEnd,true);
+document.addEventListener('pointercancel',onPointerEnd,true);
 document.addEventListener('pointerdown',e=>begin('pointer',e),true);
-// Observe completion at Window capture so pointer capture and compatibility
-// mouse events cannot strand an active gesture.
-window.addEventListener('pointermove',e=>move('pointer',e),true);
-window.addEventListener('pointerup',end,true);
-window.addEventListener('pointercancel',end,true);
-// Chromium may emit compatibility mouse events as well as pointer events.
+// Mouse fallback is used only where Pointer Events are unavailable.
+// Mouse events are a fallback when Pointer Events are absent. In browsers that
+// emit both streams, begin() ignores this compatibility event while a pointer
+// gesture is already active, so the two paths cannot create duplicate drags.
 document.addEventListener('mousedown',e=>begin('mouse',e),true);
-window.addEventListener('mousemove',e=>{if(gesture)move(gesture.source,e)},true);
-window.addEventListener('mouseup',end,true);
+window.addEventListener('mousemove',e=>{if(gesture?.source==='mouse')move('mouse',e)},true);
+window.addEventListener('mouseup',()=>{if(gesture?.source==='mouse')end()},true);
 window.JXObservatoryV31={version:31,active:true,storageKey:KEY};
 })();

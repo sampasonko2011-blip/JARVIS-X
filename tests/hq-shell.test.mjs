@@ -113,7 +113,7 @@ test("HQ includes keyboard focus indicators and accessible live status", async (
 
 test("HQ service worker restricts caching and only replaces shell navigation offline", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v71'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v73'"));
   assert.ok(sw.includes("'./mission-control.js'"));
   assert.ok(sw.includes("'./p4-perception.bundle.mjs'"), "offline shell must cache the bundled PDF.js perception engine");
   assert.ok(sw.includes("'./pdf.worker.bundle.mjs'"), "offline shell must cache the local PDF.js worker");
@@ -415,7 +415,7 @@ test("Spatial Observatory v68 final stylesheet keeps v54 actions visible and ret
   assert.ok(css.includes(".jx-v32-side"));
   assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
   assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v71'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v73'"));
   assert.ok(css.includes("scroll-padding-top:calc(env(safe-area-inset-top,0px) + 18px)"));
 });
 
@@ -513,7 +513,7 @@ test("Observatory ambient rendering and iPadOS controls are structurally present
 
 test("Artifact Studio is required in the v69 offline shell", async () => {
   const sw = await read("hq/sw.js");
-  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v71'"));
+  assert.ok(sw.includes("const CACHE = 'jarvis-x-hq-shell-v73'"));
   for (const asset of ["./artifact-studio.html", "./artifact-studio.css", "./artifact-studio.mjs", "./artifact-library.mjs"]) {
     assert.ok(sw.includes(asset), "v69 shell must include " + asset);
   }
@@ -593,10 +593,26 @@ test("Observatory embedded HQ URL avoids the deployed root Observatory entrypoin
 
 test("Local WebLLM inference is independent of cloud gateway and operator billing attestation", async () => {
   const source = await read("hq/local-chat-engine.js");
-  const start = source.indexOf('sendButton.addEventListener("click"');
-  const end = source.indexOf('input.addEventListener("keydown"', start);
-  assert.ok(start >= 0 && end > start, "Local WebLLM send handler should exist");
-  const handler = source.slice(start, end);
-  assert.match(handler, /engine\.chat\.completions\.create/);
-  assert.doesNotMatch(handler, /adult_operator_billing_attestation_required|GATEWAY|fetch\s*\(/);
+  assert.match(source, /async function\* streamWithRecovery/);
+  assert.match(source, /engine\.chat\.completions\.create\(request\)/);
+  assert.doesNotMatch(source, /adult_operator_billing_attestation_required|GATEWAY|fetch\s*\(/);
+});
+
+test("v72 quick actions and disposed WebGPU recovery stay local-only",async()=>{
+ const shell=await read("hq/local-chat-v42.js"),engine=await read("hq/local-chat-engine.js");
+ for(const label of ["/RÉSUMER","/PLAN-FOOT","/QUIZ-COURS","+ Créer Agent"])assert.ok(shell.includes(label));
+ assert.ok(engine.includes("isDisposedEngineError")&&engine.includes("recoverDisposedLocalEngine")&&engine.includes("streamWithRecovery"));
+ assert.doesNotMatch(engine,/adult_operator_billing_attestation_required|GATEWAY|fetch\s*\(/);
+});
+test("v72 restores only v30 canvas and bounds the L3 approval dialog",async()=>{
+ const css=await read("hq/observatory.css"),approval=await read("hq/artifact-save-controller.mjs");
+ assert.ok(css.includes("#jx-interstellar-v30{")&&css.includes("visibility:visible!important")&&css.includes("#view-p5"));
+ assert.ok(approval.includes('maxHeight:"min(82dvh, 760px)"')&&approval.includes('flexWrap:"wrap"'));
+});
+
+test("v72 ENGINE & MODEL explains both server-side zero-cost confirmations without reading secrets",async()=>{
+ const apex=await read("hq/v46-apex.js");
+ assert.ok(apex.includes("JX_FREE_TIER_BILLING_DISABLED_CONFIRMED"));
+ assert.ok(apex.includes("JX_FREE_TIER_ADULT_OPERATOR_CONFIRMED"));
+ assert.ok(apex.includes("Le navigateur ne peut pas lire leurs valeurs"));
 });

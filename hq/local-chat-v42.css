@@ -163,3 +163,10 @@ html body main.shell.local-chat-shell .jx42-composer #clear-chat {
 .jx-msg-actions button{min-height:30px;padding:5px 10px;border:1px solid rgba(120,170,220,.28);border-radius:8px;background:rgba(24,42,68,.72);color:inherit;font:inherit;font-size:11px;font-weight:700;letter-spacing:.04em;cursor:pointer}
 .jx-msg-actions button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .jx-msg-actions button:disabled{opacity:.65;cursor:default}
+
+/* v72 horizontal quick actions stay above the composer on compact iPad widths. */
+.jx42-quickbar{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 1px 7px;scrollbar-width:thin}
+.jx42-quick-action{flex:0 0 auto;min-height:36px;padding:8px 11px;border:1px solid rgba(108,218,240,.34);border-radius:10px;background:rgba(9,27,43,.9);color:var(--jx42-text);font:650 9px ui-monospace,monospace;letter-spacing:.04em;white-space:nowrap;touch-action:manipulation}
+.jx42-quick-action.create{border-color:rgba(255,199,106,.55);color:var(--jx42-gold)}
+.jx42-quick-action:focus-visible{outline:2px solid var(--jx42-gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.jx42-quickbar{scroll-behavior:auto}}

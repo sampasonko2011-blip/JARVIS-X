@@ -50,8 +50,11 @@
 .jx-boot-finished .astrolabe{pointer-events:auto}
 #skip-boot{pointer-events:auto;z-index:2147483647}
 
-/* Preserve the v30 runtime and HUD controllers while suppressing its decorative central canvas. */
-#jx-interstellar-v30{visibility:hidden!important;opacity:0!important;}
+/* v72: restore the dedicated v30 canvas without reviving legacy v54 panels. */
+#jx-interstellar-v30{display:block!important;visibility:visible!important;opacity:.66!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:0!important;pointer-events:none!important}
+.jx-spatial-observatory>.topline,.jx-spatial-observatory>.jx-command-bar,.jx-spatial-observatory>.sanctuary,.jx-spatial-observatory>.dock,.jx-spatial-observatory>.drawer,.jx-spatial-observatory>.ignition{position:relative;z-index:1}
+.jx-spatial-observatory .sanctuary{background:rgba(7,13,24,.66)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.jx-spatial-observatory #view-p5,.jx-spatial-observatory .v29-panel[data-type="memory"]{background:#070d18!important}
 /* The central work surface replaces the old crystal/astrolabe visual. */
 .jx-spatial-observatory .astrolabe,.jx-spatial-observatory .jx-v54-orb{display:none!important;}
 
@@ -66,5 +69,11 @@
 .jx-sunset-recovery #breath-cue{color:#ffcfaa}
 .jx-sunset-recovery input{width:92px;padding:7px;background:#120d12;border:1px solid #ffcf7077;color:white}
 
-/* Resize remains available in the unified workspace; panels stay below the fixed dock. */
-.jx-spatial-observatory .v29-panel .jx-v31-resize,.jx-spatial-observatory .v29-panel .v30-resize{display:block!important;pointer-events:auto!important}.v29-panels{isolation:isolate}.v29-panel{position:relative;z-index:9}.dock{z-index:2147483000!important}.dock button{pointer-events:auto!important}
+/* Floating panels must escape the cockpit stacking level while the dock stays highest. */
+.jx-spatial-observatory .cockpit{position:relative;z-index:4!important}
+.jx-spatial-observatory .v29-panels{position:relative;isolation:isolate;z-index:141!important}
+.jx-spatial-observatory .v29-panel{position:relative;z-index:142!important}
+.jx-spatial-observatory .v29-panel.jx-v31-manual-geometry{max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+.jx-spatial-observatory .v29-panel .jx-v31-resize{position:absolute!important;right:8px!important;bottom:8px!important;z-index:2147483001!important;display:grid!important;place-items:center!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;cursor:nwse-resize!important;touch-action:none!important;pointer-events:auto!important}
+.jx-spatial-observatory .dock{z-index:2147483002!important;pointer-events:auto!important}
+.jx-spatial-observatory .dock button{pointer-events:auto!important}

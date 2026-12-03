@@ -31,6 +31,7 @@ function showApproval(proposal, artifact, sha256, cases) {
   closeDialog();
   document.querySelectorAll(".jx-artifact-approval").forEach(el => el.remove());
   const dialog = makeElement("section", "jx-artifact-approval");
+  Object.assign(dialog.style,{position:"fixed",inset:"max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom))",margin:"auto",width:"min(560px, calc(100vw - 32px))",maxHeight:"min(82dvh, 760px)",overflow:"auto",display:"flex",flexDirection:"column",gap:"12px",boxSizing:"border-box",zIndex:"2147483000",transform:"none",padding:"20px",borderRadius:"18px",background:"#070d18",border:"1px solid rgba(85,223,240,.45)",boxShadow:"0 24px 80px rgba(0,0,0,.72)"});
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
   dialog.setAttribute("aria-labelledby", "jx-artifact-approval-title");
@@ -45,6 +46,7 @@ function showApproval(proposal, artifact, sha256, cases) {
   checkbox.id = "jx-artifact-approve";
   checkboxLabel.append(checkbox, makeElement("span", "", "J’ai examiné cet artefact et j’autorise sa sauvegarde locale."));
   const actions = makeElement("div", "jx-artifact-actions");
+  Object.assign(actions.style,{display:"flex",flexWrap:"wrap",gap:"10px",justifyContent:"flex-end",width:"100%",boxSizing:"border-box"});
   const approve = makeElement("button", "btn primary", "Approuver et enregistrer");
   approve.type = "button";
   approve.disabled = true;
@@ -103,9 +105,10 @@ function showApproval(proposal, artifact, sha256, cases) {
   dialog.append(title, intro, list, checkboxLabel, actions);
   document.body.append(dialog);
   approvalDialog = dialog;
-  window.frameElement?.scrollIntoView?.({ block: "start", inline: "nearest" });
-  approvalDialog.scrollIntoView?.({ block: "center", inline: "nearest" });
-  checkbox.focus();
+  // Keep the approval dialog inside the embedded studio viewport. Scrolling
+  // the parent iframe can place it beneath the host shell header and block taps.
+  // The fixed inset already centers the dialog; avoid scrolling the embedded document.
+  checkbox.focus({ preventScroll: true });
 }
 
 window.addEventListener("jx:artifact-save-request", async event => {
