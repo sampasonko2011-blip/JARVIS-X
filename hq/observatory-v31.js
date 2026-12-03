@@ -109,16 +109,17 @@ const move=(source,e)=>{
  const next={...g};
  if(gesture.kind==='move'){
   next.left=clamp(g.left+dx,0,Math.max(0,innerWidth-g.width-24));
-  next.top=clamp(g.top+dy,topInset(),Math.max(topInset(),innerHeight-bottomInset()-g.height));
+  next.top=clamp(g.top+dy,topInset(),Math.max(topInset(),innerHeight-bottomInset()-150));
+  // Recompute available height after moving so the resize target cannot slide under the dock.
+  next.height=Math.min(g.height,Math.max(150,innerHeight-next.top-bottomInset()));
  }else{
   next.width=clamp(g.width+dx,240,Math.max(240,innerWidth-16));
-  // Keep the expanded panel fully inside the viewport; shift left only when needed.
   next.left=clamp(g.left,8,Math.max(8,innerWidth-next.width-8));
   next.height=clamp(g.height+dy,150,Math.max(150,innerHeight-g.top-bottomInset()));
  }
  const p=gesture.panel;
  p.style.setProperty('position','fixed','important');p.style.setProperty('left',next.left+'px','important');p.style.setProperty('top',next.top+'px','important');
- p.style.setProperty('width',next.width+'px','important');p.style.setProperty('min-width','0','important');p.style.setProperty('max-width','none','important');p.style.setProperty('height',next.height+'px','important');p.style.setProperty('max-height',Math.max(150,innerHeight-next.top-bottomInset())+'px','important');p.style.setProperty('transform','none','important');
+ p.style.setProperty('width',next.width+'px','important');p.style.setProperty('min-width','0','important');p.style.setProperty('max-width','none','important');p.style.setProperty('height',next.height+'px','important');p.style.setProperty('overflow','hidden','important');p.style.setProperty('max-height',Math.max(150,innerHeight-next.top-bottomInset())+'px','important');p.style.setProperty('transform','none','important');
  gesture.current=next;
 };
 const onPointerMove=e=>{if(gesture?.source==='pointer'){e.preventDefault();move('pointer',e)}};
