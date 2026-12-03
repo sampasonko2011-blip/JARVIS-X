@@ -37,6 +37,21 @@ function attach(panel){
  };
  const hasSavedGeometry=saved.left!==undefined||saved.top!==undefined||saved.width!==undefined||saved.height!==undefined;
  if(hasSavedGeometry){panel.classList.add('jx-v31-manual-geometry');apply(geometry);}
+ // Keep the initial (responsive-grid) panel inside the space above the fixed dock.
+ // Without this bound, tall embedded frames can push the resize target underneath
+ // the dock's higher stacking context, so taps land on dock buttons instead.
+ panel.style.setProperty('display','flex','important');
+ panel.style.setProperty('flex-direction','column','important');
+ panel.style.setProperty('overflow','hidden','important');
+ if(!hasSavedGeometry){
+  panel.style.setProperty('max-height',Math.max(150,innerHeight-rect.top-minBottom)+'px','important');
+ }
+ const panelBody=panel.querySelector(':scope > .v29-panel-body');
+ if(panelBody){
+  panelBody.style.setProperty('flex','1 1 auto','important');
+  panelBody.style.setProperty('min-height','0','important');
+  panelBody.style.setProperty('overflow','auto','important');
+ }
  // v30 and v31 used to append two resize buttons at the same corner. The older
  // v30 handle intercepted pointer input intended for the persisted v31 geometry.
  panel.querySelectorAll(':scope > .v30-resize').forEach(node=>node.remove());
