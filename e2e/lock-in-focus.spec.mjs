@@ -143,7 +143,7 @@ test("a persisted portrait panel remains above the dock after rotating to landsc
 
 
 
-test("@probe: landscape panel flow, iframe identity and dock stability", async ({ page }) => {
+test("@probe: landscape panel flow, iframe identity and dock stability", async ({ page, browserName }) => {
   const report = { actions: [], phases: [], iframeLoads: [], errors: [] };
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.evaluate(() => {
@@ -267,6 +267,23 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
     await frame.evaluate(el => {
       if (el.contentDocument?.URL?.includes("local-chat.html")) el.contentWindow.__jxProbeMarker = "loaded-window";
     });
+
+    // Keep a separate trusted Playwright click probe; synthetic dispatch above
+    // only measures deterministic panel flow and is not evidence of user input.
+    if (browserName === "webkit") {
+      try {
+        const target = page.frameLocator("iframe.v29-chat-frame")
+          .getByRole("button", { name: /AXION M1 \/ CLOUD/ });
+        await target.click({ timeout: 5000 });
+        report.actions.push({ name: "webkit-real-iframe-click", result: "success" });
+      } catch (error) {
+        report.actions.push({
+          name: "webkit-real-iframe-click",
+          result: "failure",
+          error: error?.message ?? String(error)
+        });
+      }
+    }
 
     await sample("after-chat-pronote-chat");
     await recordAction("lock-in", () => browserName === "webkit" ? lock(page).dispatchEvent("click") : lock(page).click());
