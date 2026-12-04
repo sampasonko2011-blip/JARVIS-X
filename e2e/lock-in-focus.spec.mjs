@@ -141,3 +141,95 @@ test("a persisted portrait panel remains above the dock after rotating to landsc
   }, { timeout: 3000 }).toBe(true);
 });
 
+
+
+test("@probe: panel flow, dock stability and Chat iframe identity", async ({ page }) => {
+  const probe = await page.evaluate(() => {
+    window.__jxProbe = { iframeLoads: [], dockSamples: [] };
+    document.addEventListener("load", event => {
+      if (event.target instanceof HTMLIFrameElement) {
+        window.__jxProbe.iframeLoads.push({
+          src: event.target.getAttribute("src"),
+          className: event.target.className,
+          at: Math.round(performance.now())
+        });
+      }
+    }, true);
+    return true;
+  });
+  expect(probe).toBe(true);
+
+  const sample = async label => page.evaluate(async label => {
+    const panel = document.querySelector("#v29-panels .v29-chat-workspace");
+    const handle = panel?.querySelector(".jx-v31-resize");
+    const dock = document.querySelector(".dock");
+    const p = panel?.getBoundingClientRect();
+    const h = handle?.getBoundingClientRect();
+    const d = dock?.getBoundingClientRect();
+    const result = {
+      label,
+      scrollY,
+      position: panel ? getComputedStyle(panel).position : null,
+      inlineStyle: panel?.getAttribute("style") || null,
+      panel: p?.toJSON() || null,
+      handle: h?.toJSON() || null,
+      dockTop: d?.top ?? null,
+      dockRect: d?.toJSON() || null,
+      iframeConnected: Boolean(panel?.querySelector("iframe.v29-chat-frame")?.isConnected),
+      iframeMarker: panel?.querySelector("iframe.v29-chat-frame")?.contentWindow?.__jxProbeMarker ?? null
+    };
+    await new Promise(resolve => {
+      const start = performance.now();
+      const tick = now => {
+        const r = document.querySelector(".dock")?.getBoundingClientRect();
+        if (r) window.__jxProbe.dockSamples.push({
+          label, at: Math.round(now - start),
+          x: r.x, y: r.y, width: r.width, height: r.height
+        });
+        if (now - start < 1200) requestAnimationFrame(tick);
+        else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    return result;
+  }, label);
+
+  await add(page, "chat").click();
+  const frame = page.locator("#v29-panels iframe.v29-chat-frame");
+  await expect(frame).toBeAttached();
+  await page.waitForFunction(() => {
+    const f = document.querySelector("#v29-panels iframe.v29-chat-frame");
+    return Boolean(f?.contentDocument && f.contentDocument.readyState === "complete");
+  }, null, { timeout: 5000 });
+
+  await frame.evaluate(el => { el.contentWindow.__jxProbeMarker = 1; });
+  const firstIdentity = await frame.evaluate(el => ({ connected: el.isConnected, src: el.getAttribute("src") }));
+  await add(page, "chat").click();
+  const afterRepeat = await frame.evaluate(el => ({
+    connected: el.isConnected,
+    src: el.getAttribute("src"),
+    marker: el.contentWindow.__jxProbeMarker ?? null
+  }));
+  const afterAdd = await sample("after-add-and-repeat");
+
+  await lock(page).click();
+  const afterLock = await sample("after-lock-in");
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const afterScroll = await sample("after-scroll");
+
+  const summary = await page.evaluate(() => {
+    const samples = window.__jxProbe.dockSamples;
+    const axes = ["x", "y", "width", "height"];
+    const ranges = Object.fromEntries(axes.map(axis => {
+      const values = samples.map(item => item[axis]);
+      return [axis, values.length ? Math.max(...values) - Math.min(...values) : null];
+    }));
+    return { iframeLoads: window.__jxProbe.iframeLoads, dockSampleCount: samples.length, dockRanges: ranges };
+  });
+
+  console.log("[AXION_STEP0_PROBE]", JSON.stringify({
+    firstIdentity, afterRepeat, afterAdd, afterLock, afterScroll, summary
+  }));
+});
