@@ -71,6 +71,14 @@ test("closing the remembered panel before LOCK IN leaves remaining panels visibl
 test("a stale historical marker alone never selects a panel", async ({ page }) => {
   await add(page, "chat").click();
   await add(page, "pronote").click();
+  // Reload the persisted panel set so the controller's private in-memory
+  // lastInteractedPanel is genuinely empty before injecting historical DOM markers.
+  await page.reload();
+  await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 10000 });
+  await page.evaluate(() => document.querySelector("#skip-boot")?.click());
+  await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 5000 });
+  await expect(panel(page, "chat")).toBeVisible();
+  await expect(panel(page, "pronote")).toBeVisible();
   await page.evaluate(() => {
     document.querySelectorAll("#v29-panels .v29-panel").forEach(el => {
       delete el.dataset.jxActive;
@@ -112,3 +120,24 @@ for (const viewport of [{ width: 820, height: 1180 }, { width: 1180, height: 820
     await expect(panel(page, "pronote")).toHaveCSS("display", "none");
   });
 }
+
+test("a persisted portrait panel remains above the dock after rotating to landscape", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await add(page, "chat").click();
+  await page.evaluate(() => localStorage.setItem("jarvis_x_v31_panel_geometry", JSON.stringify({
+    chat: { left: 24, top: 950, width: 360, height: 200 }
+  })));
+  await page.reload();
+  await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 10000 });
+  await page.evaluate(() => document.querySelector("#skip-boot")?.click());
+  await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 5000 });
+  await expect(panel(page, "chat")).toBeVisible();
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const handle = panel(page, "chat").locator(".jx-v31-resize");
+  await expect.poll(async () => {
+    const h = await handle.boundingBox();
+    const d = await page.locator(".dock").boundingBox();
+    return h && d ? h.y + h.height <= d.y - 8 : false;
+  }, { timeout: 3000 }).toBe(true);
+});
+
