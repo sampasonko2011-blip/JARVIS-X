@@ -13,7 +13,7 @@ export default defineConfig({
     },
     {
       name: "webkit-lock-in",
-      testMatch: /lock-in-focus\\.spec\\.mjs$/,
+      testMatch: /lock-in-focus\.spec\.mjs$/,
       use: { ...devices["Desktop Safari"] },
     },
   ],
