@@ -43,14 +43,14 @@ function focusedObservatoryPanel() {
   const activeElement = document.activeElement;
   const activePanel = activeElement?.closest?.("#v29-panels .v29-panel");
   if (activePanel && host?.contains(activePanel)) return rememberObservatoryPanel(activePanel);
-  if (lastInteractedPanel?.isConnected && host?.contains(lastInteractedPanel)) return lastInteractedPanel;
-  // observatory-v29.js marks the last explicitly opened/selected panel.
-  // Use it only when there is exactly one current marker.
+  // A fresh dock selection supersedes an older remembered iframe interaction.
+  // observatory-v29.js maintains exactly one marker for the currently selected panel.
   const selected = host ? [...host.querySelectorAll(".v29-panel[data-jx-active='true']")] : [];
   if (selected.length === 1) {
     lastInteractedPanel = selected[0];
     return selected[0];
   }
+  if (lastInteractedPanel?.isConnected && host?.contains(lastInteractedPanel)) return lastInteractedPanel;
   return null;
 }
 function visibleView() {

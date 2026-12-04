@@ -144,6 +144,9 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
 /* Every panel resets the custom property locally so nested panels do not
    inherit a hidden state from an ancestor panel. */
 .v29-panel{--v31-display:flex;}
+/* Apply the visibility variable even before v31 attaches to a dynamically
+   inserted panel; attached panels consume the same variable inline. */
+.jx-spatial-observatory .v29-panel{display:var(--v31-display,flex)!important;}
 /* LOCK IN visibility is consumed by v31's inline display declaration. */
 .v29-panel[data-jx-focus-hidden="true"]{--v31-display:none;}
 .jx-spatial-observatory.jx-lock-in:not(.jx-lock-no-focus) #v29-panels .v29-panel:not([data-jx-focused="true"]){--v31-display:none;}

@@ -38,6 +38,16 @@ test("the last explicitly selected dock panel is used when LOCK IN is clicked im
   await expect(panel(page, "pronote")).toHaveCSS("display", "none");
 });
 
+test("a new dock selection supersedes an older remembered iframe interaction", async ({ page }) => {
+  await add(page, "chat").click();
+  await add(page, "pronote").click();
+  await page.frameLocator("iframe.v29-chat-frame").locator("body").click({ position: { x: 24, y: 24 } });
+  await add(page, "pronote").click();
+  await lock(page).click();
+  await expect(panel(page, "pronote")).toHaveCSS("display", "flex");
+  await expect(panel(page, "chat")).toHaveCSS("display", "none");
+});
+
 test("closing the remembered panel before LOCK IN leaves remaining panels visible", async ({ page }) => {
   await add(page, "chat").click();
   await add(page, "pronote").click();
