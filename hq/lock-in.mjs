@@ -1,6 +1,8 @@
+import { selectPanel } from "./lock-in-select.mjs";
+
 /**
- * LOCK IN controller: view isolation + explicit global STOP.
- * STOP aborts registered requests and broadcasts to same-origin workspaces.
+ * LOCK IN controller: isolate the newest trustworthy panel intent and expose
+ * one global STOP. Selection state is ephemeral and is never persisted.
  */
 const shell = document.querySelector(".shell, .jx-spatial-observatory");
 const observatory = document.body.classList.contains("jx-spatial-observatory");
@@ -9,7 +11,9 @@ const stopButton = document.querySelector("#jx-stop");
 const status = document.querySelector("#jx-lock-status");
 let active = false;
 let activeView = null;
-let lastInteractedPanel = null;
+let seq = 0;
+let dockSelection = null;
+let userInteraction = null;
 
 const controllers = window.__jxAbortControllers instanceof Set ? window.__jxAbortControllers : new Set();
 window.__jxAbortControllers = controllers;
@@ -25,34 +29,37 @@ window.jxAbortAll = reason => {
   controllers.clear();
 };
 
-function rememberObservatoryPanel(panel) {
+function resetSelection() {
+  dockSelection = null;
+  userInteraction = null;
+}
+
+function recordUserInteraction(panel) {
   const host = document.querySelector("#v29-panels");
   if (!panel || !panel.isConnected || !host?.contains(panel)) return null;
-  lastInteractedPanel = panel;
+  const id = panel.dataset.type;
+  if (!id) return null;
+  userInteraction = { id, seq: ++seq };
   host.querySelectorAll(".v29-panel").forEach(item => {
     if (item === panel) item.dataset.jxActive = "true";
     else delete item.dataset.jxActive;
-    // Historical focus markers are deliberately not a source of truth.
-    delete item.dataset.jxFocused;
   });
+  if (active) setMode(true);
   return panel;
 }
 
 function focusedObservatoryPanel() {
   const host = document.querySelector("#v29-panels");
-  const activeElement = document.activeElement;
-  const activePanel = activeElement?.closest?.("#v29-panels .v29-panel");
-  if (activePanel && host?.contains(activePanel)) return rememberObservatoryPanel(activePanel);
-  // A fresh dock selection supersedes an older remembered iframe interaction.
-  // observatory-v29.js maintains exactly one marker for the currently selected panel.
-  const selected = host ? [...host.querySelectorAll(".v29-panel[data-jx-active='true']")] : [];
-  if (selected.length === 1) {
-    lastInteractedPanel = selected[0];
-    return selected[0];
-  }
-  if (lastInteractedPanel?.isConnected && host?.contains(lastInteractedPanel)) return lastInteractedPanel;
-  return null;
+  if (!host) return null;
+  const connectedIds = [...host.querySelectorAll(".v29-panel[data-type]")]
+    .filter(panel => panel.isConnected)
+    .map(panel => panel.dataset.type);
+  const selectedId = selectPanel({ dockSelection, userInteraction, connectedIds });
+  if (!selectedId) return null;
+  return [...host.querySelectorAll(".v29-panel[data-type]")]
+    .find(panel => panel.dataset.type === selectedId && panel.isConnected) || null;
 }
+
 function visibleView() {
   const legacy = document.querySelector(".main > .view:not(.hide)");
   if (legacy) return legacy.id || "VIEW_UNKNOWN";
@@ -60,8 +67,10 @@ function visibleView() {
   const lastPanel = document.querySelector("#v29-panels .v29-panel:last-child");
   return focused?.dataset.type || lastPanel?.dataset.type || "OBSERVATORY_CORE";
 }
+
 function setMode(next) {
   active = Boolean(next);
+  if (!active) resetSelection();
   const focusedPanel = active && observatory ? focusedObservatoryPanel() : null;
   activeView = active ? (observatory ? focusedPanel?.dataset.type || null : visibleView()) : null;
   shell?.classList.toggle("jx-lock-in", active);
@@ -70,12 +79,14 @@ function setMode(next) {
     const panels = [...document.querySelectorAll("#v29-panels .v29-panel")];
     if (focusedPanel) {
       panels.forEach(panel => {
+        // Required by interstellar-v31.css: this marker is an output consumed
+        // by CSS, never an input to selectPanel().
         if (panel === focusedPanel) panel.dataset.jxFocused = "true";
         else delete panel.dataset.jxFocused;
       });
       activeView = focusedPanel.dataset.type || null;
     } else if (active) {
-      // No trustworthy live/selected panel: fail open and leave all visible.
+      // No trustworthy live intent: fail open and leave every panel visible.
       panels.forEach(panel => delete panel.dataset.jxFocused);
     }
     panels.forEach(panel => {
@@ -86,7 +97,6 @@ function setMode(next) {
         delete panel.dataset.jxActive;
       }
     });
-    if (!active) lastInteractedPanel = null;
     const launcher = document.querySelector("#v29-launcher");
     launcher?.classList.remove("open");
     launcher?.setAttribute("aria-hidden", "true");
@@ -99,6 +109,7 @@ function setMode(next) {
       : "LOCKED · VIEW ISOLATION · " + (activeView || "VIEW_UNKNOWN"))
     : "NORMAL";
 }
+
 lockButton?.addEventListener("click", () => setMode(!active));
 stopButton?.addEventListener("click", () => {
   window.jxAbortAll("JX_STOP");
@@ -109,30 +120,77 @@ stopButton?.addEventListener("click", () => {
   window.dispatchEvent(new CustomEvent("jx:stop", { detail: { reason: "user_stop" } }));
   if (status) status.textContent = "NORMAL · STOP acknowledged; registered operations aborted and same-origin workspaces notified.";
 });
+
 if (observatory) {
   const panelsHost = document.querySelector("#v29-panels");
-  const focusPanel = panel => {
-    if (!rememberObservatoryPanel(panel)) return;
-    if (active) setMode(true);
+  const observedDocuments = new WeakSet();
+
+  const observeSameOriginFrame = frame => {
+    if (!frame || frame.tagName !== "IFRAME") return;
+    let frameDocument;
+    try {
+      frameDocument = frame.contentDocument;
+      if (!frameDocument?.documentElement) return;
+    } catch {
+      return;
+    }
+    if (observedDocuments.has(frameDocument)) return;
+    observedDocuments.add(frameDocument);
+    const onRealInput = event => {
+      if (!event.isTrusted) return;
+      recordUserInteraction(frame.closest("#v29-panels .v29-panel"));
+    };
+    frameDocument.addEventListener("pointerdown", onRealInput, true);
+    frameDocument.addEventListener("keydown", onRealInput, true);
   };
-  // Parent-document events cover regular panel content and iframe elements.
-  panelsHost?.addEventListener("pointerdown", event => focusPanel(event.target.closest(".v29-panel")), true);
-  panelsHost?.addEventListener("focusin", event => focusPanel(event.target.closest(".v29-panel")));
-  panelsHost?.addEventListener("click", event => focusPanel(event.target.closest(".v29-panel")));
-  // A click inside an iframe does not bubble into the parent document. When
-  // focus enters that browsing context, the parent window blurs; read its
-  // activeElement on the next task to capture the iframe's containing panel.
+
+  // Same-origin iframe documents provide definitive user-input signals.
+  // Capture load so newly inserted/reloaded panel frames are observed.
+  panelsHost?.addEventListener("load", event => {
+    observeSameOriginFrame(event.target);
+  }, true);
+  panelsHost?.querySelectorAll("iframe").forEach(observeSameOriginFrame);
+
+  // Parent-document input is also a direct, trusted interaction signal.
+  const onParentInput = event => {
+    if (!event.isTrusted) return;
+    recordUserInteraction(event.target?.closest?.(".v29-panel"));
+  };
+  panelsHost?.addEventListener("pointerdown", onParentInput, true);
+  panelsHost?.addEventListener("keydown", onParentInput, true);
+
+  // Cross-origin fallback only: same-origin frames are handled by their own
+  // trusted pointerdown/keydown listeners, never by an ambiguous blur.
   window.addEventListener("blur", () => {
+    const isUserDriven = Boolean(navigator.userActivation?.isActive);
+    if (!isUserDriven) return;
     setTimeout(() => {
-      const panel = document.activeElement?.closest?.("#v29-panels .v29-panel");
-      if (panel) focusPanel(panel);
+      const frame = document.activeElement;
+      if (frame?.tagName !== "IFRAME") return;
+      try {
+        if (frame.contentDocument?.documentElement) return;
+      } catch {
+        // Access denied: this is a cross-origin browsing context.
+      }
+      recordUserInteraction(frame.closest?.("#v29-panels .v29-panel"));
     }, 0);
   });
 }
+
+// Capture explicit dock intent before observatory-v29.js mutates the panel DOM.
+// If LOCK IN is active, STOP/reset first, then record this newer dock choice.
 document.addEventListener("click", event => {
-  const nav = event.target.closest("[data-view], [data-go], [data-v29-add]");
+  const addButton = event.target?.closest?.("[data-v29-add], [data-v29-launcher-add]");
+  if (addButton) {
+    if (active) setMode(false);
+    const id = addButton.dataset.v29Add || addButton.dataset.v29LauncherAdd;
+    if (id) dockSelection = { id, seq: ++seq };
+    return;
+  }
+  const nav = event.target?.closest?.("[data-view], [data-go]");
   if (active && nav) setMode(false);
 }, true);
+
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && active) setMode(false);
 });

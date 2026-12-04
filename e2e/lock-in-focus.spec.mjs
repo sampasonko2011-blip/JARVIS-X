@@ -57,14 +57,15 @@ test("a new dock selection supersedes an older remembered iframe interaction", a
   await expect(panel(page, "chat")).toHaveCSS("display", "none");
 });
 
-test("closing the remembered panel before LOCK IN leaves remaining panels visible", async ({ page }) => {
+test("closing the newest interacted panel falls back to the surviving connected dock selection", async ({ page }) => {
   await add(page, "chat").click();
   await add(page, "pronote").click();
   const chat = panel(page, "chat");
   await page.frameLocator("iframe.v29-chat-frame").locator("body").click({ position: { x: 24, y: 24 } });
   await chat.locator('header button[aria-label="Close NEURAL CHAT"]').click();
   await lock(page).click();
-  await expect(page.locator("#jx-lock-status")).toContainText("NO FOCUSED PANEL");
+  await expect(page.locator("#jx-lock-status")).toContainText("pronote");
+  await expect(chat).toHaveCount(0);
   await expect(panel(page, "pronote")).toHaveCSS("display", "flex");
 });
 
@@ -390,5 +391,139 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
       report.errors.push("Could not collect final page state: " + String(error));
     }
     console.log("[AXION_STEP0_PROBE]", JSON.stringify(report));
+  }
+});
+
+
+test("@probe: WebKit parent and Chat iframe rAF cadence after add", async ({ page, browserName }, testInfo) => {
+  test.skip(browserName !== "webkit", "WebKit-only rendering cadence diagnostic");
+  const probeReport = { browserName, samples: [], actions: [], errors: [] };
+
+  const withNodeTimeout = async (promise, phase, context, timeoutMs = 3000) => {
+    let timer;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise(resolve => {
+          timer = setTimeout(() => resolve({ phase, context, timedOutAtNode: true, timeoutMs }), timeoutMs);
+        })
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const measureRaf = (frameOrPage, phase, context) => {
+    if (!frameOrPage) return Promise.resolve({ phase, context, unavailable: true });
+    const measurement = frameOrPage.evaluate(async phaseLabel => {
+      const started = performance.now();
+      let ticks = 0;
+      let finished = false;
+      const result = await new Promise(resolve => {
+        const timer = setTimeout(() => {
+          finished = true;
+          resolve({ timedOutInPage: true });
+        }, 600);
+        const step = () => {
+          if (finished) return;
+          ticks += 1;
+          if (ticks >= 5) {
+            finished = true;
+            clearTimeout(timer);
+            resolve({ timedOutInPage: false });
+          } else {
+            requestAnimationFrame(step);
+          }
+        };
+        requestAnimationFrame(step);
+      });
+      return {
+        phase: phaseLabel,
+        context: "browser",
+        ticks,
+        elapsedMs: Math.round(performance.now() - started),
+        timedOutInPage: result.timedOutInPage,
+        visibilityState: document.visibilityState,
+        hasFocus: document.hasFocus()
+      };
+    }, phase);
+    return withNodeTimeout(measurement, phase, context, 3000).catch(error => ({
+      phase, context, evaluationError: error?.message ?? String(error)
+    }));
+  };
+
+  const target = page.frameLocator("iframe.v29-chat-frame")
+    .getByRole("button", { name: /AXION M1 \/ CLOUD/ });
+
+  const capturePhase = async (phase, chatFrame) => {
+    const [parentCadence, iframeCadence] = await Promise.all([
+      measureRaf(page, phase, "parent"),
+      measureRaf(chatFrame, phase, "chat-iframe")
+    ]);
+    let targetBox = null;
+    let dockTop = null;
+    let parentHit = null;
+    try { targetBox = await target.boundingBox(); } catch (error) {
+      probeReport.errors.push(phase + " target boundingBox: " + (error?.message ?? String(error)));
+    }
+    try {
+      dockTop = await page.locator(".dock").evaluate(el => el.getBoundingClientRect().top);
+    } catch (error) {
+      probeReport.errors.push(phase + " dockTop: " + (error?.message ?? String(error)));
+    }
+    if (targetBox) {
+      try {
+        parentHit = await page.evaluate(({ x, y }) => {
+          const hit = document.elementFromPoint(x, y);
+          return hit ? { tag: hit.tagName, id: hit.id || null,
+            className: typeof hit.className === "string" ? hit.className : null } : null;
+        }, { x: targetBox.x + targetBox.width / 2, y: targetBox.y + targetBox.height / 2 });
+      } catch (error) {
+        parentHit = { error: error?.message ?? String(error) };
+      }
+    }
+    probeReport.samples.push({
+      phase, parentCadence, iframeCadence, targetBox, dockTop, parentHit,
+      targetBottom: targetBox ? targetBox.y + targetBox.height : null,
+      belowDock: targetBox && dockTop !== null ? targetBox.y + targetBox.height > dockTop : null
+    });
+  };
+
+  try {
+    await add(page, "chat").click();
+    const frameHandle = await page.locator("iframe.v29-chat-frame")
+      .elementHandle({ timeout: 3000 }).catch(() => null);
+    const chatFrame = frameHandle ? await frameHandle.contentFrame() : null;
+    await capturePhase("0ms-after-add", chatFrame);
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    await capturePhase("1500ms-after-add", chatFrame);
+
+    const recordAction = async (name, action, timeoutMs = 3000) => {
+      try {
+        const result = await withNodeTimeout(action(), name, "action", timeoutMs);
+        probeReport.actions.push({ name, result: result?.timedOutAtNode ? "node-timeout" : "completed", detail: result });
+      } catch (error) {
+        probeReport.actions.push({ name, result: "failed", error: error?.message ?? String(error) });
+      }
+    };
+
+    await recordAction("scrollIntoViewIfNeeded", () => target.scrollIntoViewIfNeeded({ timeout: 3000 }), 3500);
+    await recordAction("parent-panel-scrollIntoView", () => panel(page, "chat").evaluate(el => {
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+      return el.getBoundingClientRect().toJSON();
+    }));
+    await recordAction("iframe-target-scrollIntoView", () => target.evaluate(el => {
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+      return el.getBoundingClientRect().toJSON();
+    }));
+    await recordAction("trusted-click-after-scroll-steps", () => target.click({ timeout: 3000 }), 3500);
+  } catch (error) {
+    probeReport.errors.push("probe execution: " + (error?.message ?? String(error)));
+  } finally {
+    await testInfo.attach("webkit-raf-probe.json", {
+      body: JSON.stringify(probeReport, null, 2),
+      contentType: "application/json"
+    });
+    console.log("[AXION_WEBKIT_RAF_PROBE]", JSON.stringify(probeReport));
   }
 });
