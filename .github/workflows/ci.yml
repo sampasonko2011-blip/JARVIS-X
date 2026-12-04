@@ -55,6 +55,11 @@ jobs:
           node --check hq/observatory-v32.js
           node --check hq/interstellar-v30.js
           node --check hq/hq.js
+          node --check hq/sw.js
+          node --check hq/local-chat-preflight.js
+          node --check scripts/orbit-evaluate.mjs
+          node --check scripts/provider-smoke.mjs
+          node --check hq/mission-control.js
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium webkit
       - name: Run HQ browser end-to-end tests
@@ -69,8 +74,6 @@ jobs:
             playwright-report/**
           if-no-files-found: warn
           retention-days: 7
-      - name: Validate HQ chat client syntax
-        run: node --check hq/hq.js
       - run: npm run benchmark
       - name: Runtime comparison benchmark
         run: npm run benchmark:runtime
