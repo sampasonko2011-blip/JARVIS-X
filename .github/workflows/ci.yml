@@ -45,7 +45,7 @@ jobs:
         run: deno check supabase/functions/ai-builder-approval/index.ts
       - run: npm test
       - name: Install Chromium for browser tests
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
       - name: Run HQ browser end-to-end tests
         run: npm run test:e2e
       - name: Upload Playwright failure diagnostics

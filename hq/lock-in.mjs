@@ -9,6 +9,7 @@ const stopButton = document.querySelector("#jx-stop");
 const status = document.querySelector("#jx-lock-status");
 let active = false;
 let activeView = null;
+let lastInteractedPanel = null;
 
 const controllers = window.__jxAbortControllers instanceof Set ? window.__jxAbortControllers : new Set();
 window.__jxAbortControllers = controllers;
@@ -24,15 +25,33 @@ window.jxAbortAll = reason => {
   controllers.clear();
 };
 
+function rememberObservatoryPanel(panel) {
+  const host = document.querySelector("#v29-panels");
+  if (!panel || !panel.isConnected || !host?.contains(panel)) return null;
+  lastInteractedPanel = panel;
+  host.querySelectorAll(".v29-panel").forEach(item => {
+    if (item === panel) item.dataset.jxActive = "true";
+    else delete item.dataset.jxActive;
+    // Historical focus markers are deliberately not a source of truth.
+    delete item.dataset.jxFocused;
+  });
+  return panel;
+}
+
 function focusedObservatoryPanel() {
-  // The parent document's activeElement is the iframe when focus is inside
-  // an embedded workspace. Prefer this live browser signal over the marker,
-  // which can be stale after another iframe receives programmatic focus.
+  const host = document.querySelector("#v29-panels");
   const activeElement = document.activeElement;
   const activePanel = activeElement?.closest?.("#v29-panels .v29-panel");
-  if (activePanel) return activePanel;
-  // The marker remains a fallback for panels focused through non-iframe UI.
-  return document.querySelector("#v29-panels .v29-panel[data-jx-focused='true']");
+  if (activePanel && host?.contains(activePanel)) return rememberObservatoryPanel(activePanel);
+  if (lastInteractedPanel?.isConnected && host?.contains(lastInteractedPanel)) return lastInteractedPanel;
+  // observatory-v29.js marks the last explicitly opened/selected panel.
+  // Use it only when there is exactly one current marker.
+  const selected = host ? [...host.querySelectorAll(".v29-panel[data-jx-active='true']")] : [];
+  if (selected.length === 1) {
+    lastInteractedPanel = selected[0];
+    return selected[0];
+  }
+  return null;
 }
 function visibleView() {
   const legacy = document.querySelector(".main > .view:not(.hide)");
@@ -43,13 +62,12 @@ function visibleView() {
 }
 function setMode(next) {
   active = Boolean(next);
-  activeView = active ? (observatory ? focusedObservatoryPanel()?.dataset.type || null : visibleView()) : null;
+  const focusedPanel = active && observatory ? focusedObservatoryPanel() : null;
+  activeView = active ? (observatory ? focusedPanel?.dataset.type || null : visibleView()) : null;
   shell?.classList.toggle("jx-lock-in", active);
-  shell?.classList.toggle("jx-lock-no-focus", active && observatory && !focusedObservatoryPanel());
-  let focusedPanel = null;
+  shell?.classList.toggle("jx-lock-no-focus", active && observatory && !focusedPanel);
   if (observatory) {
     const panels = [...document.querySelectorAll("#v29-panels .v29-panel")];
-    focusedPanel = active ? focusedObservatoryPanel() : null;
     if (focusedPanel) {
       panels.forEach(panel => {
         if (panel === focusedPanel) panel.dataset.jxFocused = "true";
@@ -57,13 +75,18 @@ function setMode(next) {
       });
       activeView = focusedPanel.dataset.type || null;
     } else if (active) {
-      // No live focus and no trustworthy marker: keep every panel visible.
+      // No trustworthy live/selected panel: fail open and leave all visible.
       panels.forEach(panel => delete panel.dataset.jxFocused);
     }
     panels.forEach(panel => {
       if (active && focusedPanel && panel !== focusedPanel) panel.dataset.jxFocusHidden = "true";
       else delete panel.dataset.jxFocusHidden;
+      if (!active) {
+        delete panel.dataset.jxFocused;
+        delete panel.dataset.jxActive;
+      }
     });
+    if (!active) lastInteractedPanel = null;
     const launcher = document.querySelector("#v29-launcher");
     launcher?.classList.remove("open");
     launcher?.setAttribute("aria-hidden", "true");
@@ -89,15 +112,22 @@ stopButton?.addEventListener("click", () => {
 if (observatory) {
   const panelsHost = document.querySelector("#v29-panels");
   const focusPanel = panel => {
-    if (!panel) return;
-    document.querySelectorAll("#v29-panels .v29-panel").forEach(item => {
-      if (item === panel) item.dataset.jxFocused = "true";
-      else delete item.dataset.jxFocused;
-    });
+    if (!rememberObservatoryPanel(panel)) return;
     if (active) setMode(true);
   };
-  panelsHost?.addEventListener("click", event => focusPanel(event.target.closest(".v29-panel")));
+  // Parent-document events cover regular panel content and iframe elements.
+  panelsHost?.addEventListener("pointerdown", event => focusPanel(event.target.closest(".v29-panel")), true);
   panelsHost?.addEventListener("focusin", event => focusPanel(event.target.closest(".v29-panel")));
+  panelsHost?.addEventListener("click", event => focusPanel(event.target.closest(".v29-panel")));
+  // A click inside an iframe does not bubble into the parent document. When
+  // focus enters that browsing context, the parent window blurs; read its
+  // activeElement on the next task to capture the iframe's containing panel.
+  window.addEventListener("blur", () => {
+    setTimeout(() => {
+      const panel = document.activeElement?.closest?.("#v29-panels .v29-panel");
+      if (panel) focusPanel(panel);
+    }, 0);
+  });
 }
 document.addEventListener("click", event => {
   const nav = event.target.closest("[data-view], [data-go], [data-v29-add]");
