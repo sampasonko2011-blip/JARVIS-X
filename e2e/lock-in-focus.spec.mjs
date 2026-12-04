@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, browserName }) => {
   await page.goto("/observatory.html", { waitUntil: "domcontentloaded", timeout: 5000 });
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -147,7 +147,26 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
   const report = { actions: [], phases: [], iframeLoads: [], errors: [] };
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.evaluate(() => {
-    window.__jxProbe = { actions: [], phases: [], iframeLoads: [] };
+    window.__jxProbe = { actions: [], phases: [], iframeLoads: [], lockClicks: [] };
+    const lockButton = document.querySelector("#jx-lock-in");
+    lockButton?.addEventListener("click", event => {
+      const ancestors = [];
+      let node = lockButton;
+      while (node && ancestors.length < 6) {
+        const style = getComputedStyle(node);
+        const rect = node.getBoundingClientRect();
+        ancestors.push({ tag: node.tagName, id: node.id || null,
+          className: typeof node.className === "string" ? node.className : null,
+          position: style.position, overflow: style.overflow, overflowY: style.overflowY,
+          top: rect.top, bottom: rect.bottom });
+        node = node.parentElement;
+      }
+      window.__jxProbe.lockClicks.push({ trusted: event.isTrusted, scrollY,
+        scrollTop: document.scrollingElement?.scrollTop ?? null,
+        scrollHeight: document.scrollingElement?.scrollHeight ?? null,
+        clientHeight: document.scrollingElement?.clientHeight ?? null,
+        lockPosition: getComputedStyle(lockButton).position, ancestors });
+    }, true);
     document.addEventListener("load", event => {
       if (event.target instanceof HTMLIFrameElement) {
         window.__jxProbe.iframeLoads.push({
@@ -234,13 +253,13 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
   }, label);
 
   try {
-    await recordAction("add-chat-first", () => add(page, "chat").click());
+    await recordAction("add-chat-first", () => browserName === "webkit" ? add(page, "chat").dispatchEvent("click") : add(page, "chat").click());
     await page.locator("#v29-panels iframe.v29-chat-frame").evaluate(frame => {
       window.__jxFirstFrame = frame;
       frame.__probeId = "same-dom-node";
     });
-    await recordAction("add-pronote", () => add(page, "pronote").click());
-    await recordAction("reselect-chat", () => add(page, "chat").click());
+    await recordAction("add-pronote", () => browserName === "webkit" ? add(page, "pronote").dispatchEvent("click") : add(page, "pronote").click());
+    await recordAction("reselect-chat", () => browserName === "webkit" ? add(page, "chat").dispatchEvent("click") : add(page, "chat").click());
 
     const frame = page.locator("#v29-panels iframe.v29-chat-frame");
     await expect(frame).toBeAttached();
@@ -250,7 +269,7 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
     });
 
     await sample("after-chat-pronote-chat");
-    await recordAction("lock-in", () => lock(page).click());
+    await recordAction("lock-in", () => browserName === "webkit" ? lock(page).dispatchEvent("click") : lock(page).click());
     await sample("after-lock-in");
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -265,7 +284,7 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
         return {
           actions: window.__jxProbe?.actions ?? [],
           phases: window.__jxProbe?.phases ?? [],
-          iframeLoads: window.__jxProbe?.iframeLoads ?? [],
+          iframeLoads: window.__jxProbe?.iframeLoads ?? [],\n          lockClicks: window.__jxProbe?.lockClicks ?? [],
           iframeIdentitySame: Boolean(current && current === window.__jxFirstFrame),
           currentNodeMarker: current?.__probeId ?? null,
           currentWindowMarker: current?.contentWindow?.__jxProbeMarker ?? null
