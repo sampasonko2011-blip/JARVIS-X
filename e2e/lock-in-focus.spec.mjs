@@ -143,6 +143,46 @@ test("a persisted portrait panel remains above the dock after rotating to landsc
 
 
 
+test("@probe: Chromium programmatic LOCK IN click does not auto-scroll", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Chromium-only control for Playwright actionability scrolling");
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await add(page, "chat").click();
+  await page.evaluate(() => window.scrollTo(0, 627));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(627);
+  await page.evaluate(() => {
+    window.__jxProgrammaticLock = [];
+    document.querySelector("#jx-lock-in")?.addEventListener("click", event => {
+      window.__jxProgrammaticLock.push({ trusted: event.isTrusted, scrollY });
+    }, true);
+  });
+  await lock(page).evaluate(el => el.click(), undefined, { timeout: 5000 });
+  const result = await page.evaluate(() => ({
+    event: window.__jxProgrammaticLock?.[0] ?? null,
+    scrollY
+  }));
+  console.log("[AXION_PROGRAMMATIC_LOCK_CONTROL]", JSON.stringify(result));
+  expect(result.event?.trusted).toBe(false);
+  expect(result.event?.scrollY).toBe(627);
+  expect(result.scrollY).toBe(627);
+});
+
+test("@probe: WebKit immediate real iframe click after add", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "WebKit-only immediate iframe click diagnostic");
+  const report = { action: "immediate-iframe-click", result: "not-started" };
+  try {
+    await add(page, "chat").click();
+    const target = page.frameLocator("iframe.v29-chat-frame")
+      .getByRole("button", { name: /AXION M1 \/ CLOUD/ });
+    await target.click({ timeout: 5000 });
+    report.result = "success";
+  } catch (error) {
+    report.result = "failure";
+    report.error = error?.message ?? String(error);
+  } finally {
+    console.log("[AXION_WEBKIT_IMMEDIATE_CLICK]", JSON.stringify(report));
+  }
+});
+
 test("@probe: landscape panel flow, iframe identity and dock stability", async ({ page, browserName }) => {
   const report = { actions: [], phases: [], iframeLoads: [], errors: [] };
   await page.setViewportSize({ width: 1180, height: 820 });
@@ -274,16 +314,17 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
       const target = page.frameLocator("iframe.v29-chat-frame")
         .getByRole("button", { name: /AXION M1 \/ CLOUD/ });
       let pre = null;
+      let parentHit = null;
       try {
         pre = await target.evaluate(el => Promise.race([
           new Promise(resolve => {
             const a = el.getBoundingClientRect();
             requestAnimationFrame(() => requestAnimationFrame(() => {
               const b = el.getBoundingClientRect();
-              const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+              const hit = el.ownerDocument.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
               resolve({
                 moved: a.x !== b.x || a.y !== b.y || a.width !== b.width || a.height !== b.height,
-                anims: document.getAnimations().length,
+                anims: el.ownerDocument.getAnimations().length,
                 hit: hit === el || el.contains(hit),
                 rectBefore: { x: a.x, y: a.y, width: a.width, height: a.height },
                 rectAfter: { x: b.x, y: b.y, width: b.width, height: b.height }
@@ -291,16 +332,30 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
             }));
           }),
           new Promise(resolve => setTimeout(() => resolve({ rafTimeout: true }), 3000))
-        ]));
+        ]), undefined, { timeout: 5000 });
+        const box = await target.boundingBox();
+        if (box) {
+          parentHit = await page.evaluate(({ x, y }) => {
+            const hit = document.elementFromPoint(x, y);
+            return hit ? {
+              tag: hit.tagName,
+              id: hit.id || null,
+              className: typeof hit.className === "string" ? hit.className : null
+            } : "outside-parent-viewport";
+          }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+        } else {
+          parentHit = "no-frame-target-bounding-box";
+        }
       } catch (error) {
         pre = { measurementError: error?.message ?? String(error) };
       }
       try {
         await target.click({ timeout: 5000 });
-        report.webkitRealClick = { pre, result: "success" };
+        report.webkitRealClick = { pre, parentHit, result: "success" };
       } catch (error) {
         report.webkitRealClick = {
           pre,
+          parentHit,
           result: "failure",
           error: error?.message ?? String(error)
         };
