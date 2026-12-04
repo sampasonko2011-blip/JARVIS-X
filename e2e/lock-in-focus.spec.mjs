@@ -4,9 +4,18 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/observatory.html", { waitUntil: "domcontentloaded", timeout: 5000 });
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  const skipBoot = page.locator("#skip-boot");
-  if (await skipBoot.isVisible().catch(() => false)) await skipBoot.click({ timeout: 1500 });
+  // These tests target panel focus/geometry, not the animated cinema intro.
+  await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 10000 });
+  await page.evaluate(() => document.querySelector("#skip-boot")?.click());
+  await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 5000 });
 });
+
+async function interactInsideChat(page) {
+  const chat = page.frameLocator("iframe.v29-chat-frame");
+  const target = chat.getByRole("button", { name: /AXION M1 \/ CLOUD/ });
+  await expect(target).toBeVisible({ timeout: 15000 });
+  await target.click();
+}
 
 const panel = (page, type) => page.locator(`#v29-panels .v29-${type}-workspace`);
 const add = (page, type) => page.locator(`.dock [data-v29-add="${type}"]`);
@@ -18,7 +27,7 @@ test("a real click inside Chat wins over a stale PRONOTE focus marker", async ({
   const chat = panel(page, "chat");
   const pronote = panel(page, "pronote");
   await pronote.evaluate(el => { el.dataset.jxFocused = "true"; });
-  await page.frameLocator("iframe.v29-chat-frame").locator("body").click({ position: { x: 24, y: 24 } });
+  await interactInsideChat(page);
   await lock(page).click();
   await expect(chat).toHaveCSS("display", "flex");
   await expect(pronote).toHaveCSS("display", "none");
@@ -89,7 +98,17 @@ for (const viewport of [{ width: 820, height: 1180 }, { width: 1180, height: 820
     const dockBox = await dock.boundingBox();
     expect(handleBox).not.toBeNull();
     expect(dockBox).not.toBeNull();
-    expect(handleBox.y + handleBox.height).toBeLessThanOrEqual(dockBox.y);
+    const probe = await page.evaluate(({ handleSelector, dockSelector }) => {
+      const handle = document.querySelector(handleSelector);
+      const dock = document.querySelector(dockSelector);
+      if (!handle || !dock) return null;
+      const h = handle.getBoundingClientRect();
+      const d = dock.getBoundingClientRect();
+      const hit = document.elementFromPoint(h.x + h.width / 2, h.y + h.height / 2);
+      return { viewport: [innerWidth, innerHeight], handle: h.toJSON(), dock: d.toJSON(), hit: hit?.className || hit?.tagName };
+    }, { handleSelector: "#v29-panels .v29-chat-workspace .jx-v31-resize", dockSelector: ".dock" });
+    console.log("[LOCK_IN_GEOMETRY_PROBE]", JSON.stringify(probe));
+    expect(handleBox.y + handleBox.height).toBeLessThanOrEqual(dockBox.y - 8);
     await expect(panel(page, "pronote")).toHaveCSS("display", "none");
   });
 }

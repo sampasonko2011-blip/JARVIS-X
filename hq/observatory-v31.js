@@ -45,7 +45,17 @@ function attach(panel){
  panel.style.setProperty('flex-direction','column','important');
  panel.style.setProperty('overflow','hidden','important');
  if(!hasSavedGeometry){
-  panel.style.setProperty('max-height',Math.max(150,innerHeight-rect.top-minBottom)+'px','important');
+  // The dock can move when its labels wrap in landscape. Clamp against its
+  // live top edge rather than a viewport-bottom estimate.
+  const dockTop=document.querySelector('.dock')?.getBoundingClientRect().top??(innerHeight-minBottom+24);
+  const resizeReach=44+40+8;
+  const safeTop=Math.max(minTop,Math.min(rect.top,dockTop-resizeReach));
+  const safeHeight=Math.max(150,Math.min(rect.height||260,dockTop-safeTop-16));
+  if(safeTop!==rect.top||rect.top+resizeReach>dockTop-8){
+   apply({left,width,top:safeTop,height:safeHeight});
+  }else{
+   panel.style.setProperty('max-height',Math.max(150,dockTop-rect.top-16)+'px','important');
+  }
  }
  const panelBody=panel.querySelector(':scope > .v29-panel-body');
  if(panelBody){
