@@ -411,6 +411,23 @@ test("LOCK IN without a focused Observatory panel leaves every panel visible", a
   await expect(page.locator('#v29-panels .v29-pronote-workspace')).toHaveCSS('display', 'flex');
 });
 
+test("panels added dynamically during LOCK IN stay hidden unless focused", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  const chatPanel = page.locator('#v29-panels .v29-chat-workspace');
+  await chatPanel.locator('iframe').focus();
+  await page.locator('#jx-lock-in').click();
+  await page.evaluate(() => {
+    const panel = document.createElement('section');
+    panel.className = 'v29-panel';
+    panel.dataset.type = 'dynamic-test';
+    panel.innerHTML = '<div class="v29-panel-body">Dynamic panel</div>';
+    document.querySelector('#v29-panels').append(panel);
+  });
+  const dynamicPanel = page.locator('#v29-panels .v29-panel[data-type="dynamic-test"]');
+  await expect(dynamicPanel).toHaveCSS('display', 'none');
+  await expect(chatPanel).toHaveCSS('display', 'flex');
+});
+
 test("PRONOTE remains hidden when the viewport resizes during LOCK IN", async ({ page }) => {
   await page.locator('.dock [data-v29-add="chat"]').click();
   await page.locator('.dock [data-v29-add="pronote"]').click();

@@ -45,6 +45,7 @@ function setMode(next) {
   active = Boolean(next);
   activeView = active ? (observatory ? focusedObservatoryPanel()?.dataset.type || null : visibleView()) : null;
   shell?.classList.toggle("jx-lock-in", active);
+  shell?.classList.toggle("jx-lock-no-focus", active && observatory && !focusedObservatoryPanel());
   let focusedPanel = null;
   if (observatory) {
     const panels = [...document.querySelectorAll("#v29-panels .v29-panel")];
