@@ -40,7 +40,8 @@ function attach(panel){
  // Keep the initial (responsive-grid) panel inside the space above the fixed dock.
  // Without this bound, tall embedded frames can push the resize target underneath
  // the dock's higher stacking context, so taps land on dock buttons instead.
- panel.style.setProperty('display','flex','important');
+ // LOCK IN visibility is controlled through a per-panel custom property.
+ panel.style.setProperty('display','var(--v31-display, flex)','important');
  panel.style.setProperty('flex-direction','column','important');
  panel.style.setProperty('overflow','hidden','important');
  if(!hasSavedGeometry){

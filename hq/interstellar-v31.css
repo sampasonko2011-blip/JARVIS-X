@@ -141,9 +141,12 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
 
 /* Pin the v31 resize target to its direct panel containing block. */
 .jx-spatial-observatory .v29-panel.jx-v31-positioned > .jx-v31-resize{position:absolute!important;right:8px!important;top:44px!important;bottom:auto!important;left:auto!important;margin:0!important;transform:none!important;}
-/* Focus state is emitted by the LOCK IN controller on dynamically-created panels. */
-.v29-panel[data-jx-focus-hidden="true"]{display:none!important;}
+/* Every panel resets the custom property locally so nested panels do not
+   inherit a hidden state from an ancestor panel. */
+.v29-panel{--v31-display:flex;}
+/* LOCK IN visibility is consumed by v31's inline display declaration. */
+.v29-panel[data-jx-focus-hidden="true"]{--v31-display:none;}
 .jx-spatial-observatory .v29-panel.jx-v31-positioned.jx-v31-manual-geometry{position:fixed!important;}
 
 /* LOCK IN isolates the selected workspace in the unified Observatory. */
-.jx-spatial-observatory .v29-panel[data-jx-focus-hidden="true"]{display:none!important;}
+.jx-spatial-observatory .v29-panel[data-jx-focus-hidden="true"]{--v31-display:none;}

@@ -43,25 +43,24 @@ function visibleView() {
 }
 function setMode(next) {
   active = Boolean(next);
-  activeView = active ? visibleView() : null;
+  activeView = active ? (observatory ? focusedObservatoryPanel()?.dataset.type || null : visibleView()) : null;
   shell?.classList.toggle("jx-lock-in", active);
+  let focusedPanel = null;
   if (observatory) {
     const panels = [...document.querySelectorAll("#v29-panels .v29-panel")];
-    if (active && panels.length) {
-      const focusedPanel = focusedObservatoryPanel();
-      if (focusedPanel) {
-        panels.forEach(panel => {
-          if (panel === focusedPanel) panel.dataset.jxFocused = "true";
-          else delete panel.dataset.jxFocused;
-        });
-      } else if (!panels.some(panel => panel.dataset.jxFocused === "true")) {
-        panels[panels.length - 1].dataset.jxFocused = "true";
-      }
-      const selected = panels.find(panel => panel.dataset.jxFocused === "true");
-      activeView = selected?.dataset.type || activeView;
+    focusedPanel = active ? focusedObservatoryPanel() : null;
+    if (focusedPanel) {
+      panels.forEach(panel => {
+        if (panel === focusedPanel) panel.dataset.jxFocused = "true";
+        else delete panel.dataset.jxFocused;
+      });
+      activeView = focusedPanel.dataset.type || null;
+    } else if (active) {
+      // No live focus and no trustworthy marker: keep every panel visible.
+      panels.forEach(panel => delete panel.dataset.jxFocused);
     }
     panels.forEach(panel => {
-      if (active && panel.dataset.jxFocused !== "true") panel.dataset.jxFocusHidden = "true";
+      if (active && focusedPanel && panel !== focusedPanel) panel.dataset.jxFocusHidden = "true";
       else delete panel.dataset.jxFocusHidden;
     });
     const launcher = document.querySelector("#v29-launcher");
@@ -70,7 +69,11 @@ function setMode(next) {
   }
   lockButton?.setAttribute("aria-pressed", String(active));
   if (lockButton) lockButton.textContent = active ? "⚡ LOCKED IN" : "⚡ LOCK IN";
-  if (status) status.textContent = active ? "LOCKED · VIEW ISOLATION · " + (activeView || "VIEW_UNKNOWN") : "NORMAL";
+  if (status) status.textContent = active
+    ? (observatory && !focusedPanel
+      ? "LOCKED · NO FOCUSED PANEL · ALL PANELS VISIBLE"
+      : "LOCKED · VIEW ISOLATION · " + (activeView || "VIEW_UNKNOWN"))
+    : "NORMAL";
 }
 lockButton?.addEventListener("click", () => setMode(!active));
 stopButton?.addEventListener("click", () => {
