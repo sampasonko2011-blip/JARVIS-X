@@ -48,6 +48,7 @@ test("v31 moves, resizes and persists the unified panel while preserving LOCK IN
  expect(restored).not.toBeNull();
  expect(Math.round(restored.width)).toBe(saved.width);
  expect(Math.round(restored.x)).toBe(saved.left);
+ await panel.locator(".v29-handle").click();
  await page.locator("#jx-lock-in").click();
  await expect(panel).toHaveAttribute("data-jx-focused","true");
  await expect(page.locator("#jx-lock-status")).toContainText("LOCKED");

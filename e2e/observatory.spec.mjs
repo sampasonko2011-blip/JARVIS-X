@@ -407,7 +407,7 @@ test("LOCK IN without a focused Observatory panel leaves every panel visible", a
   });
   await page.locator('#jx-lock-in').click();
   await expect(page.locator('#jx-lock-status')).toContainText('NO FOCUSED PANEL');
-  await expect(panels).not.toHaveAttribute('data-jx-focus-hidden', 'true');
+  await expect.poll(() => panels.evaluateAll(nodes => nodes.every(panel => !panel.hasAttribute('data-jx-focus-hidden')))).toBe(true);
   await expect(page.locator('#v29-panels .v29-chat-workspace')).toHaveCSS('display', 'flex');
   await expect(page.locator('#v29-panels .v29-pronote-workspace')).toHaveCSS('display', 'flex');
 });
