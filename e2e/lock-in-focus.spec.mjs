@@ -284,7 +284,8 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
         return {
           actions: window.__jxProbe?.actions ?? [],
           phases: window.__jxProbe?.phases ?? [],
-          iframeLoads: window.__jxProbe?.iframeLoads ?? [],\n          lockClicks: window.__jxProbe?.lockClicks ?? [],
+          iframeLoads: window.__jxProbe?.iframeLoads ?? [],
+          lockClicks: window.__jxProbe?.lockClicks ?? [],
           iframeIdentitySame: Boolean(current && current === window.__jxFirstFrame),
           currentNodeMarker: current?.__probeId ?? null,
           currentWindowMarker: current?.contentWindow?.__jxProbeMarker ?? null
