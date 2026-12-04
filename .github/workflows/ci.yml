@@ -47,7 +47,7 @@ jobs:
       - name: Syntax-check all Playwright specs and Observatory runtime scripts
         run: |
           for f in e2e/*.mjs; do node --check "$f"; done
-          node --check hq/lock-in.mjs
+          for f in hq/*.mjs; do node --check "$f"; done
           node --check hq/observatory-v29.js
           node --check hq/observatory-v31.js
           node --check hq/observatory.js
