@@ -268,20 +268,42 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
       if (el.contentDocument?.URL?.includes("local-chat.html")) el.contentWindow.__jxProbeMarker = "loaded-window";
     });
 
-    // Keep a separate trusted Playwright click probe; synthetic dispatch above
-    // only measures deterministic panel flow and is not evidence of user input.
+    // Separate trusted WebKit click diagnostics from the page's actions array:
+    // Object.assign(report, finalState) below intentionally replaces report.actions.
     if (browserName === "webkit") {
+      const target = page.frameLocator("iframe.v29-chat-frame")
+        .getByRole("button", { name: /AXION M1 \/ CLOUD/ });
+      let pre = null;
       try {
-        const target = page.frameLocator("iframe.v29-chat-frame")
-          .getByRole("button", { name: /AXION M1 \/ CLOUD/ });
-        await target.click({ timeout: 5000 });
-        report.actions.push({ name: "webkit-real-iframe-click", result: "success" });
+        pre = await target.evaluate(el => Promise.race([
+          new Promise(resolve => {
+            const a = el.getBoundingClientRect();
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              const b = el.getBoundingClientRect();
+              const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+              resolve({
+                moved: a.x !== b.x || a.y !== b.y || a.width !== b.width || a.height !== b.height,
+                anims: document.getAnimations().length,
+                hit: hit === el || el.contains(hit),
+                rectBefore: { x: a.x, y: a.y, width: a.width, height: a.height },
+                rectAfter: { x: b.x, y: b.y, width: b.width, height: b.height }
+              });
+            }));
+          }),
+          new Promise(resolve => setTimeout(() => resolve({ rafTimeout: true }), 3000))
+        ]));
       } catch (error) {
-        report.actions.push({
-          name: "webkit-real-iframe-click",
+        pre = { measurementError: error?.message ?? String(error) };
+      }
+      try {
+        await target.click({ timeout: 5000 });
+        report.webkitRealClick = { pre, result: "success" };
+      } catch (error) {
+        report.webkitRealClick = {
+          pre,
           result: "failure",
           error: error?.message ?? String(error)
-        });
+        };
       }
     }
 
