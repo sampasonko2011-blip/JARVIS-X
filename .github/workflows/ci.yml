@@ -44,6 +44,8 @@ jobs:
       - name: Type-check the AI Builder approval gateway
         run: deno check supabase/functions/ai-builder-approval/index.ts
       - run: npm test
+      - name: Syntax-check Observatory Playwright spec
+        run: node --check e2e/lock-in-focus.spec.mjs
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium webkit
       - name: Run HQ browser end-to-end tests
