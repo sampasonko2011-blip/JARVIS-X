@@ -143,93 +143,138 @@ test("a persisted portrait panel remains above the dock after rotating to landsc
 
 
 
-test("@probe: panel flow, dock stability and Chat iframe identity", async ({ page }) => {
-  const probe = await page.evaluate(() => {
-    window.__jxProbe = { iframeLoads: [], dockSamples: [] };
+test("@probe: landscape panel flow, iframe identity and dock stability", async ({ page }) => {
+  const report = { actions: [], phases: [], iframeLoads: [], errors: [] };
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.evaluate(() => {
+    window.__jxProbe = { actions: [], phases: [], iframeLoads: [] };
     document.addEventListener("load", event => {
       if (event.target instanceof HTMLIFrameElement) {
         window.__jxProbe.iframeLoads.push({
           src: event.target.getAttribute("src"),
-          className: event.target.className,
-          at: Math.round(performance.now())
+          loading: event.target.loading,
+          at: Math.round(performance.now()),
+          connected: event.target.isConnected
         });
       }
     }, true);
-    return true;
   });
-  expect(probe).toBe(true);
+
+  const recordAction = async (name, action) => {
+    const started = Date.now();
+    await page.evaluate(name => window.__jxProbe.actions.push({ name, phase: "start", at: performance.now() }), name);
+    await action();
+    await page.evaluate(({ name, elapsed }) => window.__jxProbe.actions.push({ name, phase: "end", elapsed, at: performance.now() }), { name, elapsed: Date.now() - started });
+  };
 
   const sample = async label => page.evaluate(async label => {
     const panel = document.querySelector("#v29-panels .v29-chat-workspace");
     const handle = panel?.querySelector(".jx-v31-resize");
     const dock = document.querySelector(".dock");
+    const frame = panel?.querySelector("iframe.v29-chat-frame");
     const p = panel?.getBoundingClientRect();
     const h = handle?.getBoundingClientRect();
     const d = dock?.getBoundingClientRect();
+    const button = document.querySelector('.dock [data-v29-add="chat"]');
+    const b = button?.getBoundingClientRect();
+    const boot = document.querySelector("#jx-cinema-boot");
+    const hit = b ? document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) : null;
     const result = {
       label,
+      viewport: { width: innerWidth, height: innerHeight },
       scrollY,
       position: panel ? getComputedStyle(panel).position : null,
+      panelClass: panel?.className ?? null,
       inlineStyle: panel?.getAttribute("style") || null,
       panel: p?.toJSON() || null,
       handle: h?.toJSON() || null,
       dockTop: d?.top ?? null,
       dockRect: d?.toJSON() || null,
-      iframeConnected: Boolean(panel?.querySelector("iframe.v29-chat-frame")?.isConnected),
-      iframeMarker: panel?.querySelector("iframe.v29-chat-frame")?.contentWindow?.__jxProbeMarker ?? null
+      dockScrollWidth: dock?.scrollWidth ?? null,
+      dockClientWidth: dock?.clientWidth ?? null,
+      dockVerticalOverflow: dock ? dock.offsetHeight - dock.clientHeight : null,
+      fontsStatus: document.fonts?.status ?? null,
+      iframe: frame ? {
+        connected: frame.isConnected,
+        loading: frame.loading,
+        src: frame.getAttribute("src"),
+        top: frame.getBoundingClientRect().top,
+        bottom: frame.getBoundingClientRect().bottom,
+        nodeMarker: frame.__probeId ?? null,
+        windowMarker: frame.contentWindow?.__jxProbeMarker ?? null,
+        url: (() => { try { return frame.contentDocument?.URL ?? null; } catch { return "cross-origin"; } })()
+      } : null,
+      dockButton: b?.toJSON() || null,
+      dockButtonHit: hit ? { tag: hit.tagName, className: hit.className } : null,
+      boot: boot ? {
+        display: getComputedStyle(boot).display,
+        pointerEvents: getComputedStyle(boot).pointerEvents,
+        opacity: getComputedStyle(boot).opacity
+      } : null
     };
+    const samples = [];
     await new Promise(resolve => {
-      const start = performance.now();
+      const started = performance.now();
       const tick = now => {
-        const r = document.querySelector(".dock")?.getBoundingClientRect();
-        if (r) window.__jxProbe.dockSamples.push({
-          label, at: Math.round(now - start),
-          x: r.x, y: r.y, width: r.width, height: r.height
-        });
-        if (now - start < 1200) requestAnimationFrame(tick);
+        const rect = document.querySelector(".dock")?.getBoundingClientRect();
+        if (rect) samples.push({ at: Math.round(now - started), x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+        if (now - started < 500) requestAnimationFrame(tick);
         else resolve();
       };
       requestAnimationFrame(tick);
     });
-    return result;
-  }, label);
-
-  await add(page, "chat").click();
-  const frame = page.locator("#v29-panels iframe.v29-chat-frame");
-  await expect(frame).toBeAttached();
-  await page.waitForFunction(() => {
-    const f = document.querySelector("#v29-panels iframe.v29-chat-frame");
-    return Boolean(f?.contentDocument && f.contentDocument.readyState === "complete");
-  }, null, { timeout: 5000 });
-
-  await frame.evaluate(el => { el.contentWindow.__jxProbeMarker = 1; });
-  const firstIdentity = await frame.evaluate(el => ({ connected: el.isConnected, src: el.getAttribute("src") }));
-  await add(page, "chat").click();
-  const afterRepeat = await frame.evaluate(el => ({
-    connected: el.isConnected,
-    src: el.getAttribute("src"),
-    marker: el.contentWindow.__jxProbeMarker ?? null
-  }));
-  const afterAdd = await sample("after-add-and-repeat");
-
-  await lock(page).click();
-  const afterLock = await sample("after-lock-in");
-
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const afterScroll = await sample("after-scroll");
-
-  const summary = await page.evaluate(() => {
-    const samples = window.__jxProbe.dockSamples;
     const axes = ["x", "y", "width", "height"];
     const ranges = Object.fromEntries(axes.map(axis => {
       const values = samples.map(item => item[axis]);
       return [axis, values.length ? Math.max(...values) - Math.min(...values) : null];
     }));
-    return { iframeLoads: window.__jxProbe.iframeLoads, dockSampleCount: samples.length, dockRanges: ranges };
-  });
+    result.dockStability = { sampleCount: samples.length, ranges };
+    window.__jxProbe.phases.push(result);
+    return result;
+  }, label);
 
-  console.log("[AXION_STEP0_PROBE]", JSON.stringify({
-    firstIdentity, afterRepeat, afterAdd, afterLock, afterScroll, summary
-  }));
+  try {
+    await recordAction("add-chat-first", () => add(page, "chat").click());
+    await page.locator("#v29-panels iframe.v29-chat-frame").evaluate(frame => {
+      window.__jxFirstFrame = frame;
+      frame.__probeId = "same-dom-node";
+    });
+    await recordAction("add-pronote", () => add(page, "pronote").click());
+    await recordAction("reselect-chat", () => add(page, "chat").click());
+
+    const frame = page.locator("#v29-panels iframe.v29-chat-frame");
+    await expect(frame).toBeAttached();
+    await page.waitForTimeout(1500);
+    await frame.evaluate(el => {
+      if (el.contentDocument?.URL?.includes("local-chat.html")) el.contentWindow.__jxProbeMarker = "loaded-window";
+    });
+
+    await sample("after-chat-pronote-chat");
+    await recordAction("lock-in", () => lock(page).click());
+    await sample("after-lock-in");
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await sample("after-scroll");
+  } catch (error) {
+    report.errors.push(String(error));
+    throw error;
+  } finally {
+    try {
+      const finalState = await page.evaluate(() => {
+        const current = document.querySelector("#v29-panels iframe.v29-chat-frame");
+        return {
+          actions: window.__jxProbe?.actions ?? [],
+          phases: window.__jxProbe?.phases ?? [],
+          iframeLoads: window.__jxProbe?.iframeLoads ?? [],
+          iframeIdentitySame: Boolean(current && current === window.__jxFirstFrame),
+          currentNodeMarker: current?.__probeId ?? null,
+          currentWindowMarker: current?.contentWindow?.__jxProbeMarker ?? null
+        };
+      });
+      Object.assign(report, finalState);
+    } catch (error) {
+      report.errors.push("Could not collect final page state: " + String(error));
+    }
+    console.log("[AXION_STEP0_PROBE]", JSON.stringify(report));
+  }
 });
