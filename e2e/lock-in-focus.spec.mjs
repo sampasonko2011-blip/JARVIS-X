@@ -107,20 +107,29 @@ const lock = page => page.locator("#jx-lock-in");
 
 test("a real click inside Chat wins over a stale PRONOTE focus marker", async ({ page }, testInfo) => {
   const started = Date.now();
-  const timings = {};
-  const addChatStarted = Date.now();
-  await add(page, "chat").click();
-  timings.addChatMs = Date.now() - addChatStarted;
-  await add(page, "pronote").click();
-  const chat = panel(page, "chat");
-  const pronote = panel(page, "pronote");
-  await pronote.evaluate(el => { el.dataset.jxFocused = "true"; });
-  await interactInsideChat(page, timings);
-  const lockClickStarted = Date.now();
+  const timings = { addChatMs: null, addPronoteMs: null, iframeVisibleWaitMs: null, iframeClickMs: null, lockClickMs: null };
   try {
+    let step = Date.now();
+    await add(page, "chat").click();
+    timings.addChatMs = Date.now() - step;
+    step = Date.now();
+    await add(page, "pronote").click();
+    timings.addPronoteMs = Date.now() - step;
+    const chat = panel(page, "chat");
+    const pronote = panel(page, "pronote");
+    await pronote.evaluate(el => { el.dataset.jxFocused = "true"; });
+    await interactInsideChat(page, timings);
+    step = Date.now();
     await lock(page).click();
+    timings.lockClickMs = Date.now() - step;
+    await expect(chat).toHaveCSS("display", "flex");
+    await expect(pronote).toHaveCSS("display", "none");
+    const computed = await page.evaluate(() => ({
+      chat: getComputedStyle(document.querySelector("#v29-panels .v29-chat-workspace")).display,
+      pronote: getComputedStyle(document.querySelector("#v29-panels .v29-pronote-workspace")).display
+    }));
+    expect(computed).toEqual({ chat: "flex", pronote: "none" });
   } finally {
-    timings.lockClickMs = Date.now() - lockClickStarted;
     timings.totalMs = Date.now() - started;
     await testInfo.attach("cold-start-timings.json", {
       body: JSON.stringify(timings, null, 2),
@@ -128,16 +137,7 @@ test("a real click inside Chat wins over a stale PRONOTE focus marker", async ({
     });
     console.log("[AXION_CHAT_COLD_START_TIMINGS]", JSON.stringify(timings));
   }
-  await expect(chat).toHaveCSS("display", "flex");
-  await expect(pronote).toHaveCSS("display", "none");
-  const computed = await page.evaluate(() => ({
-    chat: getComputedStyle(document.querySelector("#v29-panels .v29-chat-workspace")).display,
-    pronote: getComputedStyle(document.querySelector("#v29-panels .v29-pronote-workspace")).display
-  }));
-  expect(computed).toEqual({ chat: "flex", pronote: "none" });
-});
-
-test("the last explicitly selected dock panel is used when LOCK IN is clicked immediately", async ({ page }) => {
+});test("the last explicitly selected dock panel is used when LOCK IN is clicked immediately", async ({ page }) => {
   await add(page, "chat").click();
   await add(page, "pronote").click();
   await add(page, "chat").click();
