@@ -365,17 +365,85 @@ test("Observatory command bar controls Normal, Focus 40Hz target and Sunset disp
 });
 
 
-test("LOCK IN follows the focused embedded panel instead of always choosing the last panel", async ({ page }) => {
+test("LOCK IN isolates the actually focused embedded panel and STOP restores styles across repeated cycles", async ({ page }) => {
   await page.locator('.dock [data-v29-add="chat"]').click();
   await page.locator('.dock [data-v29-add="pronote"]').click();
   const chatPanel = page.locator('#v29-panels .v29-chat-workspace');
   const pronotePanel = page.locator('#v29-panels .v29-pronote-workspace');
-  await expect(chatPanel.locator('iframe')).toBeVisible();
+  const chatFrame = chatPanel.locator('iframe');
+  await expect(chatFrame).toBeVisible();
   await expect(pronotePanel.locator('iframe')).toBeVisible();
-  await chatPanel.locator('iframe').focus();
+  const originalInlineDisplay = await Promise.all([chatPanel, pronotePanel].map(panel =>
+    panel.evaluate(el => ({ value: el.style.getPropertyValue('display'), priority: el.style.getPropertyPriority('display') }))
+  ));
+  for (let cycle = 0; cycle < 3; cycle++) {
+    await page.frameLocator('iframe.v29-chat-frame').locator('body').click({ position: { x: 24, y: 24 } });
+    await page.locator('#jx-lock-in').click();
+    await expect(chatPanel).toHaveCSS('display', 'flex');
+    await expect(pronotePanel).toHaveCSS('display', 'none');
+    await expect(chatPanel).not.toHaveAttribute('data-jx-focus-hidden', 'true');
+    await expect(pronotePanel).toHaveAttribute('data-jx-focus-hidden', 'true');
+    await page.locator('#jx-stop').click();
+    await expect(chatPanel).toHaveCSS('display', 'flex');
+    await expect(pronotePanel).toHaveCSS('display', 'flex');
+    const restoredInlineDisplay = await Promise.all([chatPanel, pronotePanel].map(panel =>
+      panel.evaluate(el => ({ value: el.style.getPropertyValue('display'), priority: el.style.getPropertyPriority('display') }))
+    ));
+    expect(restoredInlineDisplay).toEqual(originalInlineDisplay);
+  }
+});
+
+test("LOCK IN without a focused Observatory panel leaves every panel visible", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  await page.locator('.dock [data-v29-add="pronote"]').click();
+  const panels = page.locator('#v29-panels .v29-panel');
+  // Exercise the real LOCK IN -> STOP reset before seeding stale DOM-only markers.
   await page.locator('#jx-lock-in').click();
-  await expect(chatPanel).toBeVisible();
-  await expect(pronotePanel).toBeHidden();
+  await page.locator('#jx-stop').click();
+  await expect(page.locator('#jx-lock-status')).toContainText('STOP acknowledged');
+  await page.evaluate(() => {
+    document.querySelectorAll('#v29-panels .v29-panel').forEach(panel => {
+      delete panel.dataset.jxActive;
+      panel.dataset.jxFocused = 'true';
+      delete panel.dataset.jxFocusHidden;
+    });
+    document.activeElement?.blur?.();
+  });
+  await page.locator('#jx-lock-in').click();
+  await expect(page.locator('#jx-lock-status')).toContainText('NO FOCUSED PANEL');
+  await expect.poll(() => panels.evaluateAll(nodes => nodes.every(panel => !panel.hasAttribute('data-jx-focus-hidden')))).toBe(true);
+  await expect(page.locator('#v29-panels .v29-chat-workspace')).toHaveCSS('display', 'flex');
+  await expect(page.locator('#v29-panels .v29-pronote-workspace')).toHaveCSS('display', 'flex');
+});
+
+test("panels added dynamically during LOCK IN stay hidden unless focused", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  const chatPanel = page.locator('#v29-panels .v29-chat-workspace');
+  await page.frameLocator('iframe.v29-chat-frame').locator('body').click({ position: { x: 24, y: 24 } });
+  await page.locator('#jx-lock-in').click();
+  await page.evaluate(() => {
+    const panel = document.createElement('section');
+    panel.className = 'v29-panel';
+    panel.dataset.type = 'dynamic-test';
+    panel.innerHTML = '<div class="v29-panel-body">Dynamic panel</div>';
+    document.querySelector('#v29-panels').append(panel);
+  });
+  const dynamicPanel = page.locator('#v29-panels .v29-panel[data-type="dynamic-test"]');
+  await expect(dynamicPanel).toHaveCSS('display', 'none');
+  await expect(chatPanel).toHaveCSS('display', 'flex');
+});
+
+test("PRONOTE remains hidden when the viewport resizes during LOCK IN", async ({ page }) => {
+  await page.locator('.dock [data-v29-add="chat"]').click();
+  await page.locator('.dock [data-v29-add="pronote"]').click();
+  const chatPanel = page.locator('#v29-panels .v29-chat-workspace');
+  const pronotePanel = page.locator('#v29-panels .v29-pronote-workspace');
+  await page.frameLocator('iframe.v29-chat-frame').locator('body').click({ position: { x: 24, y: 24 } });
+  await page.locator('#jx-lock-in').click();
+  await expect(pronotePanel).toHaveCSS('display', 'none');
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(pronotePanel).toHaveCSS('display', 'none');
+  await expect(chatPanel).toHaveCSS('display', 'flex');
 });
 
 

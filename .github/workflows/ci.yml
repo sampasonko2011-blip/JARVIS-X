@@ -44,8 +44,24 @@ jobs:
       - name: Type-check the AI Builder approval gateway
         run: deno check supabase/functions/ai-builder-approval/index.ts
       - run: npm test
+      - name: Syntax-check all Playwright specs and Observatory runtime scripts
+        run: |
+          for f in e2e/*.mjs; do node --check "$f"; done
+          for f in hq/*.mjs; do node --check "$f"; done
+          node --check hq/observatory-v29.js
+          node --check hq/observatory-v31.js
+          node --check hq/observatory.js
+          node --check hq/observatory-auth.js
+          node --check hq/observatory-v32.js
+          node --check hq/interstellar-v30.js
+          node --check hq/hq.js
+          node --check hq/sw.js
+          node --check hq/local-chat-preflight.js
+          node --check scripts/orbit-evaluate.mjs
+          node --check scripts/provider-smoke.mjs
+          node --check hq/mission-control.js
       - name: Install Chromium for browser tests
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
       - name: Run HQ browser end-to-end tests
         run: npm run test:e2e
       - name: Upload Playwright failure diagnostics
@@ -58,25 +74,6 @@ jobs:
             playwright-report/**
           if-no-files-found: warn
           retention-days: 7
-      - name: Validate evaluator syntax
-        run: node --check scripts/orbit-evaluate.mjs
-      - name: Validate Mission Control script syntax
-        run: node --check hq/mission-control.js
-      - name: Validate provider smoke-test script syntax
-        run: node --check scripts/provider-smoke.mjs
-      - name: Validate HQ service worker syntax
-        run: node --check hq/sw.js
-      - name: Validate Observatory v32 scripts
-        run: |
-          node --check hq/observatory.js
-          node --check hq/observatory-auth.js
-          node --check hq/observatory-v31.js
-          node --check hq/observatory-v32.js
-          node --check hq/interstellar-v30.js
-      - name: Validate local runtime preflight syntax
-        run: node --check hq/local-chat-preflight.js
-      - name: Validate HQ chat client syntax
-        run: node --check hq/hq.js
       - run: npm run benchmark
       - name: Runtime comparison benchmark
         run: npm run benchmark:runtime
@@ -92,6 +89,33 @@ jobs:
             hq/local-chat-engine.bundle.js
           if-no-files-found: warn
           retention-days: 14
+  webkit-probes:
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Install WebKit for opt-in diagnostics
+        run: npx playwright install --with-deps webkit
+      - name: Run isolated WebKit probes
+        env:
+          PROBES: "1"
+        run: npx playwright test --grep @probe --project=webkit-lock-in
+      - name: Upload WebKit probe diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axion-webkit-probes-${{ github.sha }}
+          path: |
+            test-results/**
+            playwright-report/**
+          if-no-files-found: warn
+          retention-days: 7
   sync-bundle:
     needs: verify
     if: github.ref == 'refs/heads/feat/p0-security-reconciliation-spatial-hud' || github.ref == 'refs/heads/feat/spatial-observatory-unified-os'
