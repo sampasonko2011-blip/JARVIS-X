@@ -180,6 +180,26 @@ for (const viewport of [{ width: 820, height: 1180 }, { width: 1180, height: 820
   });
 }
 
+test("a pointer tap without a 5px drag does not promote or persist panel geometry", async ({ page }) => {
+  await add(page, "chat").click();
+  const target = panel(page, "chat");
+  const handle = target.locator(".jx-v31-resize");
+  const beforeStorage = await page.evaluate(() => localStorage.getItem("jarvis_x_v31_panel_geometry"));
+  await expect(target).not.toHaveClass(/jx-v31-manual-geometry/);
+  const box = await handle.boundingBox();
+  expect(box).not.toBeNull();
+  await handle.evaluate((el, point) => {
+    const x = point.x + point.width / 2;
+    const y = point.y + point.height / 2;
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 17, pointerType: "touch", button: 0, clientX: x, clientY: y }));
+    el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 17, pointerType: "touch", button: 0, clientX: x + 2, clientY: y + 2 }));
+  }, box);
+  await expect(target).not.toHaveClass(/jx-v31-manual-geometry/);
+  await expect(target).not.toHaveClass(/jx-v31-dragging/);
+  expect(await page.evaluate(() => document.documentElement.classList.contains("jx-v31-drag-active"))).toBe(false);
+  expect(await page.evaluate(() => localStorage.getItem("jarvis_x_v31_panel_geometry"))).toBe(beforeStorage);
+});
+
 test("a wanted portrait panel is clamped in landscape and restored without rewriting storage", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   const wanted = { chat: { left: 24, top: 700, width: 360, height: 200 } };
