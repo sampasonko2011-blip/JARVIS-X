@@ -4,9 +4,11 @@ test.beforeEach(async ({ page, browserName }) => {
   await page.goto("/observatory.html", { waitUntil: "domcontentloaded", timeout: 5000 });
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  // These tests target panel focus/geometry, not the animated cinema intro.
-  await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 10000 });
-  await page.evaluate(() => document.querySelector("#skip-boot")?.click());
+  // Use the same trusted boot-skip interaction as the Observatory integration suite.
+  const skipBoot = page.locator("#skip-boot");
+  if (await skipBoot.isVisible().catch(() => false)) {
+    await skipBoot.click({ timeout: 1500 });
+  }
   await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 5000 });
 });
 
@@ -128,13 +130,27 @@ test("a wanted portrait panel is clamped in landscape and restored without rewri
   await add(page, "chat").click();
   const panelBox = panel(page, "chat");
   await expect(panelBox).toBeVisible();
+  await expect(panelBox).toHaveClass(/jx-v31-manual-geometry/);
   const handle = panelBox.locator(".jx-v31-resize");
   await expect.poll(async () => (await panelBox.boundingBox())?.y ?? -1).toBe(700);
   await page.setViewportSize({ width: 1180, height: 820 });
-  await expect.poll(async () => {
-    const h = await handle.boundingBox(), d = await page.locator(".dock").boundingBox();
-    return h && d ? h.y + h.height <= d.y - 8 : false;
-  }, { timeout: 5000 }).toBe(true);
+  const rotationProbe = () => page.evaluate(() => {
+    const handle = document.querySelector("#v29-panels .v29-chat-workspace .jx-v31-resize");
+    const dock = document.querySelector(".dock");
+    if (!handle || !dock) return null;
+    const h = handle.getBoundingClientRect();
+    const d = dock.getBoundingClientRect();
+    const hit = document.elementFromPoint(h.x + h.width / 2, h.y + h.height / 2);
+    return {
+      handleBottom: h.bottom,
+      limit: d.top - 8,
+      gap: d.top - 8 - h.bottom,
+      topOk: h.top >= 68,
+      hitResize: Boolean(hit && (hit === handle || handle.contains(hit)))
+    };
+  });
+  await expect.poll(async () => (await rotationProbe())?.gap ?? -Infinity, { timeout: 5000 }).toBeGreaterThanOrEqual(0);
+  expect(await rotationProbe()).toMatchObject({ topOk: true, hitResize: true });
   expect(await page.evaluate(() => localStorage.getItem("jarvis_x_v31_panel_geometry"))).toBe(serialized);
   await page.setViewportSize({ width: 820, height: 1180 });
   await expect.poll(async () => (await panelBox.boundingBox())?.y ?? -1, { timeout: 5000 }).toBe(700);
@@ -172,8 +188,7 @@ test("@probe: WebKit immediate real iframe click after add", async ({ page, brow
   try {
     await add(page, "chat").click();
     const target = page.frameLocator("iframe.v29-chat-frame")
-      .getByRole("button", { name: /AXION M1 \/ CLOUD/ });
-    await target.click({ timeout: 5000 });
+      .getByRole("button", { name: /AXION M1 \/ CLOUD/ });    await target.click({ timeout: 5000 });
     report.result = "success";
   } catch (error) {
     report.result = "failure";
@@ -357,8 +372,7 @@ test("@probe: landscape panel flow, iframe identity and dock stability", async (
           pre,
           parentHit,
           result: "failure",
-          error: error?.message ?? String(error)
-        };
+          error: error?.message ?? String(error)        };
       }
     }
 
