@@ -53,7 +53,7 @@ jobs:
       - name: Install WebKit
         run: npx playwright install --with-deps webkit
       - name: Run WebKit control and LOCK IN suite
-        run: npx playwright test --config=playwright.config.mjs --project=webkit-lock-in --workers=${{ matrix.workers }}
+        run: npx playwright test --config=playwright.config.mjs --project=webkit-lock-in --workers=${{ matrix.workers }} --repeat-each=${{ matrix.name == 'workers1' && 3 || 1 }}
         env:
           WK_DPR: "${{ matrix.dpr }}"
           WK_REDUCED: "${{ matrix.reduced || '' }}"
