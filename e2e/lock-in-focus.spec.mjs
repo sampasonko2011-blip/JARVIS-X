@@ -10,6 +10,17 @@ test.beforeEach(async ({ page, browserName }) => {
   await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 5000 });
 });
 
+async function interactInsideChat(page) {
+  const chat = page.frameLocator("iframe.v29-chat-frame");
+  const target = chat.getByRole("button", { name: /AXION M1 \/ CLOUD/ });
+  await expect(target).toBeVisible({ timeout: 15000 });
+  await target.click();
+}
+
+const panel = (page, type) => page.locator(`#v29-panels .v29-${type}-workspace`);
+const add = (page, type) => page.locator(`.dock [data-v29-add="${type}"]`);
+const lock = page => page.locator("#jx-lock-in");
+
 test("a real click inside Chat wins over a stale PRONOTE focus marker", async ({ page }) => {
   await add(page, "chat").click();
   await add(page, "pronote").click();
