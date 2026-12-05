@@ -89,33 +89,6 @@ jobs:
             hq/local-chat-engine.bundle.js
           if-no-files-found: warn
           retention-days: 14
-  webkit-probes:
-    if: github.event_name == 'workflow_dispatch'
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install
-      - name: Install WebKit for opt-in diagnostics
-        run: npx playwright install --with-deps webkit
-      - name: Run isolated WebKit probes
-        env:
-          PROBES: "1"
-        run: npx playwright test --grep @probe --project=webkit-lock-in
-      - name: Upload WebKit probe diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: axion-webkit-probes-${{ github.sha }}
-          path: |
-            test-results/**
-            playwright-report/**
-          if-no-files-found: warn
-          retention-days: 7
   sync-bundle:
     needs: verify
     if: github.ref == 'refs/heads/feat/p0-security-reconciliation-spatial-hud' || github.ref == 'refs/heads/feat/spatial-observatory-unified-os'
