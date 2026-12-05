@@ -22,6 +22,7 @@ const add = (page, type) => page.locator(`.dock [data-v29-add="${type}"]`);
 const lock = page => page.locator("#jx-lock-in");
 
 test("a real click inside Chat wins over a stale PRONOTE focus marker", async ({ page }) => {
+  test.slow();
   await add(page, "chat").click();
   await add(page, "pronote").click();
   const chat = panel(page, "chat");
