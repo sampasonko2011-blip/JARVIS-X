@@ -1,0 +1,72 @@
+name: WebKit diagnostic matrix
+
+on:
+  push:
+    branches: [exp/webkit-matrix]
+
+concurrency:
+  group: webkit-matrix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: baseline
+            workers: 2
+            dpr: 2
+          - name: workers1
+            workers: 1
+            dpr: 2
+          - name: dpr1
+            workers: 2
+            dpr: 1
+          - name: reducedMotion
+            workers: 2
+            dpr: 2
+            reduced: "1"
+          - name: noBackdrop
+            workers: 2
+            dpr: 2
+            noBackdrop: "1"
+          - name: noAnim
+            workers: 2
+            dpr: 2
+            noAnim: "1"
+          - name: noCanvas
+            workers: 2
+            dpr: 2
+            noCanvas: "1"
+          - name: all3
+            workers: 1
+            dpr: 1
+            reduced: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Run WebKit control and LOCK IN suite
+        run: npx playwright test --config=playwright.config.mjs --project=webkit-lock-in --workers=${{ matrix.workers }}
+        env:
+          WK_DPR: "${{ matrix.dpr }}"
+          WK_REDUCED: "${{ matrix.reduced || '' }}"
+          WK_NO_BACKDROP: "${{ matrix.noBackdrop || '' }}"
+          WK_NO_ANIM: "${{ matrix.noAnim || '' }}"
+          WK_NO_CANVAS: "${{ matrix.noCanvas || '' }}"
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wk-${{ matrix.name }}
+          path: |
+            test-results/**
+            playwright-report/**
+          if-no-files-found: warn
+          retention-days: 7
