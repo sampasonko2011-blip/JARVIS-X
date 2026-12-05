@@ -4,12 +4,70 @@ test.beforeEach(async ({ page, browserName }) => {
   await page.goto("/observatory.html", { waitUntil: "domcontentloaded", timeout: 5000 });
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  // Use the same trusted boot-skip interaction as the Observatory integration suite.
-  const skipBoot = page.locator("#skip-boot");
-  if (await skipBoot.isVisible().catch(() => false)) {
-    await skipBoot.click({ timeout: 1500 });
-  }
+  // Keep the panel suite independent from WebKit's parent-document actionability stall.
+  await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 10000 });
+  await page.evaluate(() => document.querySelector("#skip-boot")?.click());
   await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 5000 });
+});
+
+test("@probe: WebKit parent actionability with reduced motion", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "WebKit-only parent-document actionability diagnostic");
+  const report = { browserName, cases: [] };
+  for (const reducedMotion of ["reduce", "no-preference"]) {
+    await page.emulateMedia({ reducedMotion });
+    const sample = await page.evaluate(async () => {
+      const started = performance.now();
+      let ticks = 0;
+      const cadence = await Promise.race([
+        new Promise(resolve => {
+          const step = () => {
+            ticks += 1;
+            if (ticks >= 4) resolve({ raf: "running", ticks, elapsedMs: Math.round(performance.now() - started) });
+            else requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }),
+        new Promise(resolve => setTimeout(() => resolve({ raf: "timeout", ticks, elapsedMs: Math.round(performance.now() - started) }), 1200))
+      ]);
+      return {
+        ...cadence,
+        animationCount: document.getAnimations().length,
+        runningAnimations: document.getAnimations().filter(animation => animation.playState === "running").length,
+        bootDisplay: getComputedStyle(document.querySelector("#jx-cinema-boot")).display,
+        skipVisible: (() => {
+          const el = document.querySelector("#skip-boot");
+          return Boolean(el && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width);
+        })()
+      };
+    });
+    const action = { reducedMotion, sample, click: "not-attempted" };
+    try {
+      await add(page, "chat").click({ timeout: 3000 });
+      action.click = "success";
+    } catch (error) {
+      action.click = "failure";
+      action.error = error?.message ?? String(error);
+    }
+    action.postClick = await page.evaluate(() => ({
+      animationCount: document.getAnimations().length,
+      bootDisplay: getComputedStyle(document.querySelector("#jx-cinema-boot")).display,
+      dockButton: (() => {
+        const el = document.querySelector('.dock [data-v29-add="chat"]');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return { rect: r.toJSON(), hit: hit?.className || hit?.tagName || null };
+      })()
+    }));
+    report.cases.push(action);
+    if (reducedMotion === "reduce") {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 10000 });
+      await page.evaluate(() => document.querySelector("#skip-boot")?.click());
+      await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 5000 });
+    }
+  }
+  console.log("[AXION_WEBKIT_PARENT_ACTIONABILITY]", JSON.stringify(report));
 });
 
 async function interactInsideChat(page) {
