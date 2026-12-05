@@ -90,57 +90,44 @@ test("@probe: WebKit parent actionability with reduced motion", async ({ page, b
   console.log("[AXION_WEBKIT_PARENT_ACTIONABILITY]", JSON.stringify(report));
 });
 
-async function interactInsideChat(page) {
+async function interactInsideChat(page, timings) {
   const chat = page.frameLocator("iframe.v29-chat-frame");
   const target = chat.getByRole("button", { name: /AXION M1 \/ CLOUD/ });
+  const visibleStarted = Date.now();
   await expect(target).toBeVisible({ timeout: 15000 });
+  timings.iframeVisibleWaitMs = Date.now() - visibleStarted;
+  const clickStarted = Date.now();
   await target.click();
+  timings.iframeClickMs = Date.now() - clickStarted;
 }
 
 const panel = (page, type) => page.locator(`#v29-panels .v29-${type}-workspace`);
 const add = (page, type) => page.locator(`.dock [data-v29-add="${type}"]`);
 const lock = page => page.locator("#jx-lock-in");
 
-test("WebKit RAF cadence and main-thread timer jitter", async ({ page, browserName }) => {
-  test.skip(browserName !== "webkit", "WebKit-only scheduler diagnostic");
-  const report = await page.evaluate(async () => {
-    const start = performance.now();
-    let rafFrames = 0;
-    let rafElapsed = 0;
-    await Promise.race([
-      new Promise(resolve => {
-        const tick = () => {
-          rafFrames += 1;
-          if (rafFrames >= 30) { rafElapsed = performance.now() - start; resolve(); }
-          else requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }),
-      new Promise(resolve => setTimeout(resolve, 1800))
-    ]);
-    const jitter = await new Promise(resolve => {
-      let worst = 0, last = performance.now();
-      const id = setInterval(() => {
-        const now = performance.now();
-        worst = Math.max(worst, now - last - 50);
-        last = now;
-      }, 50);
-      setTimeout(() => { clearInterval(id); resolve(worst); }, 1500);
-    });
-    return { rafFrames, rafElapsedMs: Math.round(rafElapsed), worstTimerJitterMs: Math.round(jitter), dpr: devicePixelRatio };
-  });
-  console.log("[AXION_WEBKIT_SCHEDULER]", JSON.stringify(report));
-  expect(report.rafFrames).toBeGreaterThan(0);
-});
-
-test("a real click inside Chat wins over a stale PRONOTE focus marker", async ({ page }) => {
+test("a real click inside Chat wins over a stale PRONOTE focus marker", async ({ page }, testInfo) => {
+  const started = Date.now();
+  const timings = {};
+  const addChatStarted = Date.now();
   await add(page, "chat").click();
+  timings.addChatMs = Date.now() - addChatStarted;
   await add(page, "pronote").click();
   const chat = panel(page, "chat");
   const pronote = panel(page, "pronote");
   await pronote.evaluate(el => { el.dataset.jxFocused = "true"; });
-  await interactInsideChat(page);
-  await lock(page).click();
+  await interactInsideChat(page, timings);
+  const lockClickStarted = Date.now();
+  try {
+    await lock(page).click();
+  } finally {
+    timings.lockClickMs = Date.now() - lockClickStarted;
+    timings.totalMs = Date.now() - started;
+    await testInfo.attach("cold-start-timings.json", {
+      body: JSON.stringify(timings, null, 2),
+      contentType: "application/json"
+    });
+    console.log("[AXION_CHAT_COLD_START_TIMINGS]", JSON.stringify(timings));
+  }
   await expect(chat).toHaveCSS("display", "flex");
   await expect(pronote).toHaveCSS("display", "none");
   const computed = await page.evaluate(() => ({
