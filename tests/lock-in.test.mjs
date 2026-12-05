@@ -25,7 +25,10 @@ test('LOCK IN and STOP controls are present and the controller is loaded', () =>
 test('LOCK IN isolates the active view and keeps inputs touch-sized', () => {
   assert.ok(module.includes('jx-lock-in'));
   assert.ok(module.includes('visibleView()'));
-  assert.ok(module.includes('addEventListener("focusin"'));
+  assert.ok(module.includes('addEventListener("pointerdown"'));
+  assert.ok(module.includes('addEventListener("keydown"'));
+  assert.ok(module.includes('Boolean(navigator.userActivation?.isActive)'));
+  assert.ok(!module.includes('document.activeElement?.closest?.("#v29-panels .v29-panel")'));
   assert.ok(css.includes('overflow:auto;overscroll-behavior:contain'));
   assert.ok(css.includes('min-height:48px'));
   assert.ok(css.includes('width:100%'));

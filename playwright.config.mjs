@@ -6,10 +6,20 @@ export default defineConfig({
   reporter: "list",
   timeout: 20_000,
   expect: { timeout: 5_000 },
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "webkit-lock-in",
+      testMatch: /lock-in-focus\.spec\.mjs$/,
+      use: { ...devices["Desktop Safari"], deviceScaleFactor: 1 },
+    },
+  ],
   use: {
     baseURL: "http://127.0.0.1:4173",
     trace: "retain-on-failure",
-    ...devices["Desktop Chrome"],
   },
   webServer: {
     command: "python3 -m http.server 4173 --directory hq",

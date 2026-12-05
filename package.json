@@ -11,7 +11,7 @@
     "evaluate:orbit": "node scripts/orbit-evaluate.mjs",
     "scout:models": "node scripts/model-scout.mjs",
     "benchmark:live": "node scripts/run-live-benchmark.mjs",
-    "test:e2e": "playwright test --config=playwright.config.mjs",
+    "test:e2e": "playwright test --config=playwright.config.mjs --project=chromium && playwright test --config=playwright.config.mjs --project=webkit-lock-in --workers=1",
     "forge:local": "node scripts/forge-local-runner.mjs",
     "forge:sandbox": "node scripts/forge-sandbox-runner.mjs",
     "build:local-chat": "esbuild hq/local-chat-engine.js --bundle --format=iife --platform=browser --target=es2022 --outfile=hq/local-chat-engine.bundle.js && node scripts/verify-local-chat-engine-bundle.mjs",

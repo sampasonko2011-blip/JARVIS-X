@@ -24,8 +24,15 @@ test("v31 moves, resizes and persists the unified panel while preserving LOCK IN
  await page.mouse.up();
  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry")||"{}").chat?.left)).toBeGreaterThan(Math.round(before.x));
  const sizeBefore=await panel.boundingBox();
- const rb=await panel.locator(".jx-v31-resize").boundingBox();
+ const resizeHandle=panel.locator(".jx-v31-resize");
+ const rb=await resizeHandle.boundingBox();
  if(!sizeBefore||!rb) throw new Error("v31 resize handle or panel has no layout box");
+ const resizeTargetReceivesPointer=await resizeHandle.evaluate(el=>{
+  const rect=el.getBoundingClientRect();
+  const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+  return hit===el||el.contains(hit);
+ });
+ expect(resizeTargetReceivesPointer).toBe(true);
  await page.mouse.move(rb.x+rb.width/2,rb.y+rb.height/2);
  await page.mouse.down();
  await page.mouse.move(rb.x+rb.width/2-55,rb.y+rb.height/2+40,{steps:6});
@@ -41,6 +48,7 @@ test("v31 moves, resizes and persists the unified panel while preserving LOCK IN
  expect(restored).not.toBeNull();
  expect(Math.round(restored.width)).toBe(saved.width);
  expect(Math.round(restored.x)).toBe(saved.left);
+ await panel.locator(".v29-handle").click();
  await page.locator("#jx-lock-in").click();
  await expect(panel).toHaveAttribute("data-jx-focused","true");
  await expect(page.locator("#jx-lock-status")).toContainText("LOCKED");
