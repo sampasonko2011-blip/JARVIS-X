@@ -14,8 +14,12 @@ export default defineConfig({
     },
     {
       name: "webkit-lock-in",
-      testMatch: /lock-in-focus\.spec\.mjs$/,
-      use: { ...devices["Desktop Safari"] },
+      testMatch: [/lock-in-focus\.spec\.mjs$/, /webkit-control\.spec\.mjs$/],
+      use: {
+        ...devices["Desktop Safari"],
+        ...(process.env.WK_DPR ? { deviceScaleFactor: Number(process.env.WK_DPR) } : {}),
+        reducedMotion: process.env.WK_REDUCED === "1" ? "reduce" : "no-preference",
+      },
     },
   ],
   use: {
