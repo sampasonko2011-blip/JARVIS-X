@@ -101,7 +101,7 @@ const panel = (page, type) => page.locator(`#v29-panels .v29-${type}-workspace`)
 const add = (page, type) => page.locator(`.dock [data-v29-add="${type}"]`);
 const lock = page => page.locator("#jx-lock-in");
 
-test("@probe: WebKit RAF cadence and main-thread timer jitter", async ({ page, browserName }) => {
+test("WebKit RAF cadence and main-thread timer jitter", async ({ page, browserName }) => {
   test.skip(browserName !== "webkit", "WebKit-only scheduler diagnostic");
   const report = await page.evaluate(async () => {
     const start = performance.now();
