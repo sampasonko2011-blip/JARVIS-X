@@ -659,140 +659,246 @@ test("@probe: WebKit parent and Chat iframe rAF cadence after add", async ({ pag
   }
 });
 
-test("@probe: AXION modal A/B lock-in actionability", async ({ page }, testInfo) => {
-  const report = { browserName: testInfo.project.name, cases: [] };
+test("AXION modal A/B/C parent LOCK IN actionability probe", async ({ page }, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "webkit-lock-in" ||
+    process.env.WK_DPR !== "1" ||
+    process.env.WK_REDUCED === "1",
+    "Run only in the workers1 and dpr1 WebKit matrix jobs"
+  );
+  test.setTimeout(60_000);
 
-  const measureLock = async (label) => {
-    const lockButton = lock(page);
-    const before = await lockButton.evaluate(el => {
-      const r = el.getBoundingClientRect();
-      const x = r.left + r.width / 2;
-      const y = r.top + r.height / 2;
-      const hit = document.elementFromPoint(x, y);
-      return {
-        lockRect: r.toJSON(),
-        scrollY,
-        viewport: { width: innerWidth, height: innerHeight },
-        elementFromPoint: hit ? {
-          tag: hit.tagName,
-          id: hit.id || null,
-          className: typeof hit.className === "string" ? hit.className : null,
-          isLockOrChild: hit === el || el.contains(hit)
-        } : null,
-        animations: document.getAnimations().map(animation => ({
-          playState: animation.playState,
-          currentTime: animation.currentTime
-        }))
-      };
-    });
+  const report = {
+    project: testInfo.project.name,
+    wkDpr: process.env.WK_DPR ?? null,
+    wkReduced: process.env.WK_REDUCED ?? null,
+    cases: []
+  };
+  const frameForChat = () => page.frameLocator("iframe.v29-chat-frame");
 
-    const sample = { label, before, scrollIntoViewMs: null, scrollIntoViewError: null,
-      afterScroll: null, clickMs: null, clickResult: "not-attempted", clickError: null };
+  const readModalState = async frame => frame.locator("#jx42-engine-modal").evaluate(backdrop => ({
+    hidden: backdrop.hidden,
+    ariaHidden: backdrop.getAttribute("aria-hidden"),
+    bodyModalOpen: document.body.classList.contains("jx42-modal-open"),
+    dialogRole: backdrop.querySelector('[role="dialog"]')?.getAttribute("aria-label") ?? null
+  }));
 
-    let started = Date.now();
-    try {
-      await lockButton.scrollIntoViewIfNeeded({ timeout: 2500 });
-      sample.scrollIntoViewMs = Date.now() - started;
-    } catch (error) {
-      sample.scrollIntoViewMs = Date.now() - started;
-      sample.scrollIntoViewError = error?.message ?? String(error);
-    }
-
-    sample.afterScroll = await lockButton.evaluate(el => {
-      const r = el.getBoundingClientRect();
-      const x = r.left + r.width / 2;
-      const y = r.top + r.height / 2;
-      const hit = document.elementFromPoint(x, y);
-      return {
-        lockRect: r.toJSON(),
-        scrollY,
-        viewport: { width: innerWidth, height: innerHeight },
-        elementFromPoint: hit ? {
-          tag: hit.tagName,
-          id: hit.id || null,
-          className: typeof hit.className === "string" ? hit.className : null,
-          isLockOrChild: hit === el || el.contains(hit)
-        } : null,
-        animations: document.getAnimations().map(animation => ({
-          playState: animation.playState,
-          currentTime: animation.currentTime
-        }))
-      };
-    });
-
-    started = Date.now();
-    try {
-      await lockButton.click({ timeout: 3500 });
-      sample.clickMs = Date.now() - started;
-      sample.clickResult = "success";
-    } catch (error) {
-      sample.clickMs = Date.now() - started;
-      sample.clickResult = "failure";
-      sample.clickError = error?.message ?? String(error);
-    }
-    report.cases.push(sample);
-    console.log("[AXION_MODAL_AB_PROBE]", JSON.stringify(sample));
+  const resetPage = async () => {
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 10_000 });
+    await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 15_000 });
+    await page.evaluate(() => document.querySelector("#skip-boot")?.click());
+    await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 10_000 });
   };
 
-  // Case A: a trusted click in the Chat iframe without opening ENGINE & MODEL.
-  await add(page, "chat").click();
-  await add(page, "pronote").click();
-  const chatBody = page.frameLocator("iframe.v29-chat-frame").locator("body");
-  const caseA = { name: "A-chat-body-no-modal", dialogOpenBeforeClose: false,
-    iframeClick: "not-attempted" };
-  try {
-    await chatBody.click({ position: { x: 24, y: 24 }, timeout: 2500 });
-    caseA.iframeClick = "success";
-  } catch (error) {
-    caseA.iframeClick = "failure";
-    caseA.iframeClickError = error?.message ?? String(error);
-  }
-  caseA.dialogOpen = await page.frameLocator("iframe.v29-chat-frame")
-    .locator("#jx42-engine-dialog").evaluate(el => el.open).catch(() => null);
-  report.cases.push(caseA);
-  await measureLock("A-chat-body-no-modal");
-
-  // Reset to a fresh page state so Case B is not contaminated by Case A.
-  await page.reload({ waitUntil: "domcontentloaded", timeout: 5000 });
-  await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 10000 });
-  await page.evaluate(() => document.querySelector("#skip-boot")?.click());
-  await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 5000 });
-
-  // Case B: open ENGINE & MODEL through the real AXION button, then close it with Escape.
-  await add(page, "chat").click();
-  await add(page, "pronote").click();
-  const frame = page.frameLocator("iframe.v29-chat-frame");
-  const axion = frame.getByRole("button", { name: /AXION M1 \/ CLOUD/ });
-  const caseB = { name: "B-axion-open-then-escape", dialogOpenBeforeClose: null,
-    dialogClosedAfterEscape: null, iframeClick: "not-attempted", closeMethod: "Escape" };
-  try {
-    await axion.click({ timeout: 5000 });
-    caseB.iframeClick = "success";
-  } catch (error) {
-    caseB.iframeClick = "failure";
-    caseB.iframeClickError = error?.message ?? String(error);
-  }
-
-  const dialog = frame.locator("#jx42-engine-dialog");
-  caseB.dialogOpenBeforeClose = await dialog.evaluate(el => el.open).catch(() => null);
-  if (caseB.dialogOpenBeforeClose === true) {
+  const beginCase = async name => {
+    const entry = { name, setup: "pending", interaction: "not-attempted", modalMatchesExpected: false };
+    report.cases.push(entry);
     try {
-      await dialog.press("Escape", { timeout: 1500 });
-      await expect(dialog).not.toHaveAttribute("open", "", { timeout: 1500 });
-      caseB.dialogClosedAfterEscape = true;
+      await add(page, "chat").click({ timeout: 15_000 });
+      await add(page, "pronote").click({ timeout: 15_000 });
+      const frame = frameForChat();
+      const axion = frame.getByRole("button", { name: /AXION M1 \/ CLOUD/ });
+      await expect(axion).toBeVisible({ timeout: 15_000 });
+      entry.setup = "success";
+      return { entry, frame, axion };
     } catch (error) {
-      caseB.escapeError = error?.message ?? String(error);
-      caseB.dialogClosedAfterEscape = await dialog.evaluate(el => !el.open).catch(() => false);
+      entry.setup = "failure";
+      entry.setupError = error?.message ?? String(error);
+      return { entry, frame: null, axion: null };
     }
-  } else {
-    caseB.dialogClosedAfterEscape = caseB.dialogOpenBeforeClose === false;
-  }
-  report.cases.push(caseB);
-  await measureLock("B-axion-closed-dialog");
+  };
 
-  await testInfo.attach("modal-ab-timings.json", {
-    body: JSON.stringify(report, null, 2),
-    contentType: "application/json"
-  });
-  console.log("[AXION_MODAL_AB_PROBE]", JSON.stringify(report));
+  const measureLock = async (entry, frame) => {
+    const lockButton = lock(page);
+    const sample = {
+      before: null,
+      afterScroll: null,
+      scrollIntoViewMs: null,
+      scrollIntoViewError: null,
+      clickMs: null,
+      clickResult: "not-attempted",
+      clickError: null,
+      lockPressed: null,
+      lockStatus: null,
+      modalAfterLock: null
+    };
+    entry.lock = sample;
+
+    try {
+      sample.before = await lockButton.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        return {
+          rect: rect.toJSON(),
+          scrollY,
+          viewport: { width: innerWidth, height: innerHeight },
+          computedDisplay: getComputedStyle(el).display,
+          elementFromPoint: hit ? {
+            tag: hit.tagName,
+            id: hit.id || null,
+            className: typeof hit.className === "string" ? hit.className : null,
+            isLockOrChild: hit === el || el.contains(hit)
+          } : null,
+          animations: document.getAnimations().map(animation => ({
+            playState: animation.playState,
+            currentTime: animation.currentTime
+          }))
+        };
+      });
+
+      let started = Date.now();
+      try {
+        await lockButton.scrollIntoViewIfNeeded({ timeout: 5_000 });
+        sample.scrollIntoViewMs = Date.now() - started;
+      } catch (error) {
+        sample.scrollIntoViewMs = Date.now() - started;
+        sample.scrollIntoViewError = error?.message ?? String(error);
+      }
+
+      sample.afterScroll = await lockButton.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        return {
+          rect: rect.toJSON(),
+          scrollY,
+          viewport: { width: innerWidth, height: innerHeight },
+          elementFromPoint: hit ? {
+            tag: hit.tagName,
+            id: hit.id || null,
+            className: typeof hit.className === "string" ? hit.className : null,
+            isLockOrChild: hit === el || el.contains(hit)
+          } : null
+        };
+      });
+
+      started = Date.now();
+      try {
+        await lockButton.click({ timeout: 15_000 });
+        sample.clickMs = Date.now() - started;
+        sample.clickResult = "success";
+        sample.lockPressed = await lockButton.getAttribute("aria-pressed");
+        sample.lockStatus = await page.locator("#jx-lock-status").textContent();
+      } catch (error) {
+        sample.clickMs = Date.now() - started;
+        sample.clickResult = "failure";
+        sample.clickError = error?.message ?? String(error);
+      }
+
+      try {
+        sample.modalAfterLock = await readModalState(frame);
+      } catch (error) {
+        sample.modalAfterLockError = error?.message ?? String(error);
+      }
+    } catch (error) {
+      sample.measurementError = error?.message ?? String(error);
+    }
+
+    console.log("[AXION_MODAL_ABC_PROBE]", JSON.stringify(entry));
+  };
+
+  try {
+    // A: trusted interaction inside Chat, with the custom modal remaining closed.
+    const a = await beginCase("A-chat-body-no-modal");
+    if (a.frame) {
+      try {
+        await a.frame.locator("body").click({ position: { x: 24, y: 24 }, timeout: 5_000 });
+        a.entry.interaction = "success";
+      } catch (error) {
+        a.entry.interaction = "failure";
+        a.entry.interactionError = error?.message ?? String(error);
+      }
+      try {
+        a.entry.modalBeforeLock = await readModalState(a.frame);
+        a.entry.modalMatchesExpected =
+          a.entry.modalBeforeLock.hidden === true &&
+          a.entry.modalBeforeLock.ariaHidden === "true" &&
+          a.entry.modalBeforeLock.bodyModalOpen === false;
+      } catch (error) {
+        a.entry.modalReadError = error?.message ?? String(error);
+      }
+      await measureLock(a.entry, a.frame);
+    }
+
+    // B: open the custom modal, close it through the real Escape handler, then LOCK IN.
+    await resetPage();
+    const b = await beginCase("B-modal-open-then-escape-closed");
+    if (b.frame) {
+      try {
+        await b.axion.click({ timeout: 15_000 });
+        b.entry.interaction = "success";
+      } catch (error) {
+        b.entry.interaction = "failure";
+        b.entry.interactionError = error?.message ?? String(error);
+      }
+      try {
+        b.entry.modalBeforeEscape = await readModalState(b.frame);
+        b.entry.modalOpened =
+          b.entry.modalBeforeEscape.hidden === false &&
+          b.entry.modalBeforeEscape.ariaHidden === "false" &&
+          b.entry.modalBeforeEscape.bodyModalOpen === true;
+      } catch (error) {
+        b.entry.modalReadError = error?.message ?? String(error);
+      }
+      try {
+        await page.keyboard.press("Escape");
+        const backdrop = b.frame.locator("#jx42-engine-modal");
+        await expect(backdrop).toBeHidden({ timeout: 5_000 });
+        b.entry.modalAfterEscape = await readModalState(b.frame);
+        b.entry.modalClosed =
+          b.entry.modalAfterEscape.hidden === true &&
+          b.entry.modalAfterEscape.ariaHidden === "true" &&
+          b.entry.modalAfterEscape.bodyModalOpen === false;
+      } catch (error) {
+        b.entry.escapeError = error?.message ?? String(error);
+      }
+      b.entry.modalMatchesExpected = b.entry.modalOpened === true && b.entry.modalClosed === true;
+      await measureLock(b.entry, b.frame);
+    }
+
+    // C: open the custom modal and deliberately leave it open during LOCK IN.
+    await resetPage();
+    const c = await beginCase("C-modal-left-open");
+    if (c.frame) {
+      try {
+        await c.axion.click({ timeout: 15_000 });
+        c.entry.interaction = "success";
+      } catch (error) {
+        c.entry.interaction = "failure";
+        c.entry.interactionError = error?.message ?? String(error);
+      }
+      try {
+        c.entry.modalBeforeLock = await readModalState(c.frame);
+        c.entry.modalMatchesExpected =
+          c.entry.modalBeforeLock.hidden === false &&
+          c.entry.modalBeforeLock.ariaHidden === "false" &&
+          c.entry.modalBeforeLock.bodyModalOpen === true;
+      } catch (error) {
+        c.entry.modalReadError = error?.message ?? String(error);
+      }
+      await measureLock(c.entry, c.frame);
+    }
+  } catch (error) {
+    report.fatalError = error?.message ?? String(error);
+  } finally {
+    await testInfo.attach("modal-abc-actionability.json", {
+      body: JSON.stringify(report, null, 2),
+      contentType: "application/json"
+    });
+    console.log("[AXION_MODAL_ABC_REPORT]", JSON.stringify(report));
+  }
+
+  const failures = report.cases.filter(entry =>
+    entry.setup !== "success" ||
+    entry.interaction !== "success" ||
+    entry.modalMatchesExpected !== true ||
+    entry.lock?.clickResult !== "success" ||
+    entry.lock?.lockPressed !== "true" ||
+    !String(entry.lock?.lockStatus ?? "").includes("chat")
+  );
+  expect(failures, JSON.stringify(report, null, 2)).toEqual([]);
 });
