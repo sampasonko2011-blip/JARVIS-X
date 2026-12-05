@@ -108,6 +108,7 @@ function setMode(next) {
       ? "LOCKED · NO FOCUSED PANEL · ALL PANELS VISIBLE"
       : "LOCKED · VIEW ISOLATION · " + (activeView || "VIEW_UNKNOWN"))
     : "NORMAL";
+  if (observatory && !active) window.JXObservatoryV31?.revalidate?.();
 }
 
 lockButton?.addEventListener("click", () => setMode(!active));
