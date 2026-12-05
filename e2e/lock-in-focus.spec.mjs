@@ -1,6 +1,26 @@
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page, browserName }) => {
+  if (process.env.WK_REDUCED === "1") await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(({ noBackdrop, noAnim, noCanvas }) => {
+    const install = () => {
+      if (document.getElementById("__webkit_matrix_override")) return;
+      const style = document.createElement("style");
+      style.id = "__webkit_matrix_override";
+      style.textContent = [
+        noBackdrop ? "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" : "",
+        noAnim ? "*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}" : "",
+        noCanvas ? "canvas{visibility:hidden!important}" : ""
+      ].join("\\n");
+      (document.head || document.documentElement).appendChild(style);
+    };
+    new MutationObserver(install).observe(document, { childList: true, subtree: true });
+    install();
+  }, {
+    noBackdrop: process.env.WK_NO_BACKDROP === "1",
+    noAnim: process.env.WK_NO_ANIM === "1",
+    noCanvas: process.env.WK_NO_CANVAS === "1"
+  });
   await page.goto("/observatory.html", { waitUntil: "domcontentloaded", timeout: 5000 });
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -80,6 +100,38 @@ async function interactInsideChat(page) {
 const panel = (page, type) => page.locator(`#v29-panels .v29-${type}-workspace`);
 const add = (page, type) => page.locator(`.dock [data-v29-add="${type}"]`);
 const lock = page => page.locator("#jx-lock-in");
+
+test("@probe: WebKit RAF cadence and main-thread timer jitter", async ({ page, browserName }) => {
+  test.skip(browserName !== "webkit", "WebKit-only scheduler diagnostic");
+  const report = await page.evaluate(async () => {
+    const start = performance.now();
+    let rafFrames = 0;
+    let rafElapsed = 0;
+    await Promise.race([
+      new Promise(resolve => {
+        const tick = () => {
+          rafFrames += 1;
+          if (rafFrames >= 30) { rafElapsed = performance.now() - start; resolve(); }
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+      new Promise(resolve => setTimeout(resolve, 1800))
+    ]);
+    const jitter = await new Promise(resolve => {
+      let worst = 0, last = performance.now();
+      const id = setInterval(() => {
+        const now = performance.now();
+        worst = Math.max(worst, now - last - 50);
+        last = now;
+      }, 50);
+      setTimeout(() => { clearInterval(id); resolve(worst); }, 1500);
+    });
+    return { rafFrames, rafElapsedMs: Math.round(rafElapsed), worstTimerJitterMs: Math.round(jitter), dpr: devicePixelRatio };
+  });
+  console.log("[AXION_WEBKIT_SCHEDULER]", JSON.stringify(report));
+  expect(report.rafFrames).toBeGreaterThan(0);
+});
 
 test("a real click inside Chat wins over a stale PRONOTE focus marker", async ({ page }) => {
   await add(page, "chat").click();
