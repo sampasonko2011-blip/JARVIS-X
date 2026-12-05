@@ -397,10 +397,14 @@ test("LOCK IN without a focused Observatory panel leaves every panel visible", a
   await page.locator('.dock [data-v29-add="chat"]').click();
   await page.locator('.dock [data-v29-add="pronote"]').click();
   const panels = page.locator('#v29-panels .v29-panel');
+  // Exercise the real LOCK IN -> STOP reset before seeding stale DOM-only markers.
+  await page.locator('#jx-lock-in').click();
+  await page.locator('#jx-stop').click();
+  await expect(page.locator('#jx-lock-status')).toContainText('STOP acknowledged');
   await page.evaluate(() => {
     document.querySelectorAll('#v29-panels .v29-panel').forEach(panel => {
-      delete panel.dataset.jxFocused;
       delete panel.dataset.jxActive;
+      panel.dataset.jxFocused = 'true';
       delete panel.dataset.jxFocusHidden;
     });
     document.activeElement?.blur?.();

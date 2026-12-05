@@ -154,3 +154,11 @@ html.jx-v31-drag-active iframe{pointer-events:none!important}
 
 /* LOCK IN isolates the selected workspace in the unified Observatory. */
 .jx-spatial-observatory .v29-panel[data-jx-focus-hidden="true"]{--v31-display:none;}
+
+/* LOCK IN hides only decorative cockpit content; the real panel host stays visible. */
+.jx-spatial-observatory.jx-lock-in:not(.jx-lock-no-focus) .cockpit > .sanctuary > :not(#v29-panels),
+.jx-spatial-observatory.jx-lock-in:not(.jx-lock-no-focus) .jx-workspace-grid{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}

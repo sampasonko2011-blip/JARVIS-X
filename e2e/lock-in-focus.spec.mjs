@@ -72,14 +72,12 @@ test("closing the newest interacted panel falls back to the surviving connected 
 test("a stale historical marker alone never selects a panel", async ({ page }) => {
   await add(page, "chat").click();
   await add(page, "pronote").click();
-  // Reload the persisted panel set so the controller's private in-memory
-  // lastInteractedPanel is genuinely empty before injecting historical DOM markers.
-  await page.reload();
-  await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 10000 });
-  await page.evaluate(() => document.querySelector("#skip-boot")?.click());
-  await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 5000 });
   await expect(panel(page, "chat")).toBeVisible();
   await expect(panel(page, "pronote")).toBeVisible();
+  // Clear the controller's private selection state through its real public flow.
+  await lock(page).click();
+  await page.locator("#jx-stop").click();
+  await expect(page.locator("#jx-lock-status")).toContainText("STOP acknowledged");
   await page.evaluate(() => {
     document.querySelectorAll("#v29-panels .v29-panel").forEach(el => {
       delete el.dataset.jxActive;
@@ -122,24 +120,25 @@ for (const viewport of [{ width: 820, height: 1180 }, { width: 1180, height: 820
   });
 }
 
-test("a persisted portrait panel remains above the dock after rotating to landscape", async ({ page }) => {
+test("a wanted portrait panel is clamped in landscape and restored without rewriting storage", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
+  const wanted = { chat: { left: 24, top: 700, width: 360, height: 200 } };
+  const serialized = JSON.stringify(wanted);
+  await page.evaluate(value => localStorage.setItem("jarvis_x_v31_panel_geometry", value), serialized);
   await add(page, "chat").click();
-  await page.evaluate(() => localStorage.setItem("jarvis_x_v31_panel_geometry", JSON.stringify({
-    chat: { left: 24, top: 950, width: 360, height: 200 }
-  })));
-  await page.reload();
-  await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 10000 });
-  await page.evaluate(() => document.querySelector("#skip-boot")?.click());
-  await expect(page.locator("#jx-cinema-boot")).toBeHidden({ timeout: 5000 });
-  await expect(panel(page, "chat")).toBeVisible();
+  const panelBox = panel(page, "chat");
+  await expect(panelBox).toBeVisible();
+  const handle = panelBox.locator(".jx-v31-resize");
+  await expect.poll(async () => (await panelBox.boundingBox())?.y ?? -1).toBe(700);
   await page.setViewportSize({ width: 1180, height: 820 });
-  const handle = panel(page, "chat").locator(".jx-v31-resize");
   await expect.poll(async () => {
-    const h = await handle.boundingBox();
-    const d = await page.locator(".dock").boundingBox();
+    const h = await handle.boundingBox(), d = await page.locator(".dock").boundingBox();
     return h && d ? h.y + h.height <= d.y - 8 : false;
-  }, { timeout: 3000 }).toBe(true);
+  }, { timeout: 5000 }).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem("jarvis_x_v31_panel_geometry"))).toBe(serialized);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect.poll(async () => (await panelBox.boundingBox())?.y ?? -1, { timeout: 5000 }).toBe(700);
+  expect(await page.evaluate(() => localStorage.getItem("jarvis_x_v31_panel_geometry"))).toBe(serialized);
 });
 
 
