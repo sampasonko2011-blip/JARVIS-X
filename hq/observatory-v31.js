@@ -7,7 +7,15 @@ const topInset=()=>{const bar=document.querySelector('.jx-command-bar'),pill=doc
 const attached=new WeakSet(),wantedGeometry=new WeakMap(),fixedPanels=new Set();
 const dock=()=>document.querySelector('.dock');
 const dockTop=()=>dock()?.getBoundingClientRect().top??(innerHeight-92);
-function resizeReach(panel){const handle=panel.querySelector(':scope > .jx-v31-resize');return handle?handle.offsetTop+handle.offsetHeight:84}
+function resizeReach(panel){
+ const handle=panel.querySelector(':scope > .jx-v31-resize');
+ const borderTop=panel.clientTop||Number.parseFloat(getComputedStyle(panel).borderTopWidth)||0;
+ const handleStyle=handle?getComputedStyle(handle):getComputedStyle(panel);
+ if(handle&&handle.offsetHeight>0)return handle.offsetTop+handle.offsetHeight+borderTop;
+ const top=Number.parseFloat(handleStyle.getPropertyValue('--jx-handle-top'));
+ const size=Number.parseFloat(handleStyle.getPropertyValue('--jx-handle-size'));
+ return (Number.isFinite(top)?top:0)+(Number.isFinite(size)?size:0)+borderTop;
+}
 function clampToAvailable(wanted,panel){
  const width=clamp(wanted.width,240,Math.max(240,innerWidth-16));
  const left=clamp(wanted.left,8,Math.max(8,innerWidth-width-8));
@@ -76,16 +84,20 @@ const begin=(source,e)=>{
  if(e.button!==undefined&&e.button!==0)return;if(gesture)return;
  const info=targetInfo(e);if(!info)return;
  const r=info.panel.getBoundingClientRect(),initial={left:r.left,top:r.top,width:r.width,height:r.height};
- gesture={...info,source,startX:e.clientX,startY:e.clientY,initial,current:initial};
- info.panel.classList.add('jx-v31-manual-geometry');fixedPanels.add(info.panel);
- info.panel.style.setProperty('position','fixed','important');info.panel.style.setProperty('left',initial.left+'px','important');info.panel.style.setProperty('top',initial.top+'px','important');
- info.panel.style.setProperty('width',initial.width+'px','important');info.panel.style.setProperty('height',initial.height+'px','important');
- info.panel.style.setProperty('max-height',Math.max(150,dockTop()-initial.top-16)+'px','important');info.panel.style.setProperty('max-width','none','important');
+ gesture={...info,source,startX:e.clientX,startY:e.clientY,initial,current:initial,moved:false};
  document.documentElement.classList.add('jx-v31-drag-active');e.preventDefault();info.panel.classList.add('jx-v31-dragging');
 };
 const move=(source,e)=>{
  if(!gesture||gesture.source!==source)return;
  const dx=e.clientX-gesture.startX,dy=e.clientY-gesture.startY,g=gesture.initial,p=gesture.panel;
+ if(!gesture.moved){
+  if(Math.hypot(dx,dy)<5)return;
+  gesture.moved=true;
+  p.classList.add('jx-v31-manual-geometry');fixedPanels.add(p);
+  p.style.setProperty('position','fixed','important');p.style.setProperty('left',g.left+'px','important');p.style.setProperty('top',g.top+'px','important');
+  p.style.setProperty('width',g.width+'px','important');p.style.setProperty('height',g.height+'px','important');
+  p.style.setProperty('max-height',Math.max(150,dockTop()-g.top-16)+'px','important');p.style.setProperty('max-width','none','important');
+ }
  const minTop=topInset(),maxTop=Math.max(minTop,dockTop()-resizeReach(p)-8),next={...g};
  if(gesture.kind==='move'){
   next.left=clamp(g.left+dx,8,Math.max(8,innerWidth-g.width-8));next.top=clamp(g.top+dy,minTop,maxTop);
@@ -101,10 +113,14 @@ const move=(source,e)=>{
 };
 const end=()=>{
  if(!gesture)return;
- const p=gesture.panel,type=p.dataset.type||p.dataset.panelId||'panel',wanted=gesture.current||gesture.initial;
+ const current=gesture;gesture=null;
+ const p=current.panel;
+ p.classList.remove('jx-v31-dragging');document.documentElement.classList.remove('jx-v31-drag-active');
+ if(!current.moved)return;
+ const type=p.dataset.type||p.dataset.panelId||'panel',wanted=current.current||current.initial;
  wantedGeometry.set(p,wanted);
  const state=read();state[type]={left:Math.round(wanted.left),top:Math.round(wanted.top),width:Math.round(wanted.width),height:Math.round(wanted.height)};write(state);
- p.classList.remove('jx-v31-dragging');document.documentElement.classList.remove('jx-v31-drag-active');gesture=null;revalidateFixedPanels();
+ revalidateFixedPanels();
 };
 const onPointerMove=e=>{if(gesture?.source==='pointer'){e.preventDefault();move('pointer',e)}};
 const onPointerEnd=e=>{if(gesture?.source==='pointer'){if(e.type==='pointerup')move('pointer',e);end()}};
