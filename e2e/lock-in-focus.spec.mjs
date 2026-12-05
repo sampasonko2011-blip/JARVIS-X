@@ -181,6 +181,7 @@ for (const viewport of [{ width: 820, height: 1180 }, { width: 1180, height: 820
 }
 
 test("a pointer tap without a 5px drag does not promote or persist panel geometry", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
   await add(page, "chat").click();
   const target = panel(page, "chat");
   const handle = target.locator(".jx-v31-resize");
