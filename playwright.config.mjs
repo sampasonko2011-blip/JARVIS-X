@@ -15,7 +15,7 @@ export default defineConfig({
     {
       name: "webkit-lock-in",
       testMatch: /lock-in-focus\.spec\.mjs$/,
-      use: { ...devices["Desktop Safari"] },
+      use: { ...devices["Desktop Safari"], deviceScaleFactor: 1 },
     },
   ],
   use: {
