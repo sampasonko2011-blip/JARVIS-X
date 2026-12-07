@@ -128,7 +128,7 @@ test('RED-5: STOP aborts a live operation and returns the controller to NORMAL',
       return true;
     }
   };
-  const source = module.replace(/^import\\s+\\{\\s*selectPanel\\s*\\}\\s+from\\s+["'][^"']+["'];?\\s*/m, '');
+  const source = module.replace(/^import\s+\{\s*selectPanel\s*\}\s+from\s+["'][^"']+["'];?\s*/m, '');
   vm.runInNewContext(source, { document, window, AbortController, CustomEvent: TestCustomEvent, Boolean, String });
   const controller = new AbortController();
   window.jxRegisterAbortController(controller);
