@@ -176,3 +176,103 @@ test("a wanted portrait panel is clamped in landscape and restored without rewri
   await expect.poll(async () => (await panelBox.boundingBox())?.y ?? -1, { timeout: 5000 }).toBe(700);
   expect(await page.evaluate(() => localStorage.getItem("jarvis_x_v31_panel_geometry"))).toBe(serialized);
 });
+
+
+test("RED-1: STOP remains visible and hit-testable after the page scrolls", async ({ page }) => {
+  await add(page, "chat").click();
+  await lock(page).click();
+  await page.evaluate(() => {
+    document.documentElement.style.minHeight = "1800px";
+    document.body.style.minHeight = "1800px";
+    window.scrollTo(0, 600);
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(500);
+  const probe = await page.evaluate(() => {
+    const stop = document.querySelector("#jx-stop");
+    if (!stop) return null;
+    const rect = stop.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      top: rect.top,
+      hitStop: Boolean(hit && (hit === stop || stop.contains(hit))),
+      viewportHeight: innerHeight
+    };
+  });
+  expect(probe).not.toBeNull();
+  expect(probe.top).toBeGreaterThanOrEqual(0);
+  expect(probe.hitStop).toBe(true);
+});
+
+test("RED-2: landscape reload without saved v31 geometry does not auto-promote Chat to fixed", async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.evaluate(() => {
+    localStorage.setItem("jarvis_x_v29_panels", JSON.stringify(["chat"]));
+    localStorage.removeItem("jarvis_x_v31_panel_geometry");
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.JXObservatoryV32?.version === 32, null, { timeout: 10000 });
+  const chat = panel(page, "chat");
+  await expect(chat).toBeVisible();
+  const position = await chat.evaluate(el => getComputedStyle(el).position);
+  expect(position).not.toBe("fixed");
+});
+
+test("RED-3: a trusted Chat interaction before iframe load is retained by LOCK IN", async ({ page }) => {
+  let release;
+  const loadGate = new Promise(resolve => { release = resolve; });
+  await page.route("**/local-chat-sw-register.js*", route => loadGate.then(() => route.continue()));
+  try {
+    await add(page, "chat").click();
+    await add(page, "pronote").click();
+    const chatFrame = page.frameLocator("iframe.v29-chat-frame");
+    const insideButton = chatFrame.locator("#jx-toggle-inspector");
+    await expect(insideButton).toBeVisible({ timeout: 15000 });
+    const readyState = await insideButton.evaluate(() => document.readyState);
+    expect(readyState).not.toBe("complete");
+    await panel(page, "pronote").evaluate(el => { el.dataset.jxFocused = "true"; });
+    await insideButton.click();
+    await lock(page).click();
+    await expect(panel(page, "chat")).toHaveCSS("display", "flex");
+    await expect(panel(page, "pronote")).toHaveCSS("display", "none");
+  } finally {
+    release();
+  }
+});
+
+test("RED-4: a secondary pointer cannot move or terminate the primary panel gesture", async ({ page }) => {
+  await add(page, "chat").click();
+  const target = panel(page, "chat");
+  const handle = target.locator(".jx-v31-resize");
+  await expect(handle).toBeVisible();
+  const probe = await page.evaluate(() => {
+    const handle = document.querySelector("#v29-panels .v29-chat-workspace .jx-v31-resize");
+    const panel = handle?.closest(".v29-panel");
+    if (!handle || !panel) return null;
+    const rect = panel.getBoundingClientRect();
+    const x = rect.left + 80;
+    const y = rect.top + 80;
+    const before = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    const dispatch = (target, type, pointerId, clientX, clientY) => target.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, pointerId, pointerType: "touch", button: 0, clientX, clientY
+    }));
+    dispatch(handle, "pointerdown", 1, x, y);
+    dispatch(document, "pointermove", 2, x + 40, y + 30);
+    dispatch(document, "pointerup", 2, x + 40, y + 30);
+    const afterRect = panel.getBoundingClientRect();
+    return {
+      before,
+      after: { left: afterRect.left, top: afterRect.top, width: afterRect.width, height: afterRect.height },
+      dragging: panel.classList.contains("jx-v31-dragging"),
+      active: document.documentElement.classList.contains("jx-v31-drag-active")
+    };
+  });
+  expect(probe).not.toBeNull();
+  expect(probe.after).toEqual(probe.before);
+  expect(probe.dragging).toBe(true);
+  expect(probe.active).toBe(true);
+  await page.evaluate(() => document.dispatchEvent(new PointerEvent("pointerup", {
+    bubbles: true, cancelable: true, pointerId: 1, pointerType: "touch", button: 0, clientX: 0, clientY: 0
+  })));
+});
