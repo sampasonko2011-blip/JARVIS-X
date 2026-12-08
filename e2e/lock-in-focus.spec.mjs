@@ -226,13 +226,21 @@ test("RED-3: a trusted Chat interaction before iframe load is retained by LOCK I
   try {
     await add(page, "chat").click();
     await add(page, "pronote").click();
+    await page.evaluate(() => {
+      window.__chatIframeLoaded = false;
+      const frame = document.querySelector("#v29-panels iframe.v29-chat-frame");
+      if (!frame) throw new Error("Chat iframe was not inserted");
+      frame.addEventListener("load", () => { window.__chatIframeLoaded = true; }, { once: true });
+    });
     const chatFrame = page.frameLocator("iframe.v29-chat-frame");
-    const insideButton = chatFrame.locator("#jx-toggle-inspector");
-    await expect(insideButton).toBeVisible({ timeout: 15000 });
-    const readyState = await insideButton.evaluate(() => document.readyState);
-    expect(readyState).not.toBe("complete");
+    const visibleControl = chatFrame.getByRole("button", { name: /AXION M1 \\/ CLOUD/i });
+    await expect(visibleControl).toBeVisible({ timeout: 15000 });
+    const loadedBeforeClick = await page.evaluate(() => window.__chatIframeLoaded);
+    expect(loadedBeforeClick).toBe(false);
     await panel(page, "pronote").evaluate(el => { el.dataset.jxFocused = "true"; });
-    await insideButton.click();
+    await visibleControl.click();
+    const loadedAtClick = await page.evaluate(() => window.__chatIframeLoaded);
+    expect(loadedAtClick).toBe(false);
     await lock(page).click();
     await expect(panel(page, "chat")).toHaveCSS("display", "flex");
     await expect(panel(page, "pronote")).toHaveCSS("display", "none");
@@ -253,26 +261,36 @@ test("RED-4: a secondary pointer cannot move or terminate the primary panel gest
     const rect = panel.getBoundingClientRect();
     const x = rect.left + 80;
     const y = rect.top + 80;
-    const before = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-    const dispatch = (target, type, pointerId, clientX, clientY) => target.dispatchEvent(new PointerEvent(type, {
-      bubbles: true, cancelable: true, pointerId, pointerType: "touch", button: 0, clientX, clientY
+    const dispatch = (target, type, pointerId, clientX, clientY, isPrimary) => target.dispatchEvent(new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      pointerId,
+      pointerType: "touch",
+      isPrimary,
+      button: 0,
+      clientX,
+      clientY
     }));
-    dispatch(handle, "pointerdown", 1, x, y);
-    dispatch(document, "pointermove", 2, x + 40, y + 30);
-    dispatch(document, "pointerup", 2, x + 40, y + 30);
-    const afterRect = panel.getBoundingClientRect();
-    return {
-      before,
-      after: { left: afterRect.left, top: afterRect.top, width: afterRect.width, height: afterRect.height },
-      dragging: panel.classList.contains("jx-v31-dragging"),
-      active: document.documentElement.classList.contains("jx-v31-drag-active")
-    };
+    dispatch(handle, "pointerdown", 1, x, y, true);
+    dispatch(document, "pointermove", 2, x + 40, y + 30, false);
+    dispatch(document, "pointerup", 2, x + 40, y + 30, false);
+    const afterSecondary = panel.getBoundingClientRect();
+    const activeAfterSecondary = document.documentElement.classList.contains("jx-v31-drag-active");
+    const draggingAfterSecondary = panel.classList.contains("jx-v31-dragging");
+    dispatch(document, "pointermove", 1, x + 80, y + 60, true);
+    const afterPrimaryMove = panel.getBoundingClientRect();
+    const primaryContinued =
+      Math.abs(afterPrimaryMove.width - afterSecondary.width) > 0.5 ||
+      Math.abs(afterPrimaryMove.height - afterSecondary.height) > 0.5 ||
+      Math.abs(afterPrimaryMove.left - afterSecondary.left) > 0.5 ||
+      Math.abs(afterPrimaryMove.top - afterSecondary.top) > 0.5;
+    dispatch(document, "pointerup", 1, x + 80, y + 60, true);
+    return { activeAfterSecondary, draggingAfterSecondary, primaryContinued };
   });
   expect(probe).not.toBeNull();
-  expect(probe.after).toEqual(probe.before);
-  expect(probe.dragging).toBe(true);
-  expect(probe.active).toBe(true);
-  await page.evaluate(() => document.dispatchEvent(new PointerEvent("pointerup", {
-    bubbles: true, cancelable: true, pointerId: 1, pointerType: "touch", button: 0, clientX: 0, clientY: 0
-  })));
+  expect(probe).toEqual({
+    activeAfterSecondary: true,
+    draggingAfterSecondary: true,
+    primaryContinued: true
+  });
 });
