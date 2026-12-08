@@ -233,7 +233,7 @@ test("RED-3: a trusted Chat interaction before iframe load is retained by LOCK I
       frame.addEventListener("load", () => { window.__chatIframeLoaded = true; }, { once: true });
     });
     const chatFrame = page.frameLocator("iframe.v29-chat-frame");
-    const visibleControl = chatFrame.getByRole("button", { name: /AXION M1 \\/ CLOUD/i });
+    const visibleControl = chatFrame.getByRole("button", { name: /AXION M1 \/ CLOUD/i });
     await expect(visibleControl).toBeVisible({ timeout: 15000 });
     const loadedBeforeClick = await page.evaluate(() => window.__chatIframeLoaded);
     expect(loadedBeforeClick).toBe(false);
