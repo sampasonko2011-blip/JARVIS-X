@@ -294,3 +294,151 @@ test("RED-4: a secondary pointer cannot move or terminate the primary panel gest
     primaryContinued: true
   });
 });
+
+
+test("RED-4: primary pointerId 0 remains authoritative after threshold and isolates localStorage", async ({ page }) => {
+  await add(page, "chat").click();
+  const target = panel(page, "chat");
+  const handle = target.locator(".jx-v31-resize");
+  await expect(handle).toBeVisible();
+  const beforeStorage = await page.evaluate(() => localStorage.getItem("jarvis_x_v31_panel_geometry"));
+  const probe = await page.evaluate(() => {
+    const handle = document.querySelector("#v29-panels .v29-chat-workspace .jx-v31-resize");
+    const panel = handle?.closest(".v29-panel");
+    if (!handle || !panel) return null;
+    const rect = panel.getBoundingClientRect();
+    const handleRect = handle.getBoundingClientRect();
+    const x = handleRect.left + handleRect.width / 2;
+    const y = handleRect.top + handleRect.height / 2;
+    const dispatch = (target, type, pointerId, clientX, clientY, isPrimary) => target.dispatchEvent(new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      pointerId,
+      pointerType: "touch",
+      isPrimary,
+      button: 0,
+      clientX,
+      clientY
+    }));
+    const geometry = () => {
+      const r = panel.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    };
+    dispatch(handle, "pointerdown", 0, x, y, true);
+    dispatch(document, "pointermove", 0, x + 20, y, true);
+    const afterPrimaryThreshold = geometry();
+    const storageAfterPrimaryMove = localStorage.getItem("jarvis_x_v31_panel_geometry");
+    dispatch(handle, "pointerdown", 2, x + 100, y + 100, false);
+    dispatch(document, "pointermove", 2, x + 120, y + 120, false);
+    dispatch(document, "pointercancel", 2, x + 120, y + 120, false);
+    const afterSecondary = geometry();
+    const activeAfterSecondary = document.documentElement.classList.contains("jx-v31-drag-active");
+    const draggingAfterSecondary = panel.classList.contains("jx-v31-dragging");
+    dispatch(document, "pointermove", 0, x + 40, y, true);
+    const afterPrimaryContinues = geometry();
+    const storageBeforePrimaryUp = localStorage.getItem("jarvis_x_v31_panel_geometry");
+    dispatch(document, "pointerup", 0, x + 40, y, true);
+    const afterPrimaryUp = geometry();
+    const stored = JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry") || "{}").chat || null;
+    return {
+      initial: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      afterPrimaryThreshold,
+      afterSecondary,
+      afterPrimaryContinues,
+      afterPrimaryUp,
+      activeAfterSecondary,
+      draggingAfterSecondary,
+      storageAfterPrimaryMove,
+      storageBeforePrimaryUp,
+      stored,
+      activeAfterPrimaryUp: document.documentElement.classList.contains("jx-v31-drag-active"),
+      draggingAfterPrimaryUp: panel.classList.contains("jx-v31-dragging")
+    };
+  });
+  expect(probe).not.toBeNull();
+  expect(probe.afterPrimaryThreshold.width).toBeGreaterThan(probe.initial.width + 5);
+  expect(probe.activeAfterSecondary).toBe(true);
+  expect(probe.draggingAfterSecondary).toBe(true);
+  expect(probe.afterSecondary.width).toBeCloseTo(probe.afterPrimaryThreshold.width, 1);
+  expect(probe.afterSecondary.height).toBeCloseTo(probe.afterPrimaryThreshold.height, 1);
+  expect(probe.afterPrimaryContinues.width).toBeGreaterThan(probe.afterSecondary.width + 5);
+  expect(probe.storageAfterPrimaryMove).toBe(beforeStorage);
+  expect(probe.storageBeforePrimaryUp).toBe(beforeStorage);
+  expect(probe.activeAfterPrimaryUp).toBe(false);
+  expect(probe.draggingAfterPrimaryUp).toBe(false);
+  expect(probe.stored).not.toBeNull();
+  expect(probe.stored.width).toBe(Math.round(probe.afterPrimaryUp.width));
+  expect(probe.stored.height).toBe(Math.round(probe.afterPrimaryUp.height));
+  expect(probe.stored.left).toBe(Math.round(probe.afterPrimaryUp.left));
+  expect(probe.stored.top).toBe(Math.round(probe.afterPrimaryUp.top));
+});
+
+test("RED-4: primary pointercancel cleans up, persists the last geometry, and permits a new gesture", async ({ page }) => {
+  await add(page, "chat").click();
+  const target = panel(page, "chat");
+  const handle = target.locator(".jx-v31-resize");
+  await expect(handle).toBeVisible();
+  const probe = await page.evaluate(() => {
+    const handle = document.querySelector("#v29-panels .v29-chat-workspace .jx-v31-resize");
+    const panel = handle?.closest(".v29-panel");
+    if (!handle || !panel) return null;
+    const handleRect = handle.getBoundingClientRect();
+    const x = handleRect.left + handleRect.width / 2;
+    const y = handleRect.top + handleRect.height / 2;
+    const dispatch = (target, type, pointerId, clientX, clientY, isPrimary) => target.dispatchEvent(new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      pointerId,
+      pointerType: "touch",
+      isPrimary,
+      button: 0,
+      clientX,
+      clientY
+    }));
+    const geometry = () => {
+      const r = panel.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    };
+    dispatch(handle, "pointerdown", 3, x, y, true);
+    dispatch(document, "pointermove", 3, x + 24, y, true);
+    const beforeCancel = geometry();
+    dispatch(document, "pointercancel", 3, x + 24, y, true);
+    const afterCancel = geometry();
+    const storedAfterCancel = JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry") || "{}").chat || null;
+    const activeAfterCancel = document.documentElement.classList.contains("jx-v31-drag-active");
+    const draggingAfterCancel = panel.classList.contains("jx-v31-dragging");
+    dispatch(handle, "pointerdown", 4, x + 24, y, true);
+    dispatch(document, "pointermove", 4, x + 40, y, true);
+    const afterNewMove = geometry();
+    dispatch(document, "pointerup", 4, x + 40, y, true);
+    const afterNewUp = geometry();
+    const storedAfterNewUp = JSON.parse(localStorage.getItem("jarvis_x_v31_panel_geometry") || "{}").chat || null;
+    return {
+      beforeCancel,
+      afterCancel,
+      storedAfterCancel,
+      activeAfterCancel,
+      draggingAfterCancel,
+      afterNewMove,
+      afterNewUp,
+      storedAfterNewUp,
+      activeAfterNewUp: document.documentElement.classList.contains("jx-v31-drag-active"),
+      draggingAfterNewUp: panel.classList.contains("jx-v31-dragging")
+    };
+  });
+  expect(probe).not.toBeNull();
+  expect(probe.beforeCancel.width).toBeGreaterThan(0);
+  expect(probe.afterCancel.width).toBeCloseTo(probe.beforeCancel.width, 1);
+  expect(probe.storedAfterCancel).not.toBeNull();
+  expect(probe.storedAfterCancel.left).toBe(Math.round(probe.afterCancel.left));
+  expect(probe.storedAfterCancel.top).toBe(Math.round(probe.afterCancel.top));
+  expect(probe.storedAfterCancel.width).toBe(Math.round(probe.afterCancel.width));
+  expect(probe.storedAfterCancel.height).toBe(Math.round(probe.afterCancel.height));
+  expect(probe.activeAfterCancel).toBe(false);
+  expect(probe.draggingAfterCancel).toBe(false);
+  expect(probe.afterNewMove.width).toBeGreaterThan(probe.afterCancel.width + 5);
+  expect(probe.activeAfterNewUp).toBe(false);
+  expect(probe.draggingAfterNewUp).toBe(false);
+  expect(probe.storedAfterNewUp.width).toBe(Math.round(probe.afterNewUp.width));
+  expect(probe.storedAfterNewUp.height).toBe(Math.round(probe.afterNewUp.height));
+});
