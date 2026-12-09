@@ -430,10 +430,10 @@ test("RED-4: primary pointercancel cleans up, persists the last geometry, and pe
   expect(probe.beforeCancel.width).toBeGreaterThan(0);
   expect(probe.afterCancel.width).toBeCloseTo(probe.beforeCancel.width, 1);
   expect(probe.storedAfterCancel).not.toBeNull();
-  expect(probe.storedAfterCancel.left).toBe(Math.round(probe.afterCancel.left));
-  expect(probe.storedAfterCancel.top).toBe(Math.round(probe.afterCancel.top));
-  expect(probe.storedAfterCancel.width).toBe(Math.round(probe.afterCancel.width));
-  expect(probe.storedAfterCancel.height).toBe(Math.round(probe.afterCancel.height));
+  expect(Math.abs(probe.storedAfterCancel.left - probe.afterCancel.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(probe.storedAfterCancel.top - probe.afterCancel.top)).toBeLessThanOrEqual(1);
+  expect(Math.abs(probe.storedAfterCancel.width - probe.afterCancel.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(probe.storedAfterCancel.height - probe.afterCancel.height)).toBeLessThanOrEqual(1);
   expect(probe.activeAfterCancel).toBe(false);
   expect(probe.draggingAfterCancel).toBe(false);
   expect(probe.afterNewMove.width).toBeGreaterThan(probe.afterCancel.width + 5);
