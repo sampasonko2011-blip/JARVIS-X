@@ -84,7 +84,7 @@ const begin=(source,e)=>{
  if(e.button!==undefined&&e.button!==0)return;if(gesture)return;
  const info=targetInfo(e);if(!info)return;
  const r=info.panel.getBoundingClientRect(),initial={left:r.left,top:r.top,width:r.width,height:r.height};
- gesture={...info,source,startX:e.clientX,startY:e.clientY,initial,current:initial,moved:false};
+ gesture={...info,source,pointerId:Number.isFinite(e.pointerId)?e.pointerId:null,startX:e.clientX,startY:e.clientY,initial,current:initial,moved:false};
  document.documentElement.classList.add('jx-v31-drag-active');e.preventDefault();info.panel.classList.add('jx-v31-dragging');
 };
 const move=(source,e)=>{
@@ -122,8 +122,17 @@ const end=()=>{
  const state=read();state[type]={left:Math.round(wanted.left),top:Math.round(wanted.top),width:Math.round(wanted.width),height:Math.round(wanted.height)};write(state);
  revalidateFixedPanels();
 };
-const onPointerMove=e=>{if(gesture?.source==='pointer'){e.preventDefault();move('pointer',e)}};
-const onPointerEnd=e=>{if(gesture?.source==='pointer'){if(e.type==='pointerup')move('pointer',e);end()}};
+const onPointerMove=e=>{
+ if(gesture?.source!=='pointer')return;
+ if(gesture.pointerId!==null&&(!Number.isFinite(e.pointerId)||e.pointerId!==gesture.pointerId))return;
+ e.preventDefault();move('pointer',e);
+};
+const onPointerEnd=e=>{
+ if(gesture?.source!=='pointer')return;
+ if(gesture.pointerId!==null&&(!Number.isFinite(e.pointerId)||e.pointerId!==gesture.pointerId))return;
+ if(e.type==='pointerup')move('pointer',e);
+ end();
+};
 document.addEventListener('pointermove',onPointerMove,{capture:true,passive:false});document.addEventListener('pointerup',onPointerEnd,true);document.addEventListener('pointercancel',onPointerEnd,true);
 document.addEventListener('pointerdown',e=>begin('pointer',e),true);document.addEventListener('mousedown',e=>begin('mouse',e),true);
 window.addEventListener('mousemove',e=>{if(gesture?.source==='mouse')move('mouse',e)},true);window.addEventListener('mouseup',()=>{if(gesture?.source==='mouse')end()},true);
