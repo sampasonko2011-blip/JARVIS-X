@@ -1,0 +1,78 @@
+name: Diagnostic RED-4 Chromium + WebKit
+
+on:
+  push:
+    branches: [diag/red4-webkit]
+
+permissions:
+  contents: read
+
+jobs:
+  red4-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout exact audited source
+        uses: actions/checkout@v4
+        with:
+          ref: 60b82b41256fb540c16022639966c40665753ec9
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Verify exact audited SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXPECTED="60b82b41256fb540c16022639966c40665753ec9"
+          ACTUAL="$(git rev-parse HEAD)"
+          echo "Expected SHA: ${EXPECTED}"
+          echo "Actual SHA:   ${ACTUAL}"
+          test "${ACTUAL}" = "${EXPECTED}"
+
+      - name: Setup Node.js (same as main CI)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build (same as main CI)
+        run: npm run build
+
+      - name: Record runtime versions
+        run: |
+          node -v
+          npx playwright --version
+
+      - name: Install Chromium and WebKit browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: List the RED-4 test that will run
+        run: npx playwright test --config=playwright.config.mjs --project=webkit-lock-in --grep "RED-4:" --list
+
+      - name: RED-4 targeted test — Chromium
+        continue-on-error: true
+        run: >
+          npx playwright test
+          --config=playwright.config.mjs
+          --project=chromium
+          --grep "RED-4:"
+
+      - name: RED-4 targeted test — WebKit
+        continue-on-error: true
+        run: >
+          npx playwright test
+          --config=playwright.config.mjs
+          --project=webkit-lock-in
+          --workers=1
+          --grep "RED-4:"
+
+      - name: Full WebKit lock-in suite
+        continue-on-error: true
+        run: >
+          npx playwright test
+          --config=playwright.config.mjs
+          --project=webkit-lock-in
+          --workers=1
