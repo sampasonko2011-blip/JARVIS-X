@@ -1,0 +1,57 @@
+name: Verify AXION RED-4 Chromium + WebKit
+
+on:
+  push:
+    branches:
+      - fix/axion-v75a-red4
+
+permissions:
+  contents: read
+
+jobs:
+  verify-red4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout pushed branch HEAD
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Verify checkout SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXPECTED="${GITHUB_SHA}"
+          ACTUAL="$(git rev-parse HEAD)"
+          echo "Expected SHA: ${EXPECTED}"
+          echo "Actual SHA:   ${ACTUAL}"
+          test "${ACTUAL}" = "${EXPECTED}"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build
+        run: npm run build
+
+      - name: Record runtime versions
+        run: |
+          node -v
+          npm -v
+          npx playwright --version
+
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: RED-4 — Chromium (single worker)
+        run: npx playwright test --config=playwright.config.mjs e2e/lock-in-focus.spec.mjs --project=chromium --workers=1 --grep "RED-4:"
+
+      - name: RED-4 — WebKit (single worker)
+        run: npx playwright test --config=playwright.config.mjs e2e/lock-in-focus.spec.mjs --project=webkit-lock-in --workers=1 --grep "RED-4:"
