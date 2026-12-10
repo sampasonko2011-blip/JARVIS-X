@@ -219,36 +219,82 @@ test("RED-2: landscape reload without saved v31 geometry does not auto-promote C
   expect(position).not.toBe("fixed");
 });
 
-test("RED-3: a trusted Chat interaction before iframe load is retained by LOCK IN", async ({ page }) => {
-  let release;
-  const loadGate = new Promise(resolve => { release = resolve; });
-  await page.route("**/local-chat-sw-register.js*", route => loadGate.then(() => route.continue()));
-  try {
-    await add(page, "chat").click();
-    await add(page, "pronote").click();
-    await page.evaluate(() => {
-      window.__chatIframeLoaded = false;
-      const frame = document.querySelector("#v29-panels iframe.v29-chat-frame");
-      if (!frame) throw new Error("Chat iframe was not inserted");
-      frame.addEventListener("load", () => { window.__chatIframeLoaded = true; }, { once: true });
-    });
-    const chatFrame = page.frameLocator("iframe.v29-chat-frame");
-    const visibleControl = chatFrame.getByRole("button", { name: /AXION M1 \/ CLOUD/i });
-    await expect(visibleControl).toBeVisible({ timeout: 15000 });
-    const loadedBeforeClick = await page.evaluate(() => window.__chatIframeLoaded);
-    expect(loadedBeforeClick).toBe(false);
-    await panel(page, "pronote").evaluate(el => { el.dataset.jxFocused = "true"; });
-    await visibleControl.click();
-    const loadedAtClick = await page.evaluate(() => window.__chatIframeLoaded);
-    expect(loadedAtClick).toBe(false);
-    await lock(page).click();
-    await expect(panel(page, "chat")).toHaveCSS("display", "flex");
-    await expect(panel(page, "pronote")).toHaveCSS("display", "none");
-  } finally {
-    release();
-  }
-});
+test.describe("RED-3: pre-load trusted Chat interaction", () => {
+  test.use({ serviceWorkers: "block" });
 
+  test("RED-3: a trusted Chat interaction before iframe load is retained by LOCK IN", async ({ page }) => {
+    let release;
+    let routeHits = 0;
+    let routeFrameUrl = null;
+    const loadGate = new Promise(resolve => { release = resolve; });
+
+    await page.route("**/local-chat-sw-register.js*", async route => {
+      const requestFrameUrl = route.request().frame().url();
+      if (new URL(requestFrameUrl).pathname.endsWith("/local-chat.html")) {
+        routeHits += 1;
+        routeFrameUrl = requestFrameUrl;
+        await loadGate;
+      }
+      await route.continue();
+    });
+
+    try {
+      await page.evaluate(() => {
+        window.__chatIframeLoaded = false;
+        window.__chatIframeLoadTimes = [];
+        document.addEventListener("load", event => {
+          if (!event.target?.classList?.contains("v29-chat-frame")) return;
+          window.__chatIframeLoaded = true;
+          window.__chatIframeLoadTimes.push(performance.timeOrigin + performance.now());
+        }, true);
+      });
+
+      await add(page, "chat").click();
+      await add(page, "pronote").click();
+
+      const chatFrame = page.frameLocator("iframe.v29-chat-frame");
+      const visibleControl = chatFrame.getByRole("button", { name: /AXION M1 \/ CLOUD/i });
+      await expect(visibleControl).toBeVisible({ timeout: 15000 });
+      await expect.poll(() => routeHits, { timeout: 5000 }).toBe(1);
+
+      const beforeClick = await page.evaluate(() => {
+        const iframe = document.querySelector("#v29-panels iframe.v29-chat-frame");
+        return {
+          loadedWitness: window.__chatIframeLoaded,
+          readyState: iframe?.contentDocument?.readyState ?? null,
+          loadTimes: [...(window.__chatIframeLoadTimes || [])]
+        };
+      });
+      console.log("[RED3_PRE_CLICK]", JSON.stringify({ ...beforeClick, routeHits, routeFrameUrl }));
+      expect(routeHits).toBe(1);
+      expect(routeFrameUrl).toContain("/local-chat.html");
+      expect(beforeClick.loadedWitness).toBe(false);
+      expect(beforeClick.readyState).not.toBe("complete");
+
+      await panel(page, "pronote").evaluate(el => { el.dataset.jxFocused = "true"; });
+      await visibleControl.click();
+
+      const atClick = await page.evaluate(() => {
+        const iframe = document.querySelector("#v29-panels iframe.v29-chat-frame");
+        return {
+          loadedWitness: window.__chatIframeLoaded,
+          readyState: iframe?.contentDocument?.readyState ?? null,
+          loadTimes: [...(window.__chatIframeLoadTimes || [])]
+        };
+      });
+      console.log("[RED3_AT_CLICK]", JSON.stringify({ ...atClick, routeHits, routeFrameUrl }));
+      expect(routeHits).toBe(1);
+      expect(atClick.loadedWitness).toBe(false);
+      expect(atClick.readyState).not.toBe("complete");
+
+      await lock(page).click();
+      await expect(panel(page, "chat")).toHaveCSS("display", "flex");
+      await expect(panel(page, "pronote")).toHaveCSS("display", "none");
+    } finally {
+      release();
+    }
+  });
+});
 test("RED-4: a secondary pointer cannot move or terminate the primary panel gesture", async ({ page }) => {
   await add(page, "chat").click();
   const target = panel(page, "chat");
