@@ -470,21 +470,22 @@ async function installRed3Probe(page, variant) {
     const log = (kind, details = {}) => console.log("[PROBE]", JSON.stringify({
       variant, kind, timestamp: stamp(), ...details
     }));
+    window.__chatIframeLoaded = false;
     document.addEventListener("load", event => {
       const target = event.target;
+      if (target instanceof HTMLIFrameElement && target.matches("iframe.v29-chat-frame")) {
+        window.__chatIframeLoaded = true;
+      }
       log("document-load-capture", {
         target: target?.tagName || target?.nodeName || null,
         id: target?.id || null,
         className: typeof target?.className === "string" ? target.className : null,
         contentDocumentURL: target?.contentDocument?.URL || null,
-        contentDocumentReadyState: target?.contentDocument?.readyState || null
+        contentDocumentReadyState: target?.contentDocument?.readyState || null,
+        chatIframeLoaded: window.__chatIframeLoaded
       });
     }, { capture: true, passive: true });
-    window.__chatIframeLoaded = false;
     const frame = document.querySelector("#v29-panels iframe.v29-chat-frame");
-    if (frame) {
-      frame.addEventListener("load", () => { window.__chatIframeLoaded = true; }, { capture: true, once: true, passive: true });
-    }
     log("probe-installed", { iframePresent: Boolean(frame) });
   }, { variant });
 }
