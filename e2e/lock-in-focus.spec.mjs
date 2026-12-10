@@ -442,3 +442,121 @@ test("RED-4: primary pointercancel cleans up, persists the last geometry, and pe
   expect(probe.storedAfterNewUp.width).toBe(Math.round(probe.afterNewUp.width));
   expect(probe.storedAfterNewUp.height).toBe(Math.round(probe.afterNewUp.height));
 });
+
+
+async function installRed3Probe(page, variant) {
+  page.on("console", message => {
+    const value = message.text();
+    if (value.includes("[PROBE]")) console.log(value);
+  });
+
+  // Runs in every frame before its scripts; the iframe witness is installed before insertion.
+  await page.addInitScript(() => {
+    if (window !== window.top) {
+      document.addEventListener("pointerdown", event => {
+        console.log("[PROBE]", JSON.stringify({
+          kind: "iframe-pointerdown",
+          timestamp: performance.timeOrigin + performance.now(),
+          isTrusted: event.isTrusted,
+          href: location.href,
+          readyState: document.readyState
+        }));
+      }, { capture: true, passive: true });
+    }
+  });
+
+  await page.evaluate(({ variant }) => {
+    const stamp = () => performance.timeOrigin + performance.now();
+    const log = (kind, details = {}) => console.log("[PROBE]", JSON.stringify({
+      variant, kind, timestamp: stamp(), ...details
+    }));
+    document.addEventListener("load", event => {
+      const target = event.target;
+      log("document-load-capture", {
+        target: target?.tagName || target?.nodeName || null,
+        id: target?.id || null,
+        className: typeof target?.className === "string" ? target.className : null,
+        contentDocumentURL: target?.contentDocument?.URL || null,
+        contentDocumentReadyState: target?.contentDocument?.readyState || null
+      });
+    }, { capture: true, passive: true });
+    window.__chatIframeLoaded = false;
+    const frame = document.querySelector("#v29-panels iframe.v29-chat-frame");
+    if (frame) {
+      frame.addEventListener("load", () => { window.__chatIframeLoaded = true; }, { capture: true, once: true, passive: true });
+    }
+    log("probe-installed", { iframePresent: Boolean(frame) });
+  }, { variant });
+}
+
+async function logRed3ProbeState(page, variant, phase) {
+  const state = await page.evaluate(({ variant, phase }) => {
+    const chat = document.querySelector("#v29-panels .v29-chat-workspace");
+    const pronote = document.querySelector("#v29-panels .v29-pronote-workspace");
+    const frame = document.querySelector("#v29-panels iframe.v29-chat-frame");
+    const rect = frame?.getBoundingClientRect();
+    const active = document.activeElement;
+    const result = {
+      variant,
+      phase,
+      timestamp: performance.timeOrigin + performance.now(),
+      chatActive: chat?.getAttribute("data-jx-active") ?? null,
+      pronoteActive: pronote?.getAttribute("data-jx-active") ?? null,
+      activeElementClassName: typeof active?.className === "string" ? active.className : null,
+      chatIframeLoaded: window.__chatIframeLoaded ?? null,
+      iframeRect: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height, top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left } : null,
+      iframeLoading: frame?.getAttribute("loading") ?? null
+    };
+    console.log("[PROBE]", JSON.stringify({ kind: "state", ...result }));
+    return result;
+  }, { variant, phase });
+  return state;
+}
+
+async function runRed3Probe(page, variant, withNetworkGate) {
+  let release;
+  let gateInstalled = false;
+  try {
+    if (withNetworkGate) {
+      const gate = new Promise(resolve => { release = resolve; });
+      await page.route("**/local-chat-sw-register.js*", route => gate.then(() => route.continue()));
+      gateInstalled = true;
+    }
+    await installRed3Probe(page, variant);
+    await add(page, "chat").click();
+    await add(page, "pronote").click();
+
+    const chatFrame = page.frameLocator("iframe.v29-chat-frame");
+    const visibleControl = chatFrame.getByRole("button", { name: /AXION M1 \/ CLOUD/i });
+    await expect(visibleControl).toBeVisible({ timeout: 15000 });
+
+    await logRed3ProbeState(page, variant, "before-visibleControl-click");
+    await visibleControl.click();
+    await logRed3ProbeState(page, variant, "after-visibleControl-click");
+
+    await lock(page).click();
+    const finalDisplay = await page.evaluate(({ variant }) => {
+      const chat = document.querySelector("#v29-panels .v29-chat-workspace");
+      const pronote = document.querySelector("#v29-panels .v29-pronote-workspace");
+      const result = {
+        variant,
+        timestamp: performance.timeOrigin + performance.now(),
+        chatDisplay: chat ? getComputedStyle(chat).display : null,
+        pronoteDisplay: pronote ? getComputedStyle(pronote).display : null
+      };
+      console.log("[PROBE]", JSON.stringify({ kind: "final-display", ...result }));
+      return result;
+    }, { variant });
+    return finalDisplay;
+  } finally {
+    if (gateInstalled) release();
+  }
+}
+
+test("PROBE-RED3: trusted Chat click with RED-3 network gate (passive observations only)", async ({ page }) => {
+  await runRed3Probe(page, "network-gated", true);
+});
+
+test("PROBE-RED3: trusted Chat click without network gate (passive observations only)", async ({ page }) => {
+  await runRed3Probe(page, "ungated", false);
+});
