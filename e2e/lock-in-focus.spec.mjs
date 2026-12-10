@@ -450,7 +450,35 @@ async function installRed3Probe(page, variant) {
     if (value.includes("[PROBE]")) console.log(value);
   });
 
-  // Runs in every frame before its scripts; the iframe witness is installed before insertion.
+  page.on("response", response => {
+    const url = response.url();
+    if (!/local-chat-sw-register\.js|local-chat\.html/.test(url)) return;
+    let fromServiceWorker = null;
+    let frameURL = null;
+    try { fromServiceWorker = response.fromServiceWorker(); } catch {}
+    try { frameURL = response.request().frame().url(); } catch {}
+    console.log("[PROBE]", JSON.stringify({
+      variant,
+      kind: "response",
+      timestamp: Date.now(),
+      url,
+      status: response.status(),
+      fromServiceWorker,
+      frameURL
+    }));
+  });
+
+  page.on("frameattached", frame => {
+    console.log("[PROBE]", JSON.stringify({
+      variant, kind: "frame-attached", timestamp: Date.now(), url: frame.url()
+    }));
+  });
+  page.on("framenavigated", frame => {
+    console.log("[PROBE]", JSON.stringify({
+      variant, kind: "frame-navigated", timestamp: Date.now(), url: frame.url()
+    }));
+  });
+
   await page.addInitScript(() => {
     if (window !== window.top) {
       document.addEventListener("pointerdown", event => {
@@ -471,23 +499,59 @@ async function installRed3Probe(page, variant) {
       variant, kind, timestamp: stamp(), ...details
     }));
     window.__chatIframeLoaded = false;
+    window.__red3EarlyChatLoads = [];
     document.addEventListener("load", event => {
       const target = event.target;
-      if (target instanceof HTMLIFrameElement && target.matches("iframe.v29-chat-frame")) {
-        window.__chatIframeLoaded = true;
-      }
-      log("document-load-capture", {
-        target: target?.tagName || target?.nodeName || null,
-        id: target?.id || null,
-        className: typeof target?.className === "string" ? target.className : null,
-        contentDocumentURL: target?.contentDocument?.URL || null,
-        contentDocumentReadyState: target?.contentDocument?.readyState || null,
-        chatIframeLoaded: window.__chatIframeLoaded
+      if (!(target instanceof HTMLIFrameElement) || !target.matches("iframe.v29-chat-frame")) return;
+      const loadedAt = stamp();
+      window.__chatIframeLoaded = true;
+      window.__red3EarlyChatLoads.push(loadedAt);
+      log("early-chat-load", {
+        loadTimestamp: loadedAt,
+        contentDocumentURL: target.contentDocument?.URL ?? null,
+        contentDocumentReadyState: target.contentDocument?.readyState ?? null
       });
     }, { capture: true, passive: true });
-    const frame = document.querySelector("#v29-panels iframe.v29-chat-frame");
-    log("probe-installed", { iframePresent: Boolean(frame) });
+    log("early-witness-installed", { iframePresent: Boolean(document.querySelector("#v29-panels iframe.v29-chat-frame")) });
   }, { variant });
+}
+
+async function logRed3ServiceWorkerState(page, variant, phase) {
+  const parent = await page.evaluate(async () => ({
+    controllerScriptURL: navigator.serviceWorker?.controller?.scriptURL ?? null,
+    controllerState: navigator.serviceWorker?.controller?.state ?? null,
+    registrations: navigator.serviceWorker
+      ? (await navigator.serviceWorker.getRegistrations()).map(registration => ({
+          scope: registration.scope,
+          activeScriptURL: registration.active?.scriptURL ?? null,
+          activeState: registration.active?.state ?? null
+        }))
+      : []
+  })).catch(error => ({ error: String(error) }));
+
+  const childFrame = page.frames().find(frame => frame.url().includes("local-chat.html"));
+  const child = childFrame
+    ? await childFrame.evaluate(async () => ({
+        controllerScriptURL: navigator.serviceWorker?.controller?.scriptURL ?? null,
+        controllerState: navigator.serviceWorker?.controller?.state ?? null,
+        registrations: navigator.serviceWorker
+          ? (await navigator.serviceWorker.getRegistrations()).map(registration => ({
+              scope: registration.scope,
+              activeScriptURL: registration.active?.scriptURL ?? null,
+              activeState: registration.active?.state ?? null
+            }))
+          : []
+      })).catch(error => ({ error: String(error) }))
+    : { frameFound: false };
+
+  console.log("[PROBE]", JSON.stringify({
+    variant,
+    kind: "service-worker-state",
+    phase,
+    timestamp: Date.now(),
+    parent,
+    iframe: child
+  }));
 }
 
 async function logRed3ProbeState(page, variant, phase) {
@@ -497,7 +561,7 @@ async function logRed3ProbeState(page, variant, phase) {
     const frame = document.querySelector("#v29-panels iframe.v29-chat-frame");
     const rect = frame?.getBoundingClientRect();
     const active = document.activeElement;
-    const result = {
+    return {
       variant,
       phase,
       timestamp: performance.timeOrigin + performance.now(),
@@ -505,35 +569,98 @@ async function logRed3ProbeState(page, variant, phase) {
       pronoteActive: pronote?.getAttribute("data-jx-active") ?? null,
       activeElementClassName: typeof active?.className === "string" ? active.className : null,
       chatIframeLoaded: window.__chatIframeLoaded ?? null,
-      iframeRect: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height, top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left } : null,
+      earlyChatLoads: window.__red3EarlyChatLoads ?? [],
+      iframeReadyState: frame?.contentDocument?.readyState ?? null,
+      iframeRect: rect ? {
+        x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+        top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left
+      } : null,
       iframeLoading: frame?.getAttribute("loading") ?? null
     };
-    console.log("[PROBE]", JSON.stringify({ kind: "state", ...result }));
-    return result;
   }, { variant, phase });
+  console.log("[PROBE]", JSON.stringify({ kind: "state", ...state }));
   return state;
 }
 
-async function runRed3Probe(page, variant, withNetworkGate) {
-  let release;
-  let gateInstalled = false;
+async function runInstrumentedRed3Probe(page, variant) {
+  let releaseGate;
+  let routeHits = 0;
+  const pendingRoutes = [];
+  const gate = new Promise(resolve => { releaseGate = resolve; });
+
+  await page.route("**/local-chat-sw-register.js*", async route => {
+    routeHits += 1;
+    let frameURL = null;
+    try { frameURL = route.request().frame().url(); } catch {}
+    console.log("[PROBE]", JSON.stringify({
+      variant,
+      kind: "route-hit",
+      timestamp: Date.now(),
+      hit: routeHits,
+      url: route.request().url(),
+      frameURL
+    }));
+    const pending = (async () => {
+      try {
+        await gate;
+        await route.continue();
+        console.log("[PROBE]", JSON.stringify({
+          variant, kind: "route-released", timestamp: Date.now(), hit: routeHits
+        }));
+      } catch (error) {
+        console.log("[PROBE]", JSON.stringify({
+          variant, kind: "route-release-error", timestamp: Date.now(), error: String(error)
+        }));
+      }
+    })();
+    pendingRoutes.push(pending);
+    await pending;
+  });
+
   try {
-    if (withNetworkGate) {
-      const gate = new Promise(resolve => { release = resolve; });
-      await page.route("**/local-chat-sw-register.js*", route => gate.then(() => route.continue()));
-      gateInstalled = true;
-    }
     await installRed3Probe(page, variant);
+    await logRed3ServiceWorkerState(page, variant, "before-add");
+
     await add(page, "chat").click();
     await add(page, "pronote").click();
+
+    // Deliberately install the second witness at the original RED-3 test's
+    // post-add location, after both Chat and PRONOTE have been added.
+    await page.evaluate(({ variant }) => {
+      const stamp = () => performance.timeOrigin + performance.now();
+      const log = (kind, details = {}) => console.log("[PROBE]", JSON.stringify({
+        variant, kind, timestamp: stamp(), ...details
+      }));
+      const frame = document.querySelector("#v29-panels iframe.v29-chat-frame");
+      const installedAt = stamp();
+      const readyStateAtInstall = frame?.contentDocument?.readyState ?? null;
+      log("late-witness-installed", {
+        installedAt,
+        framePresent: Boolean(frame),
+        readyStateAtInstall,
+        earlyLoadTimestamps: window.__red3EarlyChatLoads ?? []
+      });
+      if (frame) {
+        frame.addEventListener("load", () => {
+          log("late-chat-load", {
+            loadTimestamp: stamp(),
+            contentDocumentURL: frame.contentDocument?.URL ?? null,
+            contentDocumentReadyState: frame.contentDocument?.readyState ?? null
+          });
+        }, { once: true, passive: true });
+      }
+    }, { variant });
+
+    await logRed3ServiceWorkerState(page, variant, "after-add");
+    await logRed3ProbeState(page, variant, "before-visibleControl-click");
 
     const chatFrame = page.frameLocator("iframe.v29-chat-frame");
     const visibleControl = chatFrame.getByRole("button", { name: /AXION M1 \/ CLOUD/i });
     await expect(visibleControl).toBeVisible({ timeout: 15000 });
-
-    await logRed3ProbeState(page, variant, "before-visibleControl-click");
     await visibleControl.click();
+
     await logRed3ProbeState(page, variant, "after-visibleControl-click");
+    await logRed3ServiceWorkerState(page, variant, "after-visibleControl-click");
 
     await lock(page).click();
     const finalDisplay = await page.evaluate(({ variant }) => {
@@ -543,21 +670,34 @@ async function runRed3Probe(page, variant, withNetworkGate) {
         variant,
         timestamp: performance.timeOrigin + performance.now(),
         chatDisplay: chat ? getComputedStyle(chat).display : null,
-        pronoteDisplay: pronote ? getComputedStyle(pronote).display : null
+        pronoteDisplay: pronote ? getComputedStyle(pronote).display : null,
+        chatActive: chat?.getAttribute("data-jx-active") ?? null,
+        pronoteActive: pronote?.getAttribute("data-jx-active") ?? null
       };
       console.log("[PROBE]", JSON.stringify({ kind: "final-display", ...result }));
       return result;
     }, { variant });
     return finalDisplay;
   } finally {
-    if (gateInstalled) release();
+    releaseGate();
+    await Promise.all(pendingRoutes);
+    await page.waitForFunction(() => window.__chatIframeLoaded === true, null, { timeout: 5000 }).catch(() => {});
+    await logRed3ServiceWorkerState(page, variant, "after-gate-release");
+    await page.unroute("**/local-chat-sw-register.js*").catch(() => {});
+    console.log("[PROBE]", JSON.stringify({
+      variant, kind: "route-summary", timestamp: Date.now(), routeHits
+    }));
   }
 }
 
-test("PROBE-RED3: trusted Chat click with RED-3 network gate (passive observations only)", async ({ page }) => {
-  await runRed3Probe(page, "network-gated", true);
+test("PROBE-RED3: network-gated instrumented", async ({ page }) => {
+  await runInstrumentedRed3Probe(page, "network-gated-instrumented");
 });
 
-test("PROBE-RED3: trusted Chat click without network gate (passive observations only)", async ({ page }) => {
-  await runRed3Probe(page, "ungated", false);
+test.describe("PROBE-RED3: network-gated + serviceWorkers block", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("network gate with Service Workers blocked", async ({ page }) => {
+    await runInstrumentedRed3Probe(page, "network-gated-service-workers-blocked");
+  });
 });
