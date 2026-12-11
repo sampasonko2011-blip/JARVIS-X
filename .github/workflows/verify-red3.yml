@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify-red3:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout pushed branch HEAD
         uses: actions/checkout@v4
@@ -41,6 +41,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Check LOCK IN syntax
+        run: node --check hq/lock-in.mjs
+
+      - name: Unit tests
+        run: npm test
+
       - name: Record runtime versions
         run: |
           node -v
@@ -51,8 +57,8 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
 
       - name: RED-3 + RED-4 — Chromium (single worker)
-        run: npx playwright test --config=playwright.config.mjs e2e/lock-in-focus.spec.mjs --project=chromium --workers=1 --grep "RED-3:|RED-4:"
+        run: npx playwright test --config=playwright.config.mjs --project=chromium e2e/lock-in-focus.spec.mjs --workers=1 --grep-invert "RED-1|RED-2"
 
       - name: RED-3 + RED-4 — WebKit (single worker)
         if: ${{ always() }}
-        run: npx playwright test --config=playwright.config.mjs e2e/lock-in-focus.spec.mjs --project=webkit-lock-in --workers=1 --grep "RED-3:|RED-4:"
+        run: npx playwright test --config=playwright.config.mjs --project=webkit-lock-in e2e/lock-in-focus.spec.mjs --workers=1 --grep-invert "RED-1|RED-2"
