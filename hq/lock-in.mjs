@@ -160,18 +160,24 @@ if (observatory) {
   panelsHost?.addEventListener("pointerdown", onParentInput, true);
   panelsHost?.addEventListener("keydown", onParentInput, true);
 
-  // Cross-origin fallback only: same-origin frames are handled by their own
-  // trusted pointerdown/keydown listeners, never by an ambiguous blur.
+  // Same-origin frames already observed use their own trusted input listeners.
+  // A same-origin frame entered before its load observer exists is observed and
+  // its initial interaction is recorded here; cross-origin frames use this fallback.
   window.addEventListener("blur", () => {
     const isUserDriven = Boolean(navigator.userActivation?.isActive);
     if (!isUserDriven) return;
     setTimeout(() => {
       const frame = document.activeElement;
       if (frame?.tagName !== "IFRAME") return;
+      let frameDocument = null;
       try {
-        if (frame.contentDocument?.documentElement) return;
+        frameDocument = frame.contentDocument;
       } catch {
         // Access denied: this is a cross-origin browsing context.
+      }
+      if (frameDocument?.documentElement) {
+        if (observedDocuments.has(frameDocument)) return;
+        observeSameOriginFrame(frame);
       }
       recordUserInteraction(frame.closest?.("#v29-panels .v29-panel"));
     }, 0);
