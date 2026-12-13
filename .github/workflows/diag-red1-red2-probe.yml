@@ -1,0 +1,36 @@
+name: diag-red1-red2-probe
+
+on:
+  push:
+    branches:
+      - diag/red1-red2-probe
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact triggering commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: Chromium diagnostic probe
+        run: npx playwright test --config=playwright.config.mjs --project=chromium e2e/diag-red1-red2-lock-in-focus.spec.mjs --workers=1 --reporter=list
+      - name: WebKit diagnostic probe
+        if: always()
+        run: npx playwright test --config=playwright.config.mjs --project=webkit-lock-in e2e/diag-red1-red2-lock-in-focus.spec.mjs --workers=1 --reporter=list
